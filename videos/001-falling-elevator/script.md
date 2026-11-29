@@ -29,7 +29,21 @@
 | 5 | 22–31 s | Prof Pixel floating weightless, glasses drifting off his face | "But here's the crazy part: you're falling *with* the elevator. You're weightless. There's no floor to push against. You can't even jump." | **NO FLOOR = NO JUMP** |
 | 6 | 31–40 s | Back in the study, puts the phone down, sips coffee | "Real tip: lie flat to spread the impact. Good news: safety brakes make this almost impossible. Follow for more everyday physics." | **LIE FLAT** · follow CTA |
 
-## Production plan & credit estimate (Higgsfield, balance 452 cr)
+## ✅ Chosen plan: 50-credit budget (hybrid)
+Motion only where it matters, stills + edit-time animation everywhere else.
+
+| Shot | Type | Model | Credits |
+|---|---|---|---|
+| 1 Hook (falling cabin) | Video 5 s, 720p | Seedance 2.0 fast | 12.5 |
+| 5 Twist (weightless float) | Video 5 s, 720p | Seedance 2.0 fast | 12.5 |
+| 2, 3, 4, 6 | Still image → zoom/pan + neon overlays in edit | Nano Banana 2 | 4 × 1.5 = 6 |
+| VO | 2 takes | Seed Audio | ~8 |
+| **Total** | | | **~39** |
+| Buffer (1 video reroll) | | | ~12.5 → **max ~51** |
+
+Edit (zoom, overlays, captions, SFX) is done locally with code → 0 credits.
+
+## Old plan: full video (for reference)
 | Item | Model | Credits |
 |---|---|---|
 | Clip 1 + 3 + 4 + 5 (4 × 7 s, 720p, no audio) | Seedance 2.5 omni-reference | 4 × 49 = 196 |
