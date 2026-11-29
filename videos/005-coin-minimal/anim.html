@@ -1,0 +1,196 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:Fredoka;font-weight:700;src:url(../../tools/fonts/fredoka-latin-700-normal.woff2)}
+@font-face{font-family:Fredoka;font-weight:600;src:url(../../tools/fonts/fredoka-latin-600-normal.woff2)}
+html,body{margin:0;background:#0b0e16} canvas{display:block}
+</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="../../tools/pp.js"></script>
+<script>
+const WORDS = window.WORDS || [];
+const END = 37.7;
+const SC = [0, 8.2, 13.0, 22.3, 27.95, 34.4];
+const KEYS = {coin: C.yellow, 'kill?': C.red, guess: C.yellow, fast: C.salmon, '310': C.red, air: C.cyan, back: C.cyan, drag: C.cyan,
+  '40': C.yellow, flick: C.yellow, stings: C.salmon, danger: C.red, heavy: C.red, pointy: C.red, "don't": C.red, follow: C.salmon,
+  race: C.red, tumbles: C.cyan, empire: C.yellow, state: C.yellow, building: C.yellow};
+const g0 = 9.81, VT = 11; // terminal speed of a tumbling coin, m/s
+const vNoAir = h => Math.sqrt(2 * g0 * h) * 3.6;
+const vDrag = h => VT * Math.sqrt(1 - Math.exp(-2 * g0 * h / (VT * VT))) * 3.6;
+
+function coin(x, y, r, t, spin = 1) {
+  const sx = Math.abs(Math.cos(t * 7 * spin)) * .85 + .15;
+  g.save(); g.translate(x, y); g.scale(sx, 1);
+  g.fillStyle = '#b8862b'; g.beginPath(); g.arc(0, 4, r, 0, 7); g.fill();
+  const gr = g.createRadialGradient(-r * .3, -r * .3, 2, 0, 0, r); gr.addColorStop(0, '#ffe08a'); gr.addColorStop(1, '#e0a83a');
+  g.fillStyle = gr; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill();
+  g.strokeStyle = 'rgba(150,100,20,.6)'; g.lineWidth = r * .1; g.beginPath(); g.arc(0, 0, r * .72, 0, 7); g.stroke();
+  g.restore();
+}
+function empire(x, base, hgt, col = '#2c3446') {
+  const tiers = [[.16, 0], [.13, .52], [.10, .62], [.075, .74], [.05, .82], [.03, .88], [.012, .93], [.004, 1]];
+  g.fillStyle = col; g.beginPath(); g.moveTo(x - tiers[0][0] * hgt * 2.2, base);
+  for (let i = 0; i < tiers.length; i++) { const [hw, h0] = tiers[i]; const h1 = tiers[i + 1] ? tiers[i + 1][1] : 1; g.lineTo(x - hw * hgt * 2.2, base - h0 * hgt); g.lineTo(x - hw * hgt * 2.2, base - h1 * hgt); }
+  for (let i = tiers.length - 1; i >= 0; i--) { const [hw, h0] = tiers[i]; const h1 = tiers[i + 1] ? tiers[i + 1][1] : 1; g.lineTo(x + hw * hgt * 2.2, base - h1 * hgt); g.lineTo(x + hw * hgt * 2.2, base - h0 * hgt); }
+  g.closePath(); g.fill();
+  // windows
+  g.fillStyle = 'rgba(255,211,77,.18)';
+  for (let yy = base - 30; yy > base - hgt * .5; yy -= 34) for (let xx = -2; xx <= 2; xx++) g.fillRect(x + xx * 36 - 8, yy, 16, 18);
+}
+function skyline(base) {
+  g.fillStyle = '#1f2533';
+  [[60, 300], [170, 420], [260, 260], [820, 380], [930, 300], [1010, 460]].forEach(([x, h]) => { rr(x - 50, base - h, 100, h, 6); g.fill(); });
+}
+function gauge(cx, cy, r, v, vmax, label, col, mystery = false) {
+  g.lineCap = 'round'; g.lineWidth = 24; g.strokeStyle = C.dim;
+  g.beginPath(); g.arc(cx, cy, r, Math.PI, 0); g.stroke();
+  const f = clamp(v / vmax);
+  g.strokeStyle = col; g.beginPath(); g.arc(cx, cy, r, Math.PI, Math.PI + Math.PI * f); g.stroke();
+  const a = Math.PI + Math.PI * f;
+  g.strokeStyle = C.white; g.lineWidth = 9; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * (r - 35), cy + Math.sin(a) * (r - 35)); g.stroke();
+  g.fillStyle = C.white; g.beginPath(); g.arc(cx, cy, 14, 0, 7); g.fill();
+  text(mystery ? '???' : Math.round(v) + '', cx, cy + 70, 72, mystery ? C.yellow : C.white);
+  text(label, cx, cy + 125, 34, C.grey, {weight: 600, shadow: false});
+}
+
+// ---------- scenes ----------
+function hook(t) {
+  const base = 1620;
+  skyline(base); empire(400, base, 980);
+  g.fillStyle = '#2a3142'; g.fillRect(0, base, W, H - base);
+  // coin drifts down from the spire
+  const cy = lerp(650, 1350, ease(prog(t, .3, 7.8)));
+  coin(560, cy, 34, t);
+  g.strokeStyle = 'rgba(255,211,77,.25)'; g.lineWidth = 6; g.setLineDash([10, 14]); g.beginPath(); g.moveTo(560, 640); g.lineTo(560, cy - 50); g.stroke(); g.setLineDash([]);
+  text('380 m', 470, 650, 40, C.grey, {align: 'right', weight: 600, shadow: false, alpha: easeOut(prog(t, 1.0, 1.4))});
+  // mystery gauge
+  const a = easeOut(prog(t, 3.0, 3.4));
+  if (a > 0) { g.save(); g.globalAlpha *= a; gauge(830, 1080, 140, 160 + Math.sin(t * 9) * 140, 320, 'km/h', C.yellow, true); g.restore(); }
+  if (t > 4.7) pill('DEADLY?', 830, 1330, 300, 100, C.red, C.white, 52, back(prog(t, 4.7, 5.0)));
+  if (t > 6.1) pill('GUESS IN THE COMMENTS', 540, 1760, 820, 110, C.yellow, '#14141a', 48, back(prog(t, 6.1, 6.4)) * (1 + .04 * Math.sin(t * 10)));
+  counter('YOUR GUESS', '???', null);
+}
+function s1(t) {
+  const base = 1620, top = 640, p = prog(t, 8.6, 11.4);
+  empire(330, base, base - top, '#262d3d');
+  g.fillStyle = '#2a3142'; g.fillRect(0, base, W, H - base);
+  pill('NO AIR', 760, 700, 260, 90, C.red, C.white, 46, back(prog(t, 8.3, 8.6)));
+  const h = 380 * p * p, cy = lerp(top, base - 30, p * p);
+  coin(600, cy, 30, t, 2);
+  if (p > 0 && p < 1) { g.strokeStyle = 'rgba(255,90,78,.4)'; g.lineWidth = 6; for (let k = 1; k < 4; k++) { g.beginPath(); g.moveTo(600 + (k - 2) * 16, cy - 40); g.lineTo(600 + (k - 2) * 16, cy - 40 - 90 * p); g.stroke(); } }
+  const v = vNoAir(h);
+  gauge(860, 1250, 120, v, 320, 'km/h', C.red);
+  // race car
+  if (t > 12.0) {
+    const x = lerp(-300, 1300, prog(t, 12.0, 13.2)), y = 1760;
+    g.fillStyle = C.red; rr(x - 140, y - 50, 280, 60, 26); g.fill(); rr(x - 60, y - 90, 120, 50, 20); g.fill();
+    g.fillStyle = '#111'; for (const dx of [-85, 85]) { g.beginPath(); g.arc(x + dx, y + 12, 30, 0, 7); g.fill(); }
+    g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = 6; for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(x - 180 - k * 40, y - 40 + k * 20); g.lineTo(x - 300 - k * 40, y - 40 + k * 20); g.stroke(); }
+  }
+  counter('NO AIR', Math.round(v) + ' km/h', null);
+}
+function s2(t) {
+  const split = 15.6;
+  if (t < split + .3) {
+    const a = 1 - prog(t, split, split + .3);
+    g.save(); g.globalAlpha *= a;
+    coin(540, 1100, 110, t, .6);
+    for (let i = 0; i < 4; i++) { const k = easeOut(prog(t, 13.2 + i * .1, 13.6 + i * .1)); arrow(390 + i * 100, 1420, 390 + i * 100, 1420 - 180 * k, C.cyan, 16, 36); }
+    text('air resistance', 540, 1520, 52, C.cyan, {alpha: easeOut(prog(t, 13.3, 13.6))});
+    g.restore();
+  }
+  if (t > split) {
+    const a = easeOut(prog(t, split, split + .3));
+    g.save(); g.globalAlpha *= a;
+    const ox = 170, oy = 1560, gw = 820, gh = 820, hMax = 380, vMax = 320;
+    const X = h => ox + h / hMax * gw, Y = v => oy - v / vMax * gh;
+    g.strokeStyle = C.dim; g.lineWidth = 5; g.beginPath(); g.moveTo(ox, oy - gh - 20); g.lineTo(ox, oy); g.lineTo(ox + gw + 20, oy); g.stroke();
+    text('speed (km/h)', ox - 10, oy - gh - 50, 34, C.grey, {align: 'left', weight: 600, shadow: false});
+    text('distance fallen →', ox + gw, oy + 50, 34, C.grey, {align: 'right', weight: 600, shadow: false});
+    for (const v of [100, 200, 300]) text(String(v), ox - 20, Y(v), 30, C.grey, {align: 'right', weight: 600, shadow: false});
+    // no-air curve (dashed red)
+    g.setLineDash([16, 12]); g.strokeStyle = C.red; g.lineWidth = 7; g.beginPath();
+    for (let h = 0; h <= hMax; h += 2) (h ? g.lineTo : g.moveTo).call(g, X(h), Y(vNoAir(h))); g.stroke(); g.setLineDash([]);
+    text('no air', X(330), Y(vNoAir(330)) - 40, 40, C.red, {weight: 600});
+    // real curve (cyan), drawn progressively
+    const pr = ease(prog(t, split + .2, 19.2)), hEnd = hMax * pr;
+    g.strokeStyle = C.cyan; g.lineWidth = 10; g.shadowColor = C.cyan; g.shadowBlur = 20; g.beginPath();
+    for (let h = 0; h <= hEnd; h += 1) (h ? g.lineTo : g.moveTo).call(g, X(h), Y(vDrag(h))); g.stroke(); g.shadowBlur = 0;
+    if (pr > 0) coin(X(hEnd), Y(vDrag(hEnd)) - 40, 24, t);
+    // "a few floors" marker
+    if (t > 18.0) {
+      const k = easeOut(prog(t, 18.0, 18.4)), hx = X(15);
+      g.globalAlpha *= 1; g.strokeStyle = 'rgba(95,227,240,.6)'; g.lineWidth = 4; g.setLineDash([8, 8]);
+      g.beginPath(); g.moveTo(hx, oy); g.lineTo(hx, Y(60)); g.stroke(); g.setLineDash([]);
+      text('~5 floors', hx + 20, Y(80), 36, C.cyan, {align: 'left', weight: 600, alpha: k});
+    }
+    if (t > 20.0) {
+      const k = easeOut(prog(t, 20.0, 20.4));
+      g.strokeStyle = C.yellow; g.lineWidth = 6; g.beginPath(); g.moveTo(ox, Y(39.6)); g.lineTo(ox + gw * k, Y(39.6)); g.stroke();
+      pill('max ≈ 40 km/h', 700, Y(39.6) - 90, 400, 90, C.yellow, '#14141a', 44, back(prog(t, 20.6, 20.9)));
+    }
+    g.restore();
+  }
+  counter('TOP SPEED', t > 20.6 ? '40 km/h' : '?', null);
+}
+function s3(t) {
+  if (t < 26.0) {
+    const ox = 540, base = 1550, k = ease(prog(t, 22.5, 23.3));
+    const hRed = 700 * k, hCy = 700 * (0.151 / 9.34) * k;
+    g.fillStyle = C.red; rr(ox - 260, base - hRed, 200, hRed, 14); g.fill();
+    g.fillStyle = C.cyan; g.save(); g.shadowColor = C.cyan; g.shadowBlur = 25; rr(ox + 60, base - Math.max(hCy, 6), 200, Math.max(hCy, 6), 4); g.fill(); g.restore();
+    text('9.3 J', ox - 160, base - hRed - 45, 56, C.red, {alpha: k});
+    text('0.15 J', ox + 160, base - 60, 56, C.cyan, {alpha: k});
+    text('no air', ox - 160, base + 50, 38, C.grey, {weight: 600, shadow: false});
+    text('real', ox + 160, base + 50, 38, C.grey, {weight: 600, shadow: false});
+    if (t > 24.8) pill('≈ a finger flick', ox + 160, base - 170, 380, 90, C.yellow, '#14141a', 42, back(prog(t, 24.8, 25.1)));
+  } else {
+    const a = easeOut(prog(t, 26.0, 26.3));
+    g.save(); g.globalAlpha *= a;
+    const hitT = 26.45, cyc = t < hitT ? lerp(620, 790, prog(t, 26.0, hitT)) : 790 - Math.sin(prog(t, hitT, hitT + .5) * Math.PI) * 120 + prog(t, hitT + .5, 27.2) * 900;
+    prof(540, 1150, 1.0, t, {shake: t > hitT && t < hitT + .4 ? .5 : 0});
+    coin(t < hitT ? 540 : 540 + (t - hitT) * 260, cyc, 40, t);
+    if (t > hitT) for (let i = 0; i < 4; i++) { const ang = t * 3 + i * 1.57; text('✦', 540 + Math.cos(ang) * 200, 860 + Math.sin(ang) * 40, 50, C.yellow, {alpha: 1 - prog(t, hitT + .8, hitT + 1.3)}); }
+    if (t > 27.4) text("that's all", 540, 1620, 64, C.white, {alpha: easeOut(prog(t, 27.4, 27.7))});
+    g.restore();
+  }
+  counter('ENERGY', '0.15 J', null);
+}
+function s4(t) {
+  const k = back(prog(t, 28.0, 28.4));
+  g.save(); g.translate(540, 1000); g.scale(k, k);
+  g.fillStyle = C.yellow; g.beginPath(); g.moveTo(0, -230); g.lineTo(240, 190); g.lineTo(-240, 190); g.closePath(); g.lineJoin = 'round'; g.strokeStyle = C.yellow; g.lineWidth = 40; g.stroke(); g.fill();
+  text('!', 0, 40, 260, '#14141a', {shadow: false}); g.restore();
+  if (t > 29.8) {
+    const a = back(prog(t, 29.8, 30.1));
+    g.save(); g.translate(300, 1420); g.scale(a, a); g.fillStyle = '#5a6375';
+    g.beginPath(); g.moveTo(-90, 70); g.lineTo(90, 70); g.lineTo(60, -50); g.lineTo(-60, -50); g.closePath(); g.fill();
+    g.strokeStyle = '#5a6375'; g.lineWidth = 18; g.beginPath(); g.arc(0, -60, 35, Math.PI, 0); g.stroke();
+    text('heavy', 0, 130, 44, C.grey, {weight: 600, shadow: false}); g.restore();
+  }
+  if (t > 30.8) {
+    const a = back(prog(t, 30.8, 31.1));
+    g.save(); g.translate(780, 1420); g.scale(a, a); g.rotate(-.7);
+    g.fillStyle = C.yellow; g.fillRect(-110, -18, 170, 36); g.fillStyle = '#f2d2a9'; g.beginPath(); g.moveTo(60, -18); g.lineTo(60, 18); g.lineTo(120, 0); g.closePath(); g.fill();
+    g.fillStyle = '#333'; g.beginPath(); g.moveTo(100, -7); g.lineTo(100, 7); g.lineTo(120, 0); g.closePath(); g.fill(); g.restore();
+    text('pointy', 780, 1550, 44, C.grey, {weight: 600, shadow: false});
+  }
+  if (t > 32.3) pill("DON'T THROW ANYTHING", 540, 1720, 820, 110, C.red, C.white, 50, back(prog(t, 32.3, 32.6)));
+  counter('REAL DANGER', '!', null, C.red);
+}
+function outro(t) {
+  const a = easeOut(prog(t, 34.4, 34.9));
+  prof(W / 2, 1010 + (1 - a) * 300, 1.25, t, {wave: 1, bounce: Math.abs(Math.sin(t * 3)) * .3});
+  text('was your guess right?', W / 2, 1560, 56, C.white, {alpha: a});
+  pill('+ follow for physics', W / 2, 1700, 600, 110, C.salmon, C.white, 50, back(prog(t, 34.6, 34.9)));
+}
+
+window.draw = function (t) {
+  g.clearRect(0, 0, W, H); bg(t);
+  runScenes(t, SC, [hook, s1, s2, s3, s4, outro]);
+  if (t > SC[1]) progress(t, SC.slice(1), END);
+  kinetic(t, WORDS, {}, KEYS);
+  if ((t > SC[1] && t < 15.6) || (t > 22.3 && t < 26)) prof(905, 1665, .42, t, {look: -.6});
+};
+window.ready = readyFonts;
+</script></body></html>
