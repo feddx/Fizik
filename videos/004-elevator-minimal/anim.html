@@ -1,0 +1,201 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:Fredoka;font-weight:700;src:url(../../tools/fonts/fredoka-latin-700-normal.woff2)}
+@font-face{font-family:Fredoka;font-weight:600;src:url(../../tools/fonts/fredoka-latin-600-normal.woff2)}
+html,body{margin:0;background:#0b0e16} canvas{display:block}
+</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="../../tools/pp.js"></script>
+<script>
+const WORDS = window.WORDS || [];
+const END = 46.6;
+const SC = [0, 5.45, 13.5, 18.75, 27.85, 37.0, 44.1];
+const NUM = {three: '3', ten: '10', seven: '7', one: '1'};
+const KEYS = {'jump?': C.yellow, jump: C.yellow, spoiler: C.red, "won't": C.red, crazier: C.yellow, '87': C.red, '76': C.yellow,
+  '3': C.cyan, '10': C.red, '7': C.yellow, weightless: C.cyan, "can't": C.red, flat: C.cyan, safety: C.cyan, brakes: C.cyan,
+  impossible: C.cyan, follow: C.salmon, falling: C.salmon, 'falling.': C.salmon, second: C.yellow, crazy: C.yellow};
+
+// ---------- pieces ----------
+function cabin(x, y, w, h, t, {inner = null, speed = 0, alpha = 1} = {}) {
+  g.save(); g.globalAlpha *= alpha;
+  // speed lines outside
+  if (speed > 0) {
+    g.strokeStyle = 'rgba(160,175,200,.35)'; g.lineWidth = 5; g.lineCap = 'round';
+    for (let i = 0; i < 14; i++) {
+      const lx = x - w / 2 - 60 - (i % 3) * 45 + (i > 6 ? w + 120 + (i % 3) * 90 : 0);
+      const ly = ((i * 211 - t * 2600 * speed) % 1500 + 1500) % 1500 + 300;
+      g.beginPath(); g.moveTo(lx, ly); g.lineTo(lx, ly + 120 * speed); g.stroke();
+    }
+  }
+  g.fillStyle = '#161b27'; rr(x - w / 2, y - h / 2, w, h, 28); g.fill();
+  g.strokeStyle = C.salmon; g.lineWidth = 12; rr(x - w / 2, y - h / 2, w, h, 28); g.stroke();
+  g.fillStyle = '#2a3142'; rr(x - w / 2 + 20, y + h / 2 - 50, w - 40, 30, 8); g.fill(); // floor
+  if (inner) inner();
+  g.restore();
+}
+function rails(x0, x1, t, speed) {
+  g.strokeStyle = '#4a546b'; g.lineWidth = 10;
+  for (const x of [x0, x1]) { g.beginPath(); g.moveTo(x, 280); g.lineTo(x, H); g.stroke(); }
+  g.fillStyle = '#5a6580';
+  for (let i = 0; i < 12; i++) { const y = ((i * 160 - t * 1800 * speed) % 1920 + 1920) % 1920; g.fillRect(x0 - 18, y, 36, 10); g.fillRect(x1 - 18, y, 36, 10); }
+}
+function gauge(cx, cy, r, v, vmax, label, col = C.red) {
+  g.lineCap = 'round'; g.lineWidth = 26; g.strokeStyle = C.dim;
+  g.beginPath(); g.arc(cx, cy, r, Math.PI, 0); g.stroke();
+  g.strokeStyle = col; g.beginPath(); g.arc(cx, cy, r, Math.PI, Math.PI + Math.PI * clamp(v / vmax)); g.stroke();
+  const a = Math.PI + Math.PI * clamp(v / vmax);
+  g.strokeStyle = C.white; g.lineWidth = 10; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * (r - 40), cy + Math.sin(a) * (r - 40)); g.stroke();
+  g.fillStyle = C.white; g.beginPath(); g.arc(cx, cy, 16, 0, 7); g.fill();
+  text(Math.round(v) + '', cx, cy + 75, 80, C.white);
+  text(label, cx, cy + 135, 36, C.grey, {weight: 600, shadow: false});
+}
+function building(x, yBase, fh, n) {
+  for (let i = 0; i < n; i++) {
+    const y = yBase - (i + 1) * fh;
+    g.fillStyle = i % 2 ? '#262d3d' : '#2c3446'; rr(x, y, 300, fh - 6, 8); g.fill();
+    text(String(i + 1), x - 40, y + fh / 2, 34, C.grey, {weight: 600, shadow: false});
+  }
+  g.strokeStyle = C.dim; g.lineWidth = 6; g.beginPath(); g.moveTo(x - 80, yBase); g.lineTo(x + 380, yBase); g.stroke();
+}
+
+// ---------- scenes ----------
+function hook(t) {
+  rails(330, 750, t, 1);
+  const sh = Math.sin(t * 50) * 6;
+  cabin(540 + sh, 1050, 360, 460, t, {speed: 1, inner: () => prof(540 + sh, 1060, .5, t, {shake: .5, look: 0})});
+  // floor indicator
+  const fl = Math.max(0, 10 - Math.floor(t * 1.8));
+  g.fillStyle = '#10141d'; rr(470, 720, 140, 80, 16); g.fill();
+  text('▼ ' + fl, 540, 762, 52, C.red, {shadow: false});
+  // 1-second timer
+  const left = t < 2.6 ? 1 : Math.max(0, 1 - (t - 2.6) / 2.2);
+  counter('SECONDS LEFT', left.toFixed(1), null);
+  if (left === 0) { g.save(); g.globalAlpha = .25 + .25 * Math.sin(t * 20); g.fillStyle = C.red; g.fillRect(0, 0, W, H); g.restore(); }
+  // choice buttons
+  if (t > 4.2) {
+    const b = back(prog(t, 4.2, 4.5)), p2 = 1 + .05 * Math.sin(t * 10);
+    pill('JUMP', 330, 1640, 340, 120, C.salmon, C.white, 60, b * p2);
+    pill("DON'T", 750, 1640, 340, 120, '#3a4256', C.white, 60, b);
+  }
+}
+function s1(t) {
+  // the movie myth -> busted
+  const shake = t > 8.9 && t < 9.9 ? 1 : 0;
+  prof(540, 1180, .95, t, {shake: shake * .6, bounce: pulse(t, 11.96, .4) * .6});
+  const b = back(prog(t, 5.6, 5.9));
+  pill('JUMP AT THE LAST SECOND', 540, 760, 820, 110, '#3a4256', C.white, 48, b);
+  if (t > 9.9) {
+    const x = easeOut(prog(t, 9.9, 10.2));
+    g.strokeStyle = C.red; g.lineWidth = 16; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(150, 760); g.lineTo(150 + 780 * x, 760); g.stroke();
+    text('MYTH', 540, 640, 70, C.red, {alpha: x});
+  }
+  if (t > 11.9) text('?', 860, 900 - pulse(t, 11.96, .5) * 40, 220, C.yellow, {alpha: easeOut(prog(t, 11.9, 12.2))});
+}
+function s2(t) {
+  const T0 = 14.6, T1 = 17.8, p = prog(t, T0, T1);
+  const fh = 85, yBase = 1600, bx = 170;
+  building(bx, yBase, fh, 10);
+  // shaft cabin falling with free-fall profile (distance ~ t^2)
+  const top = yBase - 10 * fh, d = p * p;
+  const cy = lerp(top + 40, yBase - 45, d);
+  g.fillStyle = C.salmon; g.save(); g.shadowColor = C.salmon; g.shadowBlur = 30 * p; rr(bx + 100, cy - 38, 100, 76, 12); g.fill(); g.restore();
+  if (p > 0 && p < 1) { g.strokeStyle = 'rgba(240,137,106,.35)'; g.lineWidth = 8; for (let k = 1; k < 4; k++) { g.beginPath(); g.moveTo(bx + 120 + k * 15, cy - 40 - k * 40 * p); g.lineTo(bx + 120 + k * 15, cy - 60 - k * 70 * p); g.stroke(); } }
+  if (p >= 1) { const fl = 1 - prog(t, 17.8, 18.2); if (fl > 0) { g.save(); g.globalAlpha = fl; g.fillStyle = C.red; g.beginPath(); g.arc(bx + 150, yBase - 10, 120 * (1 - fl) + 30, 0, 7); g.fill(); g.restore(); } }
+  const v = 87.3 * p;
+  gauge(800, 1150, 170, v, 100, 'km/h');
+  text('10 floors ≈ 30 m', bx + 150, yBase + 70, 44, C.grey, {weight: 600, shadow: false});
+  counter('SPEED', Math.round(v) + ' km/h', null);
+  prof(905, 1665, .42, t);
+}
+function s3(t) {
+  const split = 24.9;
+  if (t < split + .3) {
+    const a = 1 - prog(t, split, split + .3);
+    g.save(); g.globalAlpha *= a;
+    cabin(540, 1000, 320, 400, t, {speed: .7, inner: () => prof(540, 1010 - Math.max(0, Math.sin((t - 19) * 4)) * 35, .44, t)});
+    if (t > 18.9) { const k = easeOut(prog(t, 18.9, 19.3)); arrow(540, 1230, 540, 1230 + 360 * k, C.red, 26, 60); text('87 km/h', 640, 1450, 60, C.red, {align: 'left', alpha: k}); }
+    if (t > 20.3) { const k = easeOut(prog(t, 20.3, 20.7)); arrow(800, 1200, 800, 1200 - 140 * k, C.cyan, 20, 44); text('jump: 3 m/s', 800, 1260, 42, C.cyan, {alpha: k}); text('= 11 km/h', 800, 1310, 42, C.cyan, {alpha: k, weight: 600}); }
+    if (t > 23.1) { pill('87 − 11 = 76 km/h', 540, 1640, 760, 120, C.yellow, '#1a1a1a', 58, back(prog(t, 23.1, 23.4))); }
+    g.restore();
+  }
+  if (t > split) {
+    const a = easeOut(prog(t, split, split + .3));
+    g.save(); g.globalAlpha *= a;
+    const fh = 80, yb = 1500;
+    for (const [x, n, lab, col] of [[300, 10, 'no jump', C.red], [720, 7.5, 'with jump', C.yellow]]) {
+      const grow = ease(prog(t, split, split + .8));
+      for (let i = 0; i < Math.ceil(n); i++) {
+        const hh = Math.min(1, n - i) * (fh - 6);
+        if (i / n > grow) break;
+        g.fillStyle = i % 2 ? '#262d3d' : '#2c3446'; rr(x - 110, yb - i * fh - hh, 220, hh, 6); g.fill();
+      }
+      g.strokeStyle = col; g.lineWidth = 8; g.beginPath(); g.moveTo(x - 130, yb - n * fh * grow); g.lineTo(x + 130, yb - n * fh * grow); g.stroke();
+      text(n + ' floors', x, yb - n * fh * grow - 50, 54, col);
+      text(lab, x, yb + 55, 40, C.grey, {weight: 600, shadow: false});
+    }
+    if (t > 26.6) text('still deadly', 540, 1650, 64, C.red, {alpha: easeOut(prog(t, 26.6, 26.9))});
+    g.restore();
+  }
+  counter('IMPACT', (t > 23.1 ? 76 : 87) + ' km/h', null, C.red);
+}
+function s4(t) {
+  const reading = t < 29.8 ? 75 : Math.max(0, 75 * (1 - prog(t, 29.8, 31.8)));
+  cabin(540, 1080, 520, 660, t, {speed: 1, inner: () => {
+    // bathroom scale on the floor
+    g.fillStyle = '#dfe3ea'; rr(440, 1325, 200, 40, 12); g.fill();
+    g.fillStyle = '#10141d'; rr(490, 1331, 100, 26, 6); g.fill();
+    text(Math.round(reading) + ' kg', 540, 1345, 22, reading < 1 ? C.cyan : C.white, {shadow: false});
+    const fl = easeOut(prog(t, 28.6, 30.0));
+    prof(540, 1080 - fl * 60 + Math.sin(t * 2) * 15 * fl, .55, t, {float: fl});
+  }});
+  if (t > 33.2) {
+    const k = easeOut(prog(t, 33.2, 33.6));
+    g.save(); g.globalAlpha *= k; g.setLineDash([14, 12]); g.strokeStyle = C.cyan; g.lineWidth = 6;
+    g.beginPath(); g.moveTo(700, 1230); g.lineTo(700, 1320); g.stroke(); g.setLineDash([]); g.restore();
+    text('nothing to push', 840, 1270, 40, C.cyan, {alpha: k, weight: 600});
+  }
+  if (t > 35.5) pill('NO JUMP', 540, 1600, 420, 120, C.red, C.white, 64, back(prog(t, 35.5, 35.8)));
+  counter('WEIGHT', Math.round(reading) + ' kg', reading < 1 ? 'free fall' : null);
+}
+function s5(t) {
+  if (t < 40.6) {
+    cabin(540, 1080, 520, 560, t, {speed: .5, inner: () => {
+      const r = easeOut(prog(t, 38.3, 38.9));
+      g.save(); g.translate(540, 1080 + r * 140); g.rotate(-Math.PI / 2 * r); prof(0, 0, .5, t); g.restore();
+      if (r > .9) for (let i = 0; i < 5; i++) arrow(380 + i * 80, 1330, 380 + i * 80, 1390, C.cyan, 10, 22);
+    }});
+    if (t > 38.5) pill('LIE FLAT', 540, 1600, 420, 120, C.cyan, '#0b0e16', 64, back(prog(t, 38.5, 38.8)));
+    counter('TIP', '1', 'spread the impact');
+  } else {
+    const a = easeOut(prog(t, 40.6, 40.9));
+    g.save(); g.globalAlpha *= a;
+    const stop = prog(t, 41.7, 42.3), spd = 1 - stop;
+    rails(330, 750, t, spd);
+    const yy = 1050 + (1 - ease(stop)) * 0 + Math.sin(stop * Math.PI * 3) * 20 * (1 - stop);
+    cabin(540, yy, 360, 460, t, {speed: spd, inner: () => prof(540, yy + 10, .5, t)});
+    // brake clamps
+    const c = easeOut(prog(t, 41.6, 41.9));
+    g.fillStyle = C.yellow;
+    for (const x of [330, 750]) for (const y of [yy - 160, yy + 160]) { rr(x - 50 + (x < 540 ? -20 : 20) * (1 - c), y - 30, 100, 60, 12); g.fill(); }
+    if (t > 42.3) pill('SAFETY BRAKES ✓', 540, 1600, 600, 120, C.cyan, '#0b0e16', 58, back(prog(t, 42.3, 42.6)));
+    g.restore();
+    counter('TIP', '2', 'brakes clamp the rails');
+  }
+}
+function outro(t) {
+  const a = easeOut(prog(t, 44.1, 44.6));
+  prof(W / 2, 1010 + (1 - a) * 300, 1.25, t, {wave: 1, bounce: Math.abs(Math.sin(t * 3)) * .3});
+  text('would YOU have jumped?', W / 2, 1560, 56, C.white, {alpha: a});
+  pill('+ follow for physics', W / 2, 1700, 600, 110, C.salmon, C.white, 50, back(prog(t, 44.3, 44.6)));
+}
+
+window.draw = function (t) {
+  g.clearRect(0, 0, W, H); bg(t);
+  runScenes(t, SC, [hook, s1, s2, s3, s4, s5, outro]);
+  if (t > SC[1]) progress(t, SC.slice(1), END);
+  kinetic(t, WORDS, NUM, KEYS);
+};
+window.ready = readyFonts;
+</script></body></html>

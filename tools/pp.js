@@ -81,7 +81,7 @@ function prof(x, y, s, t, {wave = 0, bounce = 0, look = 0, shake = 0, float = 0}
 }
 
 function counter(label, value, sub, subColor = C.cyan) {
-  text(value, 70, 175, 120, C.white, {align: 'left'});
+  text(value, 70, 175, value.length > 4 ? 84 : 120, C.white, {align: 'left'});
   text(label, 74, 255, 34, C.grey, {align: 'left', weight: 600, shadow: false});
   if (sub) text(sub, 74, 305, 44, subColor, {align: 'left', weight: 600});
 }
