@@ -63,7 +63,7 @@ render({
         # tink: coin lands on the model
         "sine=f=3200:d=0.3,afade=out:d=0.3,adelay=3600|3600,volume=0.45",
         # bonk on Prof Pixel's head, then coin hits the ground
-        "sine=f=420:d=0.18,afade=out:d=0.18,adelay=25900|25900,volume=0.7",
-        "sine=f=3000:d=0.25,afade=out:d=0.25,adelay=26600|26600,volume=0.4",
+        "sine=f=420:d=0.18,afade=out:d=0.18,adelay=26750|26750,volume=0.7",
+        "sine=f=3000:d=0.25,afade=out:d=0.25,adelay=27300|27300,volume=0.4",
     ],
 })
