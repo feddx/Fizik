@@ -1,0 +1,199 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:Fredoka;font-weight:700;src:url(../../tools/fonts/fredoka-latin-700-normal.woff2)}
+@font-face{font-family:Fredoka;font-weight:600;src:url(../../tools/fonts/fredoka-latin-600-normal.woff2)}
+html,body{margin:0;background:#0b0e16} canvas{display:block}
+</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="../../tools/pp.js"></script>
+<script>
+// One continuous kitchen world. World units: px, floor at y=0, up is negative. S = px per metre.
+const WORDS = window.WORDS || [];
+const END = 47.7, S = 600, TW = 120, TT = 26;          // toast drawn 120x26 px (stylised)
+const OMEGA = 5.81, TH0 = 17.2 * Math.PI / 180, gg = 9.81; // from tools sim: detach 17.2 deg, 5.81 rad/s (overhang 5 mm, mu .3)
+const SCN = [3.3, 8.6, 14.5, 25.4, 35.6, 42.5];
+const KEYS = {unlucky: C.salmon, rigged: C.red, "murphy's": C.yellow, law: C.yellow, luck: C.red, physics: C.cyan, hinge: C.cyan,
+  spin: C.cyan, '75': C.cyan, cm: C.cyan, half: C.yellow, 'butter-side': C.yellow, down: C.red, up: C.cyan, full: C.cyan,
+  '3': C.yellow, meters: C.yellow, short: C.salmon, knock: C.cyan, fast: C.cyan, flip: C.cyan, follow: C.salmon};
+
+// ---------- world state ----------
+function tableH(t) { // metres
+  if (t < 29.5) return .75;
+  if (t < 31.0) return lerp(.75, 3, ease(prog(t, 29.5, 31.0)));
+  if (t < 35.6) return 3;
+  return lerp(3, .75, ease(prog(t, 35.6, 36.4)));
+}
+const topY = t => -tableH(t) * S;
+const restY = t => topY(t) - TT / 2;
+function fallPose(tau, H, vx = 0, w = OMEGA, th0 = TH0) {
+  const fallPx = .5 * gg * tau * tau * S;
+  return {x: 8 + vx * tau * S, y: -H * S - TT / 2 + fallPx, a: th0 + w * tau};
+}
+const landTau = (H) => Math.sqrt(2 * (H * S - TT / 2) / (gg * S));
+function settle(a) { const k = Math.round(a / Math.PI); return k * Math.PI; }
+let CAMZ = 1;
+function toast(t) {
+  // HOOK: slide to edge, tip, slow-mo fall, freeze on "rigged"
+  if (t < 0.5) return {x: lerp(-40, 8, easeOut(t / .5)), y: restY(t), a: 0};
+  if (t < 1.1) return {x: 8, y: restY(t), a: TH0 * ease(prog(t, .5, 1.1))};
+  if (t < 7.4) { const tau = Math.min(t, 2.52) - 1.1; return fallPose(tau * .12, .75); }
+  // S1: rewind back onto the table
+  if (t < 8.6) { const f = fallPose(1.42 * .12, .75), p = ease(prog(t, 7.4, 8.4)); return {x: lerp(f.x, -200, p), y: lerp(f.y, restY(t), p), a: lerp(f.a, 0, p)}; }
+  // S2: slide to the edge, hinge
+  if (t < 18.3) {
+    const x = lerp(-200, 8, ease(prog(t, 8.8, 10.2)));
+    return {x, y: restY(t), a: TH0 * ease(prog(t, 11.9, 13.6))};
+  }
+  // S3: slow-mo fall from 0.75 m, land exactly on "down" (24.7)
+  if (t < 25.4) {
+    const LT = landTau(.75);
+    let f = t < 23.4 ? .85 * ease(prog(t, 18.3, 23.4)) : t < 24.6 ? lerp(.85, .97, prog(t, 23.4, 24.6)) : lerp(.97, 1, prog(t, 24.6, 24.7));
+    if (t >= 24.7) return {x: fallPose(LT, .75).x, y: -TT / 2, a: settle(fallPose(LT, .75).a), landed: true};
+    return fallPose(LT * f, .75);
+  }
+  // S4: rewind to the edge, table grows to 3 m, fall lands butter-up (~278 deg)
+  if (t < 31.0) {
+    const LT = landTau(.75), from = {x: fallPose(LT, .75).x, y: -TT / 2, a: Math.PI};
+    const p = ease(prog(t, 25.6, 26.6));
+    return {x: lerp(from.x, 8, p), y: lerp(from.y, restY(t), p), a: lerp(from.a, TH0, p)};
+  }
+  if (t < 35.6) {
+    const LT = landTau(3), tau = LT * ease(prog(t, 31.0, 32.4));
+    if (t >= 32.4) { const f = fallPose(LT, 3); return {x: f.x, y: -TT / 2, a: 2 * Math.PI, landed: true}; }
+    return fallPose(tau, 3);
+  }
+  // S5: knock it off fast -> barely rotates -> butter up
+  if (t < 36.4) { const f = fallPose(landTau(3), 3), p = ease(prog(t, 35.6, 36.4)); return {x: lerp(f.x, -260, p), y: lerp(-TT / 2, restY(t), p), a: lerp(2 * Math.PI, 0, p)}; }
+  if (t < 39.06) return {x: lerp(-260, -40, ease(prog(t, 37.4, 38.9))), y: restY(t), a: 0};
+  const LT = landTau(.75), tau = LT * ease(prog(t, 39.06, 40.3));
+  if (t >= 40.3) { const f = fallPose(LT, .75, 1.5, 1.0, 0); return {x: f.x - 48, y: -TT / 2, a: 0, landed: true}; }
+  const f = fallPose(tau, .75, 1.5, 1.0, 0); return {x: f.x - 48, y: f.y, a: f.a};
+}
+
+// ---------- drawing (world space) ----------
+function drawToast(p) {
+  g.save(); g.translate(p.x, p.y); g.rotate(p.a);
+  g.fillStyle = '#b9783c'; rr(-TW / 2, -TT / 2, TW, TT, 9); g.fill();
+  g.fillStyle = '#e9b872'; rr(-TW / 2 + 5, -TT / 2 + 5, TW - 10, TT - 10, 6); g.fill();
+  g.fillStyle = C.yellow; rr(-TW / 2 + 6, -TT / 2 - 7, TW - 12, 10, 5); g.fill(); // butter on top (local -y)
+  g.fillStyle = 'rgba(255,255,255,.45)'; rr(-TW / 2 + 16, -TT / 2 - 5, 30, 4, 2); g.fill();
+  g.restore();
+}
+function drawTable(t) {
+  const ty = topY(t);
+  g.fillStyle = '#323a4e'; g.fillRect(-1150, ty + 30, 44, -ty - 30); g.fillRect(-100, ty + 30, 44, -ty - 30);
+  g.fillStyle = '#4a546b'; rr(-1200, ty, 1200, 34, 8); g.fill();
+  g.fillStyle = '#5a6580'; rr(-1200, ty, 1200, 8, 4); g.fill();
+  // plate + knife props on the table
+  g.fillStyle = '#dfe3ea'; g.beginPath(); g.ellipse(-520, ty - 6, 130, 14, 0, 0, 7); g.fill();
+}
+function drawFloor() {
+  g.fillStyle = '#2a3142'; g.fillRect(-4000, 0, 8000, 3000);
+  g.strokeStyle = '#4a546b'; g.lineWidth = 5; g.beginPath(); g.moveTo(-4000, 0); g.lineTo(4000, 0); g.stroke();
+}
+function ruler(x, y0, y1, label, a) {
+  g.save(); g.globalAlpha *= a; g.strokeStyle = C.cyan; g.lineWidth = 6;
+  g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y1); g.moveTo(x - 22, y0); g.lineTo(x + 22, y0); g.moveTo(x - 22, y1); g.lineTo(x + 22, y1); g.stroke();
+  g.restore(); text(label, x + 40 / CAMZ, (y0 + y1) / 2, 54 / Math.min(1, CAMZ), C.cyan, {align: 'left', alpha: a});
+}
+function rotArc(p, a0, alpha) {
+  if (alpha <= 0) return;
+  g.save(); g.globalAlpha *= alpha; g.strokeStyle = C.salmon; g.lineWidth = 10; g.lineCap = 'round';
+  g.beginPath(); g.arc(p.x, p.y, 110, -Math.PI / 2 + a0, -Math.PI / 2 + p.a); g.stroke(); g.restore();
+}
+function splat(x, t, at) {
+  const k = easeOut(prog(t, at, at + .25)); if (k <= 0) return;
+  g.fillStyle = C.yellow; g.globalAlpha *= .9;
+  for (let i = 0; i < 7; i++) { const ang = Math.PI + (i / 6) * Math.PI; g.beginPath(); g.arc(x + Math.cos(ang) * 90 * k, -6 + Math.sin(ang) * 30 * k, 10 * (1 - i % 2 * .4), 0, 7); g.fill(); }
+  g.globalAlpha = 1;
+}
+function swipe(t) {
+  const k = prog(t, 38.8, 39.15); if (k <= 0 || k >= 1) return;
+  const ty = topY(t);
+  g.save(); g.strokeStyle = C.cyan; g.lineWidth = 22; g.lineCap = 'round'; g.shadowColor = C.cyan; g.shadowBlur = 30; g.globalAlpha *= 1 - k * .5;
+  g.beginPath(); g.arc(-160, ty - 40, 120, Math.PI * (1.1 + .6 * k), Math.PI * (1.1 + .6 * k) + .9); g.stroke(); g.restore();
+}
+
+// ---------- camera plan (see script.md) ----------
+const CAM = [
+  {t: 0, x: 0, y: -470, z: 2.7}, {t: 2.5, x: 40, y: -390, z: 2.3, e: 'out'}, {t: 3.3, x: 40, y: -390, z: 2.35, r: -.05, e: 'io'},
+  {t: 4.5, x: 150, y: -330, z: .85, r: 0}, {t: 7.2, x: 170, y: -330, z: .88, e: 'lin'}, {t: 8.6, x: -60, y: -480, z: 2.2},
+  {t: 10.2, x: -10, y: -470, z: 2.6}, {t: 13.8, x: 20, y: -470, z: 2.95, e: 'lin'},
+  {t: 15.4, x: 40, y: -270, z: 1.2}, {t: 17.9, x: 40, y: -270, z: 1.22, e: 'lin'}, {t: 18.4, x: 40, y: -420, z: 1.9},
+  {t: 24.7, x: 80, y: -120, z: 1.9, e: 'lin'}, {t: 25.3, x: 80, y: -90, z: 2.1},
+  {t: 26.6, x: -60, y: -500, z: 1.35}, {t: 29.4, x: -60, y: -500, z: 1.35, e: 'lin'}, {t: 31.0, x: -150, y: -1050, z: .52},
+  {t: 32.4, x: -100, y: -700, z: .5, e: 'lin'}, {t: 33.6, x: -250, y: -900, z: .42}, {t: 35.5, x: -250, y: -880, z: .43, e: 'lin'},
+  {t: 36.6, x: -100, y: -360, z: 1.15}, {t: 38.9, x: -70, y: -430, z: 1.5, e: 'lin'}, {t: 40.4, x: 250, y: -200, z: 1.25},
+  {t: 42.0, x: 300, y: -160, z: 1.3, e: 'lin'}, {t: 43.4, x: 700, y: -80, z: 1.6}, {t: 47.7, x: 700, y: -90, z: 1.75, e: 'lin'},
+];
+function camera(t, p) {
+  let c = camAt(t, CAM);
+  if (t > 18.4 && t < 24.7) c = track(c, c.x, p.y - 60, .85);         // tracking shot down the fall
+  if (t > 31.0 && t < 32.4) c = track(c, c.x, Math.min(p.y, -500), .6); // crane down with the long fall
+  c = shake(c, t, 24.7, .4, 26); c = shake(c, t, 32.4, .35, 18);
+  return c;
+}
+
+// ---------- screen-space UI per beat ----------
+function ui(t, p) {
+  if (t < 3.3) counter('BUTTER', '?', null);
+  else if (t < 8.6) counter('CAUSE', t < 6.5 ? 'luck?' : 'physics', null, C.cyan);
+  else if (t < 14.5) counter('HINGE ANGLE', Math.round(p.a * 57.3) + '°', t > 13.6 ? 'starts to spin' : null);
+  else if (t < 25.4) {
+    const tau = t < 18.3 ? 0 : t >= 24.7 ? landTau(.75) : Math.max(0, (p.a - TH0) / OMEGA);
+    counter('FALL TIME', tau.toFixed(2) + ' s', 'rotation ' + Math.round((t >= 24.7 ? fallPose(landTau(.75), .75).a : p.a) * 57.3) + '°', C.salmon);
+  } else if (t < 35.6) counter('TABLE', tableH(t).toFixed(2) + ' m', t > 31.0 ? 'rotation ' + Math.min(278, Math.round((t >= 32.4 ? fallPose(landTau(3), 3).a : p.a) * 57.3)) + '°' : null, C.salmon);
+  else if (t < 42.5) counter('PRO TIP', '1', 'knock it off fast');
+  if (t > 2.5 && t < 7.3) pill('BUTTER UP or DOWN?', 540, 1500, 800, 120, C.yellow, '#14141a', 56, back(prog(t, 2.5, 2.8)) * (1 + .03 * Math.sin(t * 8)));
+  if (t > 4.4 && t < 7.3) {
+    pill("MURPHY'S LAW?", 540, 760, 560, 100, '#3a4256', C.white, 50, back(prog(t, 4.4, 4.7)));
+    if (t > 6.5) { const k = easeOut(prog(t, 6.5, 6.8)); g.strokeStyle = C.red; g.lineWidth = 14; g.beginPath(); g.moveTo(270, 760); g.lineTo(270 + 540 * k, 760); g.stroke(); }
+  }
+  if (t > 7.4 && t < 8.5) { g.save(); g.globalAlpha = .35 * Math.sin(Math.PI * prog(t, 7.4, 8.5)); g.fillStyle = C.cyan; for (let i = 0; i < 6; i++) g.fillRect(0, 320 + i * 260 + ((t * 900) % 260), W, 6); g.restore(); text('◀◀ REWIND', 540, 1500, 54, C.cyan, {alpha: Math.sin(Math.PI * prog(t, 7.4, 8.5))}); }
+  if (t > 18.3 && t < 24.7) text('SLOW-MO', 540, 1680, 44, C.grey, {weight: 600, alpha: easeOut(prog(t, 18.3, 18.6))});
+  if (t > 24.7 && t < 25.6) pill('BUTTER DOWN ✕', 540, 1500, 560, 110, C.red, C.white, 52, back(prog(t, 24.7, 25.0)));
+  if (t > 32.4 && t < 35.5) pill('BUTTER UP ✓', 540, 1720, 480, 110, C.cyan, '#0b0e16', 52, back(prog(t, 32.4, 32.7)));
+  if (t > 40.3 && t < 42.4) pill('BUTTER UP ✓', 540, 1500, 480, 110, C.cyan, '#0b0e16', 52, back(prog(t, 40.3, 40.6)));
+  if (t > 43.2) { text('did YOUR toast ever land butter-up?', W / 2, 1520, 46, C.white, {alpha: easeOut(prog(t, 43.2, 43.6))});
+    pill('+ follow for physics', W / 2, 1680, 600, 110, C.salmon, C.white, 50, back(prog(t, 45.2, 45.5))); }
+}
+
+window.draw = function (t) {
+  if (t < 0) return cover();
+  g.clearRect(0, 0, W, H); bg(t);
+  const p = toast(t), cam = camera(t, p); CAMZ = cam.z;
+  withCam(cam, () => {
+    drawFloor(); drawTable(t);
+    // physics annotations (world space)
+    if (t > 10.8 && t < 14.6) { const a = easeOut(prog(t, 10.8, 11.2)) * (1 - prog(t, 14.2, 14.6));
+      g.save(); g.globalAlpha = a; g.shadowColor = C.cyan; g.shadowBlur = 30; g.fillStyle = C.cyan; g.beginPath(); g.arc(0, topY(t), 12 + 4 * Math.sin(t * 8), 0, 7); g.fill(); g.restore();
+      text('hinge', -20, topY(t) + 60, 40, C.cyan, {align: 'right', alpha: a, weight: 600});
+      if (t > 12.6) { g.save(); g.globalAlpha = a; g.fillStyle = C.white; g.beginPath(); g.arc(p.x, p.y, 8, 0, 7); g.fill(); g.restore(); arrow(p.x, p.y, p.x, p.y + 120 * a, C.salmon, 10, 24); }
+      if (t > 13.6) rotArc(p, 0, a); }
+    if (t > 14.8 && t < 18.6) ruler(110, topY(t), 0, '75 cm', easeOut(prog(t, 14.8, 15.3)) * (1 - prog(t, 18.2, 18.6)));
+    if (t > 29.6 && t < 35.5) ruler(160, topY(t), 0, tableH(t).toFixed(1) + ' m', easeOut(prog(t, 29.6, 30.0)) * (1 - prog(t, 35.0, 35.5)));
+    if ((t > 18.3 && t < 24.7) || (t > 31.0 && t < 32.4)) rotArc(p, 0, 1);
+    if (t > 24.7 && t < 25.6) splat(p.x, t, 24.7);
+    // Prof Pixel lives in the world, to the right of the table
+    const look = t > 29 && t < 35.6 ? 0 : -.6;
+    prof(700, -194, .55, t, {look, bounce: pulse(t, 24.7, .4) * .4 + pulse(t, 32.4, .4) * .4, wave: t > 45 ? 1 : 0, shake: t > 34.6 && t < 35.4 ? .3 : 0});
+    swipe(t);
+    drawToast(p);
+  });
+  vignette(.5);
+  progress(t, SCN, END);
+  ui(t, p);
+  kinetic(t, WORDS, {}, KEYS);
+};
+function cover() {
+  g.clearRect(0, 0, W, H); bg(1);
+  const p = fallPose(.17, .75);
+  withCam({x: 40, y: -390, z: 2.3, r: -.05}, () => { drawFloor(); drawTable(0); rotArc(p, 0, 1); drawToast(p); });
+  vignette(.5);
+  text('BUTTER DOWN?', W / 2, 470, 130, C.white); text('physics says it\'s rigged', W / 2, 600, 70, C.yellow);
+  g.fillStyle = 'rgba(10,13,21,.8)'; rr(W / 2 - 330, 1560, 660, 76, 38); g.fill();
+  text('PROF PIXEL · EVERYDAY PHYSICS', W / 2, 1600, 38, C.white, {shadow: false, weight: 600});
+}
+window.ready = readyFonts;
+</script></body></html>

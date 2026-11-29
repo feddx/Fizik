@@ -144,3 +144,44 @@ function runScenes(t, scenes, fns, fade = .35) {
   return s;
 }
 const readyFonts = document.fonts.ready.then(() => Promise.all([document.fonts.load('700 50px Fredoka'), document.fonts.load('600 50px Fredoka')])).then(() => true);
+
+// ================= CAMERA LAYER (additive; older videos don't use it) =================
+// keys: [{t, x, y, z, r, e}] world-space camera centre (x,y), zoom z, roll r (rad), e = ease into this key: 'io' | 'out' | 'in' | 'lin' | 'hold'
+const _EZ = {io: ease, out: easeOut, in: p => clamp(p) ** 3, lin: clamp, hold: p => (p >= 1 ? 1 : 0)};
+function camAt(t, keys) {
+  if (t <= keys[0].t) return {...keys[0]};
+  for (let i = 1; i < keys.length; i++) {
+    const a = keys[i - 1], b = keys[i];
+    if (t <= b.t) {
+      const p = (_EZ[b.e || 'io'])((t - a.t) / (b.t - a.t));
+      return {x: lerp(a.x, b.x, p), y: lerp(a.y, b.y, p), z: Math.exp(lerp(Math.log(a.z), Math.log(b.z), p)), r: lerp(a.r || 0, b.r || 0, p)};
+    }
+  }
+  return {...keys[keys.length - 1]};
+}
+// draw fn in world space. depth < 1 = background layer (parallax), > 1 = foreground
+function withCam(cam, fn, depth = 1) {
+  g.save(); g.translate(W / 2, H / 2 + 120); g.rotate((cam.r || 0) * depth);
+  const z = Math.pow(cam.z, depth); g.scale(z, z); g.translate(-cam.x * depth, -cam.y * depth);
+  fn(); g.restore();
+}
+// blend a camera toward a moving target (tracking shot). amt 0..1
+const track = (cam, x, y, amt = 1) => ({...cam, x: lerp(cam.x, x, amt), y: lerp(cam.y, y, amt)});
+// impact shake applied to camera
+function shake(cam, t, at, dur = .35, amp = 18) {
+  if (t < at || t > at + dur) return cam;
+  const k = (1 - (t - at) / dur) * amp / cam.z;
+  return {...cam, x: cam.x + Math.sin(t * 97) * k, y: cam.y + Math.cos(t * 83) * k};
+}
+// subtle edge vignette for a cinematic frame (screen space)
+function vignette(a = .55) {
+  const v = g.createRadialGradient(W / 2, H / 2, H * .35, W / 2, H / 2, H * .75);
+  v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, `rgba(0,0,0,${a})`);
+  g.fillStyle = v; g.fillRect(0, 0, W, H);
+}
+// world-space speed lines behind a moving object
+function speedLines(x, y, vx, vy, n = 5, len = 120, col = 'rgba(255,255,255,.35)') {
+  const m = Math.hypot(vx, vy); if (m < 1e-3) return;
+  const ux = vx / m, uy = vy / m; g.strokeStyle = col; g.lineWidth = 6; g.lineCap = 'round';
+  for (let i = 0; i < n; i++) { const o = (i - (n - 1) / 2) * 16; g.beginPath(); g.moveTo(x - uy * o - ux * 60, y + ux * o - uy * 60); g.lineTo(x - uy * o - ux * (60 + len), y + ux * o - uy * (60 + len)); g.stroke(); }
+}
