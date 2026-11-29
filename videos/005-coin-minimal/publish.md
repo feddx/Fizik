@@ -1,36 +1,35 @@
-# #005 Publish copy (minimal remake of #002)
+# #005 Publish copy: Falling coin (minimal)
 
 ## YouTube Shorts
-**Title (≤100):**
-Can a Coin Dropped From the Empire State Building Kill You? 🪙 #shorts
+**Title:** Coin Dropped From 380 m: How Fast Does It Hit? 🪙 #shorts
 
 **Description:**
-A coin falls 380 meters from the top of the Empire State Building. Deadly? Prof Pixel checks the physics.
+A coin falls from the top of the Empire State Building. How fast does it hit, and could it kill someone? Guess before you watch 👇
 
-🚀 With no air, it would hit at ~311 km/h, race-car speed
-🌬️ But air resistance (drag) stops a light, tumbling coin from speeding up after just a few floors
-🪙 Top speed: ~40 km/h. The impact is about as strong as a finger flick. It stings, that's all.
+🚀 With no air: 311 km/h, race-car speed
+🌬️ But air pushes back. A light, flat coin tumbles, and drag caps its speed after ~5 floors
+🪙 Real top speed: ~40 km/h. Impact energy 0.15 J vs 9.3 J without air, about a finger flick
 
 ⚠️ The real danger is heavy, pointy objects. Never throw anything off a building.
 
-New everyday physics every week. Subscribe 🔔
+What was your guess? 👇
 
-#physics #science #newyork #empirestatebuilding #mythbusting #stopmotion #sciencefacts #shorts
+#physics #science #terminalvelocity #airresistance #newyork #mythbusting #shorts
 
-**Tags (YouTube Studio):** physics, penny from empire state building, terminal velocity, air resistance, drag, falling coin, science shorts, physics explained, myth busting, new york
+**Tags:** coin from empire state building, penny drop, terminal velocity, air resistance, drag, falling coin, physics shorts, science explained
 
 ## Instagram Reels
 **Caption:**
-A coin falls 380 m from the Empire State Building. How fast does it hit? Guess in the comments BEFORE you watch 🪙👇
+A coin falls 380 m from the Empire State Building 🪙🏙️
+How fast does it hit? Comment your guess BEFORE you watch 👇
 
-Everyone says yes. Physics says… ouch, at most 😅
+Without air: 311 km/h 🚀
+In real life: …watch till the end 😅
 
-No air: 311 km/h 🚀
-Real life: ~40 km/h 🌬️
-Thanks, air resistance.
+💬 Your guess in km/h
+🔁 Tag the friend who believes this myth
+➕ Follow for everyday physics
 
-💬 Did you think it was deadly? Comment YES or NO
-🔁 Share with the friend who believed this
-➕ Follow @profpixel for everyday physics
+#physics #science #sciencefacts #newyork #nyc #terminalvelocity #mythbusting #didyouknow #learnsomethingnew #motiongraphics
 
-#physics #science #sciencefacts #newyork #nyc #empirestatebuilding #mythbusting #stopmotion #brickanimation #didyouknow
+📌 Add a quiz sticker: "Top speed?" → 40 / 150 / 311 km/h

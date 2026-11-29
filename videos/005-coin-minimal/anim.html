@@ -185,7 +185,26 @@ function outro(t) {
   pill('+ follow for physics', W / 2, 1700, 600, 110, C.salmon, C.white, 50, back(prog(t, 34.6, 34.9)));
 }
 
+
+function coverHeadline(l1, l2, col) {
+  text(l1, W / 2, 470, l1.length > 11 ? 118 : 140, C.white);
+  text(l2, W / 2, 600, 78, col);
+  g.fillStyle = 'rgba(10,13,21,.8)'; rr(W / 2 - 330, 1560, 660, 76, 38); g.fill();
+  text('PROF PIXEL · EVERYDAY PHYSICS', W / 2, 1600, 38, C.white, {shadow: false, weight: 600});
+}
+
+function cover() {
+  bg(1.0); const base = 1520;
+  skyline(base); empire(380, base, 820);
+  g.fillStyle = '#2a3142'; g.fillRect(0, base, W, H - base);
+  g.strokeStyle = 'rgba(255,211,77,.3)'; g.lineWidth = 6; g.setLineDash([10, 14]); g.beginPath(); g.moveTo(560, 720); g.lineTo(560, 960); g.stroke(); g.setLineDash([]);
+  coin(560, 1010, 46, 0);
+  gauge(830, 1150, 140, 250, 320, 'km/h', C.yellow, true);
+  pill('DEADLY?', 830, 1400, 300, 100, C.red, C.white, 52, 1);
+  coverHeadline('DEADLY COIN?', 'dropped from 380 m', C.red);
+}
 window.draw = function (t) {
+  if (t < 0) { cover(); return; }
   g.clearRect(0, 0, W, H); bg(t);
   runScenes(t, SC, [hook, s1, s2, s3, s4, outro]);
   if (t > SC[1]) progress(t, SC.slice(1), END);

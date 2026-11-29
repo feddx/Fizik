@@ -1,34 +1,34 @@
-# #004 Publish copy (minimal remake of #001)
+# #004 Publish copy: Falling elevator (minimal)
 
 ## YouTube Shorts
-**Title (≤100):**
-Can Jumping Save You in a Falling Elevator? 🛗 #shorts
+**Title:** Elevator Falling. 1 Second Left. Do You Jump? 🛗 #shorts
 
 **Description:**
-Everyone says: jump at the last second and you'll survive a falling elevator. Prof Pixel does the math.
+The cable snaps. You have one second. Jump at the last moment, like in the movies?
 
-🧮 10 floors ≈ 30 m → you hit at ~87 km/h
-🦘 Best human jump ≈ 3 m/s → still ~76 km/h (like falling 7.5 floors instead of 10)
-🪶 The twist: in free fall you're weightless, so there's no floor to push off. You can't even jump.
+🧮 10 floors ≈ 30 m → you hit at 87 km/h
+🦘 Your best jump: 3 m/s (11 km/h) → still 76 km/h, like falling 7.5 floors instead of 10
+🪶 The twist: in free fall you're weightless, so there's no floor to push against. You can't even jump.
 
-✅ Real tip: lie flat to spread the impact. Good news: modern elevators have safety brakes, so this almost never happens.
+✅ What actually helps: lie flat to spread the impact. And relax: modern elevators have safety brakes that clamp the rails.
 
-New everyday physics every week. Subscribe 🔔
+Would you have jumped? 👇
 
-#physics #science #elevator #mythbusting #stopmotion #learnontiktok #sciencefacts #shorts
+#physics #science #elevator #freefall #mythbusting #sciencefacts #shorts
 
-**Tags (YouTube Studio):** physics, falling elevator, jump in falling elevator, free fall, weightlessness, science shorts, physics explained, myth busting, stop motion, brick animation
+**Tags:** falling elevator, jump in falling elevator, free fall, weightlessness, elevator myth, physics shorts, science explained, safety brakes
 
 ## Instagram Reels
 **Caption:**
-The elevator is falling. You have 1 second. Do you jump? 🛗⏱️ Vote before you watch 👇
+The elevator is falling. You have 1 second. ⏱️
+JUMP or DON'T? Vote before you watch 👇🛗
 
-Physics says no, and the reason is wilder than you think. Watch till the end 👇
+Spoiler: the movies lied, and the real reason will surprise you 🤯
 
-87 km/h → 76 km/h. That's it. And in free fall you can't even push off the floor 🤯
+💬 Comment JUMP or DON'T
+🔁 Send this to the friend who'd definitely jump
+➕ Follow for everyday physics
 
-💬 Did you believe this myth? Tell me in the comments
-🔁 Send this to the friend who'd try it
-➕ Follow @profpixel for everyday physics
+#physics #science #sciencefacts #elevator #freefall #mythbusting #physicsfun #didyouknow #learnsomethingnew #motiongraphics
 
-#physics #science #sciencefacts #physicsfun #mythbusting #stopmotion #brickanimation #funfacts #didyouknow #learnsomethingnew
+📌 Add a poll sticker: "Do you jump?" → JUMP / DON'T

@@ -434,7 +434,27 @@ function hook(t) {
   prof(905, 1665 - pulse(t, 2.74, .4) * 20, .42, t, {look: -.6});
   hookWord(t);
 }
+
+function coverHeadline(l1, l2, col) {
+  text(l1, W / 2, 470, l1.length > 11 ? 118 : 140, C.white);
+  text(l2, W / 2, 600, 78, col);
+  g.fillStyle = 'rgba(10,13,21,.8)'; rr(W / 2 - 330, 1560, 660, 76, 38); g.fill();
+  text('PROF PIXEL · EVERYDAY PHYSICS', W / 2, 1600, 38, C.white, {shadow: false, weight: 600});
+}
+
+function cover() {
+  bg(1.0);
+  const px = W / 2, py = 1360, my = 800;
+  g.save(); g.translate(px, py); g.rotate(-.08); paperRect(-110, -150, 220, 300, 1); g.restore();
+  const gr = g.createLinearGradient(0, py, 0, my); gr.addColorStop(0, C.salmon); gr.addColorStop(1, '#ffe2d6');
+  g.save(); g.shadowColor = C.salmon; g.shadowBlur = 40; g.fillStyle = gr; rr(px - 22, my + 90, 44, py - 160 - my - 90, 22); g.fill(); g.restore();
+  g.save(); g.translate(W / 2, my); g.shadowColor = '#fff'; g.shadowBlur = 70; g.fillStyle = '#ecebe4'; g.beginPath(); g.arc(0, 0, 95, 0, 7); g.fill(); g.restore();
+  text('42 folds', px + 60, (py + my) / 2, 54, C.cyan, {align: 'left'});
+  prof(880, 1370, .5, 1.0, {look: -.6});
+  coverHeadline('PAPER → MOON?', "why can't you fold it 8 times?", C.yellow);
+}
 window.draw = function (t) {
+  if (t < 0) { cover(); return; }
   if (t < OFF) { hook(t); return; }
   drawMain(t - OFF);
   const a = 1 - prog(t, OFF, OFF + .3);
