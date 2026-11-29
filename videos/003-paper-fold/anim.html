@@ -12,7 +12,10 @@ const W = 1080, H = 1920;
 const cv = document.getElementById('c'), g = cv.getContext('2d');
 const C = {bg0:'#1b2131', bg1:'#0a0d15', white:'#f3f4f7', paper:'#f7f5ef', paperBack:'#d9d6cc', salmon:'#f0896a',
            salmonD:'#c9684c', cyan:'#5fe3f0', yellow:'#ffd34d', red:'#ff5a4e', grey:'#8a93a8', dim:'#3a4256'};
-let WORDS = window.WORDS || [];
+const OFF = 3.6; // hook length (s); main animation runs at t - OFF
+const ALLW = window.WORDS || [];
+const HOOKW = ALLW.filter(w => w.s < OFF - .2);
+let WORDS = ALLW.filter(w => w.s >= OFF - .2).map(w => ({...w, s: w.s - OFF, e: w.e - OFF}));
 
 // ---------- helpers ----------
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -20,6 +23,7 @@ const lerp = (a, b, p) => a + (b - a) * p;
 const ease = p => (p = clamp(p), p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
 const easeOut = p => 1 - Math.pow(1 - clamp(p), 3);
 const prog = (t, a, b) => clamp((t - a) / (b - a));
+const pulse = (t, at, d = .35) => (t > at && t < at + d) ? Math.sin(Math.PI * (t - at) / d) : 0;
 const back = p => { p = clamp(p); const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2); };
 function rr(x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
 function text(s, x, y, size, color, {weight = 700, align = 'center', alpha = 1, base = 'middle', shadow = true} = {}) {
@@ -380,7 +384,7 @@ function scene6(t) {
 // ---------- master ----------
 function sceneAt(t) { let s = 0; SCENES.forEach((v, i) => { if (t >= v) s = i; }); return s; }
 const BOUNCES = [5.24, 6.16, 12.98, 15.54, 18.78, 22.92, 24.36, 32.58, 36.02];
-window.draw = function (t) {
+function drawMain(t) {
   g.clearRect(0, 0, W, H); bg(t);
   const s = sceneAt(t);
   // crossfade between scenes
@@ -394,6 +398,47 @@ window.draw = function (t) {
     let b = 0; for (const bt of BOUNCES) if (t > bt && t < bt + .35) b = Math.sin(Math.PI * (t - bt) / .35);
     prof(905, 1665, .42, t, {bounce: b, look: -.6});
   }
+};
+// ---------- HOOK: "This sheet of paper can reach the Moon." ----------
+function hookWord(t) {
+  let cur = null;
+  for (let i = 0; i < HOOKW.length; i++) { const nx = HOOKW[i + 1] ? HOOKW[i + 1].s : 99; if (t >= HOOKW[i].s && t < nx) cur = HOOKW[i]; }
+  if (!cur) return;
+  const sh = cur.w.replace(/[.,]/g, '').toLowerCase(), col = sh === 'moon' ? C.yellow : sh === 'reach' ? C.salmon : C.white;
+  const sc = .82 + .18 * back(prog(t, cur.s, cur.s + .14));
+  g.save(); g.translate(W / 2, 470); g.scale(sc, sc); text(sh, 0, 0, 150, col); g.restore();
+}
+function hook(t) {
+  bg(t);
+  const px = W / 2, py = 1480;
+  // paper sheet
+  g.save(); g.translate(px, py); g.rotate(-.08 + Math.sin(t * 2) * .03);
+  const pin = back(prog(t, 0, .35)); g.scale(pin, pin); paperRect(-110, -150, 220, 300, 1); g.restore();
+  // beam to the moon
+  const mx = W / 2, my = 760, bp = ease(prog(t, 2.1, 2.75));
+  if (bp > 0) {
+    const y1 = lerp(py - 160, my + 90, bp);
+    const gr = g.createLinearGradient(0, py, 0, y1); gr.addColorStop(0, C.salmon); gr.addColorStop(1, '#ffe2d6');
+    g.save(); g.shadowColor = C.salmon; g.shadowBlur = 40; g.fillStyle = gr; rr(px - 22, y1, 44, py - 160 - y1, 22); g.fill(); g.restore();
+  }
+  // moon
+  const ma = back(prog(t, 2.55, 2.95));
+  if (ma > 0) {
+    g.save(); g.translate(mx, my); g.scale(ma, ma); g.shadowColor = '#fff'; g.shadowBlur = 70; g.fillStyle = '#ecebe4';
+    g.beginPath(); g.arc(0, 0, 95, 0, 7); g.fill(); g.shadowBlur = 0; g.fillStyle = 'rgba(0,0,0,.1)';
+    for (const [cx, cy, cr] of [[-30, -20, 22], [28, 25, 16], [35, -35, 10]]) { g.beginPath(); g.arc(cx, cy, cr, 0, 7); g.fill(); } g.restore();
+    text('384,000 km', mx + 150, my, 46, C.grey, {align: 'left', weight: 600, alpha: easeOut(prog(t, 2.8, 3.1))});
+  }
+  // UI hints
+  counter(t, 'FOLDS', '?', null);
+  prof(905, 1665 - pulse(t, 2.74, .4) * 20, .42, t, {look: -.6});
+  hookWord(t);
+}
+window.draw = function (t) {
+  if (t < OFF) { hook(t); return; }
+  drawMain(t - OFF);
+  const a = 1 - prog(t, OFF, OFF + .3);
+  if (a > 0) { g.save(); g.globalAlpha = a; hook(t); g.restore(); }
 };
 window.ready = document.fonts.ready.then(() => Promise.all([document.fonts.load('700 50px Fredoka'), document.fonts.load('600 50px Fredoka')])).then(() => true);
 </script></body></html>

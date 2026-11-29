@@ -1,0 +1,146 @@
+// Prof Pixel minimal-style shared library. Include in a video's anim.html before its scenes.
+// Exposes globals: W, H, g, C, helpers, bg, prof, counter, progress, kinetic, paperRect, readyFonts.
+const W = 1080, H = 1920;
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+const C = {bg0: '#1b2131', bg1: '#0a0d15', white: '#f3f4f7', paper: '#f7f5ef', paperBack: '#d9d6cc', salmon: '#f0896a',
+  salmonD: '#c9684c', cyan: '#5fe3f0', yellow: '#ffd34d', red: '#ff5a4e', grey: '#8a93a8', dim: '#3a4256', blue: '#4f8de0'};
+
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const lerp = (a, b, p) => a + (b - a) * p;
+const ease = p => (p = clamp(p), p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
+const easeOut = p => 1 - Math.pow(1 - clamp(p), 3);
+const prog = (t, a, b) => clamp((t - a) / (b - a));
+const back = p => { p = clamp(p); const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2); };
+const pulse = (t, at, d = .35) => (t > at && t < at + d) ? Math.sin(Math.PI * (t - at) / d) : 0;
+function rr(x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
+function text(s, x, y, size, color, {weight = 700, align = 'center', alpha = 1, base = 'middle', shadow = true} = {}) {
+  g.save(); g.globalAlpha *= alpha; g.font = `${weight} ${size}px Fredoka`; g.textAlign = align; g.textBaseline = base;
+  if (shadow) { g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = size * .18; g.shadowOffsetY = size * .05; }
+  g.fillStyle = color; g.fillText(s, x, y); g.restore();
+}
+function pill(label, x, y, w, h, fill, color = C.white, size = 50, scale = 1) {
+  g.save(); g.translate(x, y); g.scale(scale, scale); g.fillStyle = fill; rr(-w / 2, -h / 2, w, h, h / 2); g.fill();
+  text(label, 0, 2, size, color, {shadow: false}); g.restore();
+}
+function arrow(x0, y0, x1, y1, color, width = 18, head = 40) {
+  const a = Math.atan2(y1 - y0, x1 - x0), L = Math.hypot(x1 - x0, y1 - y0);
+  g.save(); g.translate(x0, y0); g.rotate(a); g.fillStyle = color; g.strokeStyle = color; g.lineWidth = width; g.lineCap = 'round';
+  g.shadowColor = color; g.shadowBlur = 20;
+  g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.max(0, L - head), 0); g.stroke();
+  g.beginPath(); g.moveTo(L, 0); g.lineTo(L - head, -head * .7); g.lineTo(L - head, head * .7); g.closePath(); g.fill(); g.restore();
+}
+
+const stars = Array.from({length: 70}, (_, i) => ({x: (i * 397) % W, y: (i * 733) % H, r: (i % 3) * .6 + .6, a: .15 + (i % 5) * .06}));
+function bg(t) {
+  const gr = g.createRadialGradient(W / 2, H * .55, 50, W / 2, H * .55, H * .8);
+  gr.addColorStop(0, C.bg0); gr.addColorStop(1, C.bg1);
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  for (const s of stars) { g.globalAlpha = s.a * (.7 + .3 * Math.sin(t * 1.3 + s.x)); g.fillStyle = '#fff'; g.beginPath(); g.arc(s.x, s.y, s.r, 0, 7); g.fill(); }
+  g.globalAlpha = 1;
+}
+
+function prof(x, y, s, t, {wave = 0, bounce = 0, look = 0, shake = 0, float = 0} = {}) {
+  g.save(); g.translate(x + Math.sin(t * 40) * shake * 10, y - bounce * 30 * s); g.scale(s, s);
+  if (float) g.rotate(Math.sin(t * 1.7) * .35 * float);
+  g.fillStyle = C.white; rr(-120, 120, 240, 230, 60); g.fill();
+  g.fillStyle = '#dfe3ea'; g.beginPath(); g.moveTo(0, 125); g.lineTo(-45, 230); g.lineTo(0, 205); g.lineTo(45, 230); g.closePath(); g.fill();
+  g.fillStyle = C.red; g.beginPath(); g.moveTo(0, 140); g.lineTo(-38, 120); g.lineTo(-38, 162); g.closePath(); g.fill();
+  g.beginPath(); g.moveTo(0, 140); g.lineTo(38, 120); g.lineTo(38, 162); g.closePath(); g.fill();
+  g.beginPath(); g.arc(0, 141, 10, 0, 7); g.fill();
+  g.strokeStyle = C.white; g.lineCap = 'round'; g.lineWidth = 44;
+  const la = float ? -1.2 + Math.sin(t * 2) * .3 : 0;
+  g.save(); g.translate(-105, 170); g.rotate(la); g.beginPath(); g.moveTo(0, 0); g.lineTo(-45, 120); g.stroke();
+  g.fillStyle = C.salmon; g.beginPath(); g.arc(-47, 130, 26, 0, 7); g.fill(); g.restore();
+  const wa = wave ? Math.sin(t * 9) * .5 : 0;
+  g.save(); g.translate(105, 170); g.rotate(wave ? -2.3 + wa : (float ? 1.2 + Math.sin(t * 2.3) * .3 : 0.35));
+  g.beginPath(); g.moveTo(0, 0); g.lineTo(0, 125); g.stroke();
+  g.fillStyle = C.salmon; g.beginPath(); g.arc(0, 140, 26, 0, 7); g.fill(); g.restore();
+  const wob = Math.sin(t * 5) * .12;
+  g.save(); g.translate(0, -150); g.rotate(wob);
+  g.strokeStyle = '#b9c0cc'; g.lineWidth = 12; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -80); g.stroke();
+  g.fillStyle = C.salmon; g.beginPath(); g.arc(0, -95, 26, 0, 7); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.arc(-8, -103, 8, 0, 7); g.fill(); g.restore();
+  g.save(); g.translate(-130, -120); g.rotate(-.45);
+  g.fillStyle = C.yellow; g.fillRect(-14, -10, 28, 120); g.fillStyle = '#f2d2a9'; g.beginPath(); g.moveTo(-14, -10); g.lineTo(14, -10); g.lineTo(0, -45); g.closePath(); g.fill();
+  g.fillStyle = '#333'; g.beginPath(); g.moveTo(-5, -32); g.lineTo(5, -32); g.lineTo(0, -45); g.closePath(); g.fill(); g.restore();
+  g.fillStyle = '#b9c0cc'; g.beginPath(); g.arc(-160, 0, 36, 0, 7); g.arc(160, 0, 36, 0, 7); g.fill();
+  g.fillStyle = '#8f97a6'; g.beginPath(); g.arc(-160, 0, 18, 0, 7); g.arc(160, 0, 18, 0, 7); g.fill();
+  const hg = g.createLinearGradient(0, -150, 0, 150); hg.addColorStop(0, '#ff9a4a'); hg.addColorStop(1, '#ec7424');
+  g.fillStyle = hg; rr(-160, -150, 320, 300, 70); g.fill();
+  g.fillStyle = C.white; rr(-120, -95, 85, 26, 13); g.fill(); rr(35, -95, 85, 26, 13); g.fill();
+  const blink = (t % 3.7) > 3.55 ? .15 : 1;
+  for (const ex of [-68, 68]) {
+    g.lineWidth = 12; g.strokeStyle = '#1b1b22'; g.fillStyle = '#20232b';
+    g.beginPath(); g.arc(ex, -5, 55, 0, 7); g.fill(); g.stroke();
+    g.save(); g.shadowColor = C.cyan; g.shadowBlur = 25; g.fillStyle = C.cyan;
+    g.beginPath(); g.ellipse(ex + look * 12, -5, 18, 26 * blink, 0, 0, 7); g.fill(); g.restore();
+  }
+  g.strokeStyle = '#1b1b22'; g.lineWidth = 10; g.beginPath(); g.moveTo(-13, -10); g.lineTo(13, -10); g.stroke();
+  g.fillStyle = '#5b2412'; g.beginPath(); g.ellipse(0, 95, 16, 20, 0, 0, 7); g.fill();
+  g.restore();
+}
+
+function counter(label, value, sub, subColor = C.cyan) {
+  text(value, 70, 175, 120, C.white, {align: 'left'});
+  text(label, 74, 255, 34, C.grey, {align: 'left', weight: 600, shadow: false});
+  if (sub) text(sub, 74, 305, 44, subColor, {align: 'left', weight: 600});
+}
+function progress(t, scenes, end) {
+  const x0 = 440, x1 = 1010, n = scenes.length - 1, y = 170;
+  g.lineWidth = 6; g.strokeStyle = C.dim; g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke();
+  let p = 0; for (let i = 0; i < n; i++) if (t >= scenes[i]) p = i + clamp((t - scenes[i]) / ((scenes[i + 1] || end) - scenes[i]));
+  const xp = x0 + (x1 - x0) * clamp(p / n);
+  g.strokeStyle = C.salmon; g.beginPath(); g.moveTo(x0, y); g.lineTo(xp, y); g.stroke();
+  for (let i = 0; i <= n; i++) {
+    const x = x0 + (x1 - x0) * i / n, done = p >= i;
+    g.fillStyle = done ? '#ffd9cc' : C.bg1; g.strokeStyle = done ? C.salmon : C.grey; g.lineWidth = 5;
+    g.beginPath(); g.arc(x, y, 13, 0, 7); g.fill(); g.stroke();
+  }
+}
+
+// kinetic one-word captions. words: [{w,s,e}], num: {spoken: shown}, keys: {shown: color}
+let _TOK = null;
+function kinetic(t, words, num = {}, keys = {}, y = 470) {
+  if (!_TOK) {
+    _TOK = [];
+    for (const w of words) {
+      if (w.w.startsWith('-') && _TOK.length) { const p = _TOK[_TOK.length - 1]; p.w += w.w; p.e = w.e; continue; }
+      _TOK.push({...w});
+    }
+    for (const k of _TOK) {
+      let s = k.w.replace(/[.,"!]/g, '');
+      const low = s.toLowerCase().replace('?', '');
+      if (num[low] !== undefined) s = num[low] + (s.endsWith('?') ? '?' : '');
+      k.show = s.toLowerCase();
+      k.col = keys[k.show] || keys[k.show.replace('?', '')] || C.white;
+    }
+  }
+  let cur = null;
+  for (let i = 0; i < _TOK.length; i++) {
+    const nx = _TOK[i + 1] ? _TOK[i + 1].s : _TOK[i].e + .6;
+    if (t >= _TOK[i].s && t < Math.min(nx, _TOK[i].e + .7)) cur = _TOK[i];
+  }
+  if (!cur) return;
+  const p = prog(t, cur.s, cur.s + .14), sc = .82 + .18 * back(p);
+  g.save(); g.translate(W / 2, y); g.scale(sc, sc);
+  text(cur.show, 0, 0, cur.show.length > 9 ? 120 : 150, cur.col);
+  g.restore();
+}
+
+function paperRect(x, y, w, h, layers, backSide = false) {
+  const th = Math.min(2 + layers * 0.25, 22);
+  g.save(); g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 30; g.shadowOffsetY = 14;
+  g.fillStyle = '#bdb8ab'; rr(x, y + th, w, h, 6); g.fill(); g.restore();
+  for (let i = Math.min(layers, 6) - 1; i > 0; i--) { g.fillStyle = i % 2 ? '#e6e2d8' : '#cfcabd'; rr(x, y + th * i / 6, w, h, 6); g.fill(); }
+  g.fillStyle = backSide ? C.paperBack : C.paper; rr(x, y, w, h, 6); g.fill();
+}
+
+// run scene functions with crossfade. scenes: start times; fns: same length
+function runScenes(t, scenes, fns, fade = .35) {
+  let s = 0; scenes.forEach((v, i) => { if (t >= v) s = i; });
+  const st = scenes[s], a = s === 0 ? 1 : easeOut(prog(t, st, st + fade));
+  g.save(); g.globalAlpha = a; fns[s](t); g.restore();
+  if (s > 0 && t < st + fade) { g.save(); g.globalAlpha = 1 - a; fns[s - 1](t); g.restore(); }
+  return s;
+}
+const readyFonts = document.fonts.ready.then(() => Promise.all([document.fonts.load('700 50px Fredoka'), document.fonts.load('600 50px Fredoka')])).then(() => true);
