@@ -12,18 +12,32 @@
 | Impact after jump | ≈ 21 m/s ≈ **76 km/h** → same as falling from ~**7.5 floors** |
 | Free fall | You and the cabin fall together → **weightless**, can't push off the floor |
 
-## Script (VO ≈ 105 words)
+## Hook rules
+- VO starts at **frame 0**: no silent intro, no logo.
+- Motion in the first frame: the cabin is already falling.
+- Text on screen from 0 s so sound-off viewers are hooked too.
+- An open loop at 3–6 s ("the reason is crazier than you think") keeps people watching until the twist at 25 s.
+
+## Script (VO ≈ 110 words)
 
 | # | Time | Visual | VO (Prof Pixel) | Overlay |
 |---|---|---|---|---|
-| 1 | 0–3 s | Elevator cable snaps, cabin drops, Prof Pixel's eyes go wide | "The cable snaps. You have one plan: jump at the last second." | **JUMP = SAVED?** |
-| 2 | 3–9 s | Prof Pixel in his study, phone in hand (ref scene), smirks at camera | "Movies say it works. Physics says... let's do the math." | — |
-| 3 | 9–17 s | Glass elevator shaft, cabin falling, neon speed arrow growing | "Ten floors. By the bottom, you're doing eighty-seven kilometers per hour." | **87 km/h** |
-| 4 | 17–25 s | Prof Pixel jumps inside the cabin, small neon arrow up vs huge arrow down | "Your best jump? About three meters per second. That leaves seventy-six. Like falling seven floors instead of ten." | **87 → 76 km/h** |
-| 5 | 25–33 s | Prof Pixel floating weightless inside the cabin, glasses drifting off | "But here's the twist: you're falling *with* the elevator. You're weightless. There's nothing to push against." | **NO FLOOR = NO JUMP** |
-| 6 | 33–40 s | Back in the study, he puts the phone down, sips coffee | "Real tip: lie flat to spread the impact. Better news: safety brakes make this almost impossible. Follow for more everyday physics." | **LIE FLAT** · follow CTA |
+| 1 | 0–3 s | **Already falling.** Inside the cabin: sparks, lights flicker, Prof Pixel grips the rail, antenna ball shaking | "This elevator just dropped ten floors. Everyone says: jump at the last second." | **JUMP = SURVIVE?** |
+| 2 | 3–6 s | Hard cut: study scene (ref), Prof Pixel leans into camera | "Spoiler: it won't save you. And the reason is crazier than you think." | ❌ |
+| 3 | 6–14 s | Glass shaft, cabin falling, neon speed arrow growing | "Ten floors. By the bottom, you're doing eighty-seven kilometers per hour." | **87 km/h** |
+| 4 | 14–22 s | Prof Pixel jumps, small neon arrow up vs huge arrow down | "Your best jump? Three meters per second. That leaves seventy-six. Like falling seven floors instead of ten." | **87 → 76 km/h** |
+| 5 | 22–31 s | Prof Pixel floating weightless, glasses drifting off his face | "But here's the crazy part: you're falling *with* the elevator. You're weightless. There's no floor to push against. You can't even jump." | **NO FLOOR = NO JUMP** |
+| 6 | 31–40 s | Back in the study, puts the phone down, sips coffee | "Real tip: lie flat to spread the impact. Good news: safety brakes make this almost impossible. Follow for more everyday physics." | **LIE FLAT** · follow CTA |
 
-## Production plan
-1. **Voice:** design a Prof Pixel English voice (warm, slightly older, playful professor) → reuse on every video.
-2. **Visuals:** 6 shots, image-to-video from the reference so the character stays consistent.
-3. **Edit:** cut to VO, add neon overlays + captions (burned-in, for sound-off viewers), SFX (cable snap, whoosh, impact).
+## Production plan & credit estimate (Higgsfield, balance 452 cr)
+| Item | Model | Credits |
+|---|---|---|
+| Clip 1 + 3 + 4 + 5 (4 × 7 s, 720p, no audio) | Seedance 2.5 omni-reference | 4 × 49 = 196 |
+| Study clip, 10 s, split for shots 2 and 6 | Seedance 2.5 | ~70 |
+| Prof Pixel VO, 3 takes | Higgsfield TTS | ~15–30 |
+| SFX (cable snap, whoosh, impact) | SFX library | ~0–5 |
+| **Base total** | | **~285–300** |
+| Reroll buffer (≈2 bad clips) | | ~100 |
+| **Realistic total** | | **~385–400** |
+
+1080p = 112 cr per clip → ~670 total, above the balance. Stay on 720p (fine for Shorts/Reels).
