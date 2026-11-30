@@ -1,0 +1,197 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:Fredoka;font-weight:700;src:url(../../tools/fonts/fredoka-latin-700-normal.woff2)}
+@font-face{font-family:Fredoka;font-weight:600;src:url(../../tools/fonts/fredoka-latin-600-normal.woff2)}
+html,body{margin:0;background:#0b0e16} canvas{display:block}
+</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="../../tools/pp.js"></script>
+<script>
+// One world: ground y=0, Prof Pixel walks at x~0 holding a mug at (CX, CY); a big swing stands at x=900.
+const WORDS = window.WORDS || [];
+const END = 51.0, SCN = [4.4, 11.0, 19.0, 28.0, 34.5, 45.5];
+const CX = 150, CY = -200, MW = 64, MH = 80, SWX = 900, SWY = -980, SWL = 620;
+const KEYS = {coffee: C.salmon, spill: C.red, 'hurry?': C.yellow, resonance: C.cyan, rhythm: C.cyan, swing: C.yellow,
+  step: C.salmon, push: C.salmon, fast: C.salmon, time: C.cyan, bigger: C.yellow, higher: C.yellow, '2012': C.cyan,
+  jerky: C.red, worse: C.red, 'fix?': C.cyan, slowly: C.cyan, sudden: C.cyan, eyes: C.cyan, less: C.cyan, follow: C.salmon};
+
+// ---------- state ----------
+const walkerX = t => (t < 2.02 ? lerp(-360, 0, t / 2.02) : 0);
+function walkSpeed(t) { // stride rate multiplier (0 = still)
+  if (t < 2.02) return 1.6; if (t < 4.4) return 0; if (t < 11.6) return 0;
+  if (t < 14.2) return .7; if (t < 19.0) return 1.6; if (t < 28.0) return 0;
+  if (t < 34.5) return 0; if (t < 45.5) return .5; return 0;
+}
+let _ph = 0, _lastT = -1;
+function phase(t) { // integrate walking phase deterministically
+  const N = Math.max(0, Math.round(t * 60)); let ph = 0;
+  for (let i = 0; i < N; i++) ph += walkSpeed(i / 60) * 2 * Math.PI * 1.8 / 60;
+  return ph;
+}
+function slosh(t) { // surface tilt amplitude (world px) and phase
+  let A;
+  if (t < 2.02) A = 4 + 11 * ease(t / 2.02);
+  else if (t < 4.4) A = 15;                                   // frozen
+  else if (t < 11.0) A = 9;                                   // free sloshing
+  else if (t < 19.0) A = t < 14.2 ? 4 : lerp(4, 12, ease(prog(t, 16.0, 19.0)));
+  else if (t < 26.8) A = 12;
+  else if (t < 28.0) A = lerp(20, 8, prog(t, 26.8, 28.0));
+  else if (t < 34.5) A = 6;
+  else A = lerp(6, 2.5, prog(t, 34.5, 36.5));
+  const frozen = t > 2.02 && t < 4.4, tt = frozen ? 2.02 : t;
+  return {A, s: Math.sin(tt * 2 * Math.PI * 1.1)};
+}
+function swingAngle(t) { // amplitude grows with each push 19.8..26.4
+  const pushes = [19.9, 21.5, 23.1, 24.6, 25.6];
+  let amp = .08; for (const p of pushes) if (t > p) amp += .17 * easeOut(prog(t, p, p + .5));
+  return amp * Math.sin((t - 19.0) * 2 * Math.PI * .62);
+}
+
+// ---------- drawing ----------
+function ground(t) {
+  g.fillStyle = '#2a3142'; g.fillRect(-3000, 0, 7000, 3000);
+  g.strokeStyle = '#4a546b'; g.lineWidth = 5; g.beginPath(); g.moveTo(-3000, 0); g.lineTo(4000, 0); g.stroke();
+  const off = (phase(t) * 35) % 160;
+  g.fillStyle = '#3a4256'; for (let x = -3000; x < 4000; x += 160) g.fillRect(x - off, 18, 70, 8);
+}
+function mug(x, y, t, cut = 0) {
+  const {A, s} = slosh(t), lvl = y - MH * .12;
+  // liquid with tilted, slightly curved surface (first sloshing mode)
+  g.save(); rr(x - MW / 2 + 4, y - MH / 2 + 4, MW - 8, MH - 8, 8); g.clip();
+  g.fillStyle = '#6b3b1f'; g.beginPath(); g.moveTo(x - MW / 2, y + MH / 2);
+  for (let i = 0; i <= 20; i++) { const u = -1 + i / 10, yy = lvl + A * s * u + A * .25 * s * s * (u * u - .33); g.lineTo(x + u * MW / 2, yy); }
+  g.lineTo(x + MW / 2, y + MH / 2); g.closePath(); g.fill();
+  g.fillStyle = 'rgba(210,150,100,.5)'; g.beginPath(); for (let i = 0; i <= 20; i++) { const u = -1 + i / 10, yy = lvl + A * s * u + A * .25 * s * s * (u * u - .33); i ? g.lineTo(x + u * MW / 2, yy) : g.moveTo(x + u * MW / 2, yy); } g.lineWidth = 3; g.strokeStyle = 'rgba(240,200,160,.8)'; g.stroke();
+  g.restore();
+  // body (transparent when cut-away)
+  g.strokeStyle = cut ? 'rgba(243,244,247,.9)' : C.white; g.lineWidth = 7; rr(x - MW / 2, y - MH / 2, MW, MH, 10); g.stroke();
+  if (!cut) { g.save(); g.globalAlpha *= .9; g.fillStyle = C.white; rr(x - MW / 2, y - MH / 2 + MH * .3, MW, MH * .7, 10); g.fill(); g.restore();
+    g.fillStyle = C.salmon; g.fillRect(x - MW / 2 + 6, y + 6, MW - 12, 8); }
+  g.strokeStyle = C.white; g.lineWidth = 7; g.beginPath(); g.arc(x + MW / 2 + 10, y, 16, -Math.PI / 2, Math.PI / 2); g.stroke();
+}
+function walker(t, look = -.2) {
+  const x = walkerX(t), ph = phase(t), walking = walkSpeed(t) > 0;
+  const bob = walking ? Math.abs(Math.sin(ph)) * 10 : 0;
+  // feet
+  g.fillStyle = C.salmon;
+  for (const k of [0, 1]) { const f = walking ? Math.sin(ph + k * Math.PI) * 22 : (k ? 18 : -18); g.beginPath(); g.ellipse(x + f, -8, 24, 10, 0, 0, 7); g.fill(); }
+  prof(x, -194 - bob, .55, t, {look});
+  const mx = x + CX, my = CY - bob * .6;
+  g.fillStyle = C.salmon; g.beginPath(); g.arc(mx + MW / 2 + 22, my, 16, 0, 7); g.fill();
+  return {mx, my};
+}
+function swing(x, y, L, ang, alpha = 1, seatW = 160, frame = false) {
+  g.save(); g.globalAlpha *= alpha;
+  if (frame) { g.strokeStyle = '#4a546b'; g.lineWidth = 22; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - 420, y + L + 60); g.lineTo(x - 140, y); g.lineTo(x + 140, y); g.lineTo(x + 420, y + L + 60); g.stroke(); } g.translate(x, y); g.rotate(ang);
+  g.strokeStyle = '#b9c0cc'; g.lineWidth = 8; g.beginPath(); g.moveTo(-seatW / 2 + 10, 0); g.lineTo(-seatW / 2 + 10, L); g.moveTo(seatW / 2 - 10, 0); g.lineTo(seatW / 2 - 10, L); g.stroke();
+  g.fillStyle = '#6b3b1f'; rr(-seatW / 2, L - 6, seatW, 24, 8); g.fill(); g.restore();
+}
+function droplets(mx, my, t, at, n = 7, power = 1) {
+  const k = t - at; if (k < 0 || k > 1.4) return;
+  g.fillStyle = '#6b3b1f';
+  for (let i = 0; i < n; i++) { const vx = (40 + i * 30) * power, vy = -(220 + (i % 3) * 70) * power; const x = mx + MW / 2 - 4 + vx * k, y = my - MH / 2 + vy * k + 600 * k * k; if (y < -4) { g.beginPath(); g.arc(x, y, 6 + (i % 2) * 3, 0, 7); g.fill(); } }
+}
+
+// ---------- camera plan ----------
+const CAM = [
+  {t: 0, x: CX - 300, y: CY - 20, z: 3.6}, {t: 2.02, x: CX + 60, y: CY - 20, z: 3.4, e: 'lin'}, {t: 2.9, x: CX + 70, y: CY - 20, z: 3.5, r: -.045},
+  {t: 4.2, x: 60, y: -250, z: 1.35, r: 0}, {t: 4.5, x: 60, y: -250, z: 1.35, e: 'lin'}, {t: 6.0, x: CX, y: CY, z: 7.5},
+  {t: 9.9, x: CX, y: CY, z: 8.2, e: 'lin'}, {t: 11.2, x: CX, y: CY - 30, z: 7.0}, {t: 12.6, x: 60, y: -250, z: 1.3},
+  {t: 18.6, x: 70, y: -250, z: 1.4, e: 'lin'}, {t: 19.9, x: SWX, y: -520, z: .95}, {t: 26.3, x: SWX, y: -520, z: 1.0, e: 'lin'},
+  {t: 26.75, x: CX, y: CY, z: 4.2, e: 'in'}, {t: 27.8, x: CX + 30, y: CY - 30, z: 3.6}, {t: 28.8, x: 60, y: -250, z: 1.0},
+  {t: 34.3, x: 60, y: -250, z: 1.05, e: 'lin'}, {t: 35.4, x: 60, y: -250, z: 1.4}, {t: 45.2, x: 70, y: -250, z: 1.5, e: 'lin'},
+  {t: 46.5, x: 40, y: -130, z: 1.9}, {t: END, x: 40, y: -140, z: 2.0, e: 'lin'},
+];
+const camera = t => shake(shake(camAt(t, CAM), t, 26.82, .4, 22), t, 1.1, .2, 6);
+
+// ---------- screen UI ----------
+function strip(t) { // step pulses vs coffee rhythm (S2)
+  const a = easeOut(prog(t, 12.4, 12.9)) * (1 - prog(t, 18.8, 19.2)); if (a <= 0) return;
+  g.save(); g.globalAlpha = a; const y0 = 1520, x0 = 90, x1 = 990;
+  g.fillStyle = 'rgba(10,13,21,.75)'; rr(60, y0 - 150, 960, 260, 30); g.fill();
+  text('coffee rhythm', x0, y0 - 115, 34, C.cyan, {align: 'left', weight: 600, shadow: false});
+  text('your steps', x1, y0 - 115, 34, C.salmon, {align: 'right', weight: 600, shadow: false});
+  const per = 120, scroll = (t * per * 1.1) % (per * 2);
+  g.strokeStyle = C.cyan; g.lineWidth = 6; g.beginPath();
+  for (let x = x0; x <= x1; x += 6) { const ph = (x + scroll) / per * Math.PI; const y = y0 + Math.sin(ph) * 45; x === x0 ? g.moveTo(x, y) : g.lineTo(x, y); } g.stroke();
+  const inSync = prog(t, 15.6, 17.2);
+  for (let k = -2; k < 10; k++) {
+    const peakX = x0 + (k * 2 + .5) * per - scroll;            // every 2nd crest = one step
+    const offX = peakX + (1 - inSync) * ((k * 53) % 90 - 45);    // irregular before sync
+    if (offX < x0 - 10 || offX > x1 + 10) continue;
+    const glow = inSync > .95;
+    g.save(); if (glow) { g.shadowColor = C.salmon; g.shadowBlur = 25; }
+    g.fillStyle = C.salmon; g.beginPath(); g.arc(offX, y0 - 45, 15, 0, 7); g.fill(); g.restore();
+  }
+  if (inSync > .95) text('IN TIME', 540, y0 + 85, 40, C.yellow);
+  g.restore();
+}
+function study(t) { // S4 card
+  const a = easeOut(prog(t, 28.3, 28.8)) * (1 - prog(t, 34.2, 34.6)); if (a <= 0) return;
+  g.save(); g.globalAlpha = a;
+  g.fillStyle = 'rgba(10,13,21,.88)'; rr(70, 640, 940, 900, 40); g.fill();
+  text('Mayer & Krechetnikov', 540, 730, 54, C.white); text('Physical Review E · 2012', 540, 800, 38, C.grey, {weight: 600, shadow: false});
+  const ox = 160, oy = 1380, gw = 760, gh = 460;
+  g.strokeStyle = C.dim; g.lineWidth = 5; g.beginPath(); g.moveTo(ox, oy - gh); g.lineTo(ox, oy); g.lineTo(ox + gw, oy); g.stroke();
+  text('wave height', ox, oy - gh - 35, 32, C.grey, {align: 'left', weight: 600, shadow: false}); text('steps →', ox + gw, oy + 40, 32, C.grey, {align: 'right', weight: 600, shadow: false});
+  const pr = ease(prog(t, 29.0, 33.6));
+  for (const [col, gain, noise, lab] of [[C.cyan, .45, 0, 'smooth'], [C.red, .9, 1, 'jerky']]) {
+    g.strokeStyle = col; g.lineWidth = 8; g.beginPath();
+    for (let i = 0; i <= 100 * pr; i++) { const u = i / 100, v = gain * u * u + noise * .08 * Math.abs(Math.sin(i * 1.7)) * u; const y = oy - Math.min(1, v) * gh; i ? g.lineTo(ox + u * gw, y) : g.moveTo(ox, y); } g.stroke();
+    if (pr > .95) text(lab, ox + gw - 10, oy - Math.min(1, gain + noise * .05) * gh - 30, 38, col, {align: 'right'});
+  }
+  text('illustration', 540, oy + 95, 28, C.dim, {weight: 600, shadow: false});
+  g.restore();
+}
+function ui(t) {
+  const {A} = slosh(t);
+  const pct = v => Math.min(100, Math.round(v)) + '%';
+  const swingP = 25 + 75 * prog(t, 19.9, 26.6);
+  if (t < 11.0) counter('WAVE', t < 4.4 ? pct(A / 15 * 90) : '3–4 / s', t >= 4.4 ? 'natural sloshing' : null);
+  else if (t < 28.0) counter('WAVE', t < 19 ? pct(A / 15 * 80) : pct(t > 26.8 ? 100 : swingP), t > 26.8 ? 'SPILL' : null, C.red);
+  else if (t < 45.5) counter('WAVE', pct(A / 15 * 80), t > 35.8 ? 'calm' : null);
+  if (t > 2.02 && t < 4.3) pill('WHY ONLY WHEN YOU HURRY?', 540, 1560, 860, 120, C.yellow, '#14141a', 50, back(prog(t, 2.02, 2.3)));
+  strip(t); study(t);
+  const tips = [[35.82, 'START SLOW'], [37.9, 'NO SUDDEN MOVES'], [39.76, 'EYES ON THE CUP']];
+  tips.forEach(([at, s], i) => { if (t > at && t < 45.4) pill(s, 540, 1420 + i * 130, 620, 105, C.cyan, '#0b0e16', 46, back(prog(t, at, at + .3))); });
+  if (t > 45.9) { text('how many spills this week?', W / 2, 1520, 52, C.white, {alpha: easeOut(prog(t, 45.9, 46.3))});
+    pill('+ follow for physics', W / 2, 1680, 600, 110, C.salmon, C.white, 50, back(prog(t, 48.3, 48.6))); }
+}
+
+window.draw = function (t) {
+  if (t < 0) return cover();
+  g.clearRect(0, 0, W, H); bg(t);
+  const cam = camera(t), cut = 1; // glass mug: coffee always visible
+  withCam(cam, () => {
+    ground(t);
+    // big swing to the right (S3)
+    swing(SWX, SWY, SWL, swingAngle(t), easeOut(prog(t, 18.9, 19.6)) * (1 - prog(t, 27.6, 28.4)), 160, true);
+    if (t > 19.5 && t < 26.5) for (const p of [19.9, 21.5, 23.1, 24.6, 25.6]) { const k = pulse(t, p, .45); if (k > 0) arrow(SWX - 360, SWY + SWL - 20, SWX - 360 + 160 * k, SWY + SWL - 20, C.salmon, 18, 40); }
+    const {mx, my} = walker(t, t > 34.5 && t < 45.5 ? .6 : -.2);
+    const m = slosh(t);
+    // hook droplet frozen mid-air on "hurry"
+    if (t > 1.0 && t < 4.4) { const k = Math.min(t, 2.02) - 1.0; g.fillStyle = '#6b3b1f'; g.beginPath(); g.arc(mx + 30 + 60 * k, my - MH / 2 - 120 * k + 50 * k * k, 11, 0, 7); g.fill(); }
+    mug(mx, my, t, cut);
+    // swing morph inside the cut-away cup (match: surface line -> swing seat)
+    const mA = easeOut(prog(t, 9.8, 10.5)) * (1 - prog(t, 11.4, 12.2));
+    if (mA > 0) swing(mx, my - 70, 60, .5 * m.s * .6, mA, 40);
+    droplets(mx, my, t, 26.82, 9, 1.2);
+    // free-sloshing arrows in the cross-section (S1)
+    if (t > 6.2 && t < 9.6) { const a = easeOut(prog(t, 6.2, 6.6)) * (1 - prog(t, 9.2, 9.6)); g.save(); g.globalAlpha *= a; arrow(mx - 18, my - 22 - m.s * 8, mx - 18, my - 22 + m.s * 8, C.cyan, 3, 6); arrow(mx + 18, my - 22 + m.s * 8, mx + 18, my - 22 - m.s * 8, C.cyan, 3, 6); g.restore(); }
+  });
+  vignette(.45);
+  progress(t, SCN, END);
+  ui(t);
+  kinetic(t, WORDS, {}, KEYS);
+};
+function cover() {
+  g.clearRect(0, 0, W, H); bg(1);
+  withCam({x: CX + 10, y: CY - 10, z: 3.1, r: -.045}, () => { ground(0); walker(2.02); g.fillStyle = '#6b3b1f'; g.beginPath(); g.arc(CX + 92, CY - 120, 7, 0, 7); g.fill(); });
+  vignette(.45);
+  text('WHY ONLY', W / 2, 400, 130, C.white); text('WHEN YOU HURRY?', W / 2, 530, 96, C.yellow);
+  g.fillStyle = 'rgba(10,13,21,.8)'; rr(W / 2 - 330, 1560, 660, 76, 38); g.fill();
+  text('PROF PIXEL · EVERYDAY PHYSICS', W / 2, 1600, 38, C.white, {shadow: false, weight: 600});
+}
+window.ready = readyFonts;
+</script></body></html>
