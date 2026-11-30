@@ -1,0 +1,163 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:Fredoka;font-weight:700;src:url(../../tools/fonts/fredoka-latin-700-normal.woff2)}
+@font-face{font-family:Fredoka;font-weight:600;src:url(../../tools/fonts/fredoka-latin-600-normal.woff2)}
+html,body{margin:0;background:#0b0e16} canvas{display:block}
+</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="../../tools/pp.js"></script>
+<script>
+// One world: a see-through tumbling box at (0,0). The camera dives into the knot, pulls out to the lab box,
+// the box becomes a graph, then dives into the coil and the braid schematic.
+const WORDS = window.WORDS || [];
+const END = 47.4, SCN = [2.4, 9.2, 15.4, 19.0, 26.6, 31.2, 41.0];
+const CORD = '#e9edf3', END_C = C.salmon;
+const KEYS = {never: C.red, tied: C.red, knot: C.yellow, cord: C.salmon, 'did': C.salmon, '2007': C.cyan, box: C.cyan, seconds: C.yellow,
+  half: C.yellow, random: C.red, loose: C.salmon, end: C.salmon, coils: C.cyan, hose: C.cyan, weaves: C.salmon, crossing: C.yellow,
+  '3,000': C.cyan, '120': C.yellow, snug: C.cyan, tight: C.cyan, case: C.cyan, tucking: C.salmon, earbuds: C.salmon, chargers: C.salmon, follow: C.salmon};
+
+// ---------- cord + knot ----------
+function cordPts(t, n = 60, R = 210) { // a wandering coil-ish curve inside the box
+  const pts = []; for (let i = 0; i < n; i++) { const u = i / (n - 1), a = u * 9 + t * 1.3;
+    pts.push([Math.cos(a) * R * (.35 + .55 * Math.sin(u * 3 + t)) + Math.sin(t * 2 + u * 5) * 30, Math.sin(a * .9) * R * (.4 + .5 * Math.cos(u * 2 - t)) + 20 * Math.cos(t * 3 + u * 7)]); }
+  return pts;
+}
+function strokePts(pts, col, w) { g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); }
+function trefoil(s, tight, ang) { // over/under trefoil, tightening
+  const P = []; for (let i = 0; i <= 240; i++) { const u = i / 240 * 2 * Math.PI; P.push([(Math.sin(u) + 2 * Math.sin(2 * u)) * s, (Math.cos(u) - 2 * Math.cos(2 * u)) * s]); }
+  g.save(); g.rotate(ang);
+  strokePts(P, '#9aa3b5', 30); strokePts(P, CORD, 22);
+  // over-crossings: redraw short segments on top with a dark gap edge
+  for (const k of [0, 80, 160]) { const seg = P.slice(k + 28, k + 52); strokePts(seg, C.bg1, 40); strokePts(seg, '#9aa3b5', 30); strokePts(seg, CORD, 22); }
+  // loose ends
+  g.restore(); return P;
+}
+function tumbleBox(cx, cy, size, ang, inner) {
+  g.save(); g.translate(cx, cy); g.rotate(ang);
+  g.fillStyle = 'rgba(95,227,240,.06)'; rr(-size / 2, -size / 2, size, size, 30); g.fill();
+  g.strokeStyle = 'rgba(95,227,240,.7)'; g.lineWidth = 8; rr(-size / 2, -size / 2, size, size, 30); g.stroke();
+  if (inner) inner(); g.restore();
+}
+
+// ---------- graph P(L) ----------
+const P_of = L => L < .46 ? 0 : L < 1.5 ? .5 * ease((L - .46) / 1.04) : .5 + .03 * Math.sin(L);
+function graphPL(t, a) {
+  if (a <= 0) return; g.save(); g.globalAlpha *= a;
+  const ox = -400, oy = 300, gw = 800, gh = 600, X = L => ox + L / 6 * gw, Y = p => oy - p / .7 * gh;
+  g.strokeStyle = C.dim; g.lineWidth = 6; g.beginPath(); g.moveTo(ox, oy - gh); g.lineTo(ox, oy); g.lineTo(ox + gw, oy); g.stroke();
+  text('knot chance', ox, oy - gh - 40, 36, C.grey, {align: 'left', weight: 600, shadow: false}); text('string length (m) →', ox + gw, oy + 50, 36, C.grey, {align: 'right', weight: 600, shadow: false});
+  for (const p of [.25, .5]) text(Math.round(p * 100) + '%', ox - 20, Y(p), 32, C.grey, {align: 'right', weight: 600, shadow: false});
+  for (const L of [1, 2, 3, 4, 5, 6]) text(String(L), X(L), oy + 25, 30, C.grey, {weight: 600, shadow: false});
+  const pr = ease(prog(t, 9.6, 14.6)); g.strokeStyle = C.cyan; g.lineWidth = 10; g.beginPath();
+  for (let i = 0; i <= 120 * pr; i++) { const L = i / 120 * 6; i ? g.lineTo(X(L), Y(P_of(L))) : g.moveTo(X(L), Y(P_of(L))); } g.stroke();
+  if (t > 10.0) { g.setLineDash([10, 10]); g.strokeStyle = C.red; g.lineWidth = 5; g.beginPath(); g.moveTo(X(.46), oy); g.lineTo(X(.46), Y(.6)); g.stroke(); g.setLineDash([]);
+    text('0.46 m', X(.46) + 10, Y(.62), 34, C.red, {align: 'left', weight: 600}); }
+  if (t > 13.4) { const k = back(prog(t, 13.4, 13.7)); g.save(); g.translate(X(1.2), Y(P_of(1.2))); g.scale(k, k); g.fillStyle = C.salmon; g.beginPath(); g.arc(0, 0, 18, 0, 7); g.fill(); g.restore();
+    text('earbud cable ~1.2 m', X(1.2) + 30, Y(P_of(1.2)) + 60, 34, C.salmon, {align: 'left', weight: 600}); }
+  text('lab string in a tumbling box', 0, oy + 110, 30, C.dim, {weight: 600, shadow: false});
+  g.restore();
+}
+
+// ---------- braid schematic (simplified) ----------
+function braid(t, a, endA) {
+  if (a <= 0) return; g.save(); g.globalAlpha *= a;
+  const ys = [-170, 0, 170], x0 = -380, x1 = 380;
+  for (const y of ys) { strokePts([[x0, y], [x1, y]], '#9aa3b5', 34); strokePts([[x0, y], [x1, y]], CORD, 26); }
+  const p = ease(prog(t, 21.6, 26.2)), pts = [];
+  for (let i = 0; i <= 160 * p; i++) { const u = i / 160, x = lerp(x0 + 40, x1 - 40, u), y = -260 * Math.cos(u * Math.PI * 3.5); pts.push([x, y]); }
+  if (pts.length > 1) { g.save(); g.globalAlpha *= endA; g.shadowColor = END_C; g.shadowBlur = 25; strokePts(pts, END_C, 24); g.restore();
+    // under-crossings: redraw the strand on top where the end goes under (alternate)
+    let k = 0; for (let i = 1; i < pts.length; i++) for (const [j, y] of ys.entries()) if ((pts[i - 1][1] - y) * (pts[i][1] - y) <= 0) { if (k % 2 === 1) { const x = pts[i][0]; strokePts([[x - 30, y], [x + 30, y]], '#9aa3b5', 34); strokePts([[x - 30, y], [x + 30, y]], CORD, 26); } k++; }
+    const tip = pts[pts.length - 1]; g.fillStyle = END_C; g.beginPath(); g.arc(tip[0], tip[1], 20, 0, 7); g.fill(); }
+  text('simplified', 0, 330, 30, C.dim, {weight: 600, shadow: false});
+  g.restore();
+}
+function crossingsNow(t) { const p = ease(prog(t, 21.6, 26.2)); let k = 0; let prev = -260; for (let i = 1; i <= 160 * p; i++) { const y = -260 * Math.cos(i / 160 * Math.PI * 3.5); for (const yy of [-170, 0, 170]) if ((prev - yy) * (y - yy) <= 0) k++; prev = y; } return k; }
+
+// ---------- knot frequency bars + box sizes (screen space) ----------
+function freqBars(t, a) {
+  if (a <= 0) return; g.save(); g.globalAlpha *= a; const ox = 160, oy = 1450, n = 7;
+  for (let i = 0; i < n; i++) { const h = 560 * Math.exp(-i * .62) * ease(prog(t, 27.0 + i * .12, 27.6 + i * .12));
+    g.fillStyle = i === 0 ? C.yellow : C.cyan; rr(ox + i * 112, oy - h, 80, h, 10); g.fill(); text(String(i + 3), ox + i * 112 + 40, oy + 40, 34, C.grey, {weight: 600, shadow: false}); }
+  text('crossings in the knot →', 540, oy + 95, 34, C.grey, {weight: 600, shadow: false}); text('simple knots common, complex ones rare', 540, 760, 40, C.white, {weight: 600});
+  g.restore();
+}
+function boxSizes(t, a) {
+  if (a <= 0) return; g.save(); g.globalAlpha *= a;
+  const data = [[10, 26, 160], [15, 50, 230], [30, 55, 330]], base = 1300;
+  let x = 140; data.forEach(([cm, pct, s], i) => { const snug = i === 0 && t > 33.3;
+    g.strokeStyle = snug ? C.cyan : 'rgba(95,227,240,.5)'; g.lineWidth = snug ? 10 : 6; rr(x, base - s, s * .7, s, 16); g.stroke();
+    const h = 4 * pct * ease(prog(t, 31.6 + i * .2, 32.4 + i * .2)); g.fillStyle = snug ? C.cyan : C.salmon; rr(x + s * .35 - 35, base - s - 40 - h, 70, h, 10); g.fill();
+    text(pct + '%', x + s * .35, base - s - 80 - h, 48, snug ? C.cyan : C.white); text(cm + ' cm box', x + s * .35, base + 45, 34, C.grey, {weight: 600, shadow: false}); x += s * .7 + 80; });
+  if (t > 36.5) pill('TIGHT CASE + TUCK THE END', 540, 1560, 820, 105, C.cyan, '#0b0e16', 44, back(prog(t, 36.5, 36.8)));
+  if (t > 38.8) text('tucking: my best guess, not tested', 540, 1680, 32, C.grey, {weight: 600, shadow: false, alpha: easeOut(prog(t, 38.8, 39.1))});
+  g.restore();
+}
+
+// ---------- camera ----------
+const CAM = [
+  {t: 0, x: 0, y: 0, z: 1.5}, {t: 1.58, x: 0, y: 0, z: 1.7, e: 'lin'}, {t: 2.3, x: 0, y: 0, z: 1.75, r: -.05},
+  {t: 3.6, x: 0, y: 40, z: .85, r: 0}, {t: 8.8, x: 0, y: 40, z: .9, e: 'lin'}, {t: 9.8, x: 0, y: 0, z: .95},
+  {t: 15.0, x: 0, y: 0, z: 1.0, e: 'lin'}, {t: 16.4, x: 0, y: 0, z: 1.25}, {t: 18.8, x: 0, y: 0, z: 1.3, e: 'lin'},
+  {t: 19.6, x: 0, y: 0, z: 1.05}, {t: 23.0, x: 0, y: 0, z: 1.08, r: .03, e: 'lin'}, {t: 26.4, x: 0, y: 0, z: 1.05, r: 0},
+  {t: END, x: 0, y: 0, z: 1.05, e: 'lin'},
+];
+
+function ui(t) {
+  if (t < 2.4) counter('CROSSINGS', t < 1.58 ? '0' : '3', null);
+  else if (t < 9.2) counter('TUMBLE', Math.min(10, Math.max(0, (t - 3.6) * 2.2)).toFixed(0) + ' s', t > 7.5 ? 'knots in seconds' : null);
+  else if (t < 15.4) counter('KNOT CHANCE', t > 13.1 ? '~50%' : t > 11.7 ? '0%' : '?', t > 11.7 && t < 13.1 ? 'under 0.46 m' : null, C.yellow);
+  else if (t < 26.6) counter('CROSSINGS', String(t < 19 ? 0 : crossingsNow(t)), t > 17.3 ? 'starts at the loose end' : null, C.salmon);
+  else if (t < 31.2) counter('TRIALS', '3,415', '120 knot types');
+  else if (t < 41) counter('SNUG BOX', '≈ ½', 'knots dropped by about half');
+  if (t > 1.58 && t < 2.5) pill('WHO TIED THAT?', 540, 1600, 560, 115, C.yellow, '#14141a', 54, back(prog(t, 1.58, 1.85)));
+  if (t > 3.2 && t < 9.0) pill('Raymer & Smith · UC San Diego · PNAS 2007', 540, 1600, 900, 90, '#3a4256', C.white, 36, back(prog(t, 3.2, 3.5)));
+  freqBars(t, easeOut(prog(t, 26.6, 27.0)) * (1 - prog(t, 30.9, 31.3)));
+  boxSizes(t, easeOut(prog(t, 31.2, 31.6)) * (1 - prog(t, 40.6, 41.0)));
+  if (t > 41.0) { [['EARBUDS', 43.2], ['CHARGERS', 43.68]].forEach(([s, at], i) => pill(s, 330 + i * 420, 1560, 360, 105, i ? C.cyan : C.salmon, '#0b0e16', 46, back(prog(t, at, at + .3))));
+    pill('+ follow for physics', 540, 1710, 600, 105, C.salmon, C.white, 48, back(prog(t, 44.8, 45.1))); }
+}
+
+window.draw = function (t) {
+  if (t < 0) return cover();
+  g.clearRect(0, 0, W, H); bg(t);
+  const cam = shake(camAt(t, CAM), t, 1.58, .3, 14);
+  const dimA = Math.max(easeOut(prog(t, 26.6, 27.0)) * (1 - prog(t, 30.9, 31.3)), easeOut(prog(t, 31.2, 31.6)) * (1 - prog(t, 40.6, 41.0)));
+  withCam(cam, () => {
+    // tumbling box with cord (hook, S1), then the box becomes the graph frame (S2)
+    const boxA = (t < 9.4 ? 1 : 1 - prog(t, 9.4, 9.9)) * (t > 15.4 ? 0 : 1);
+    if (boxA > 0) { g.save(); g.globalAlpha *= boxA;
+      const ang = t < 1.58 ? t * 1.2 : t < 3.4 ? 1.58 * 1.2 : 1.58 * 1.2 + (t - 3.4) * 1.0;
+      tumbleBox(0, 0, t < 3.4 ? 640 : lerp(640, 520, ease(prog(t, 3.4, 4.2))), ang, () => {
+        const knotK = ease(prog(t, 1.1, 1.58));
+        if (knotK < 1) { g.save(); g.globalAlpha *= 1 - knotK; const pts = cordPts(Math.min(t, 1.58)); strokePts(pts, '#9aa3b5', 30); strokePts(pts, CORD, 22); g.restore(); }
+        if (knotK > 0) { g.save(); g.globalAlpha *= knotK; trefoil(lerp(110, 62, ease(prog(t, 1.2, 1.7))), 1, -ang); g.restore(); }
+      }); g.restore(); }
+    graphPL(t, easeOut(prog(t, 9.4, 9.9)) * (1 - prog(t, 15.0, 15.5)));
+    // coil cross-section with the loose end (S3)
+    const coilA = easeOut(prog(t, 15.4, 15.9)) * (1 - prog(t, 18.8, 19.4));
+    if (coilA > 0) { g.save(); g.globalAlpha *= coilA; for (let k = 0; k < 4; k++) { g.strokeStyle = '#9aa3b5'; g.lineWidth = 28; g.beginPath(); g.ellipse(0, 0, 330 - k * 34, 220 - k * 26, 0, 0, 7); g.stroke(); g.strokeStyle = CORD; g.lineWidth = 20; g.stroke(); }
+      const e = easeOut(prog(t, 17.3, 17.8)); g.shadowColor = END_C; g.shadowBlur = 30 * e; strokePts([[150, -120], [260, -200], [360, -150]], e > .5 ? END_C : CORD, 22);
+      g.fillStyle = END_C; g.globalAlpha *= e; g.beginPath(); g.arc(360, -150, 22, 0, 7); g.fill(); g.restore();
+      if (t > 17.4) text('loose end', 230, -250, 44, C.salmon, {alpha: easeOut(prog(t, 17.4, 17.8))}); }
+    braid(t, easeOut(prog(t, 19.2, 19.8)) * (1 - prog(t, 26.3, 26.7)), 1);
+    if (t > 41.0) prof(0, 40, .9, t, {wave: 1, look: 0, bounce: Math.abs(Math.sin(t * 3)) * .3});
+  });
+  if (dimA > 0) { g.fillStyle = `rgba(10,13,21,${dimA * .6})`; g.fillRect(0, 0, W, H); }
+  vignette(.45);
+  progress(t, SCN, END);
+  ui(t);
+  kinetic(t, WORDS, {}, KEYS);
+  if (t > 2.4 && t < 31.2) prof(905, 1665, .42, t, {look: -.6, bounce: pulse(t, 17.34, .4) + pulse(t, 29.16, .4)});
+};
+function cover() {
+  g.clearRect(0, 0, W, H); bg(1);
+  withCam({x: 0, y: 60, z: 1.4, r: -.05}, () => tumbleBox(0, 0, 640, 1.9, () => trefoil(62, 1, -1.9)));
+  vignette(.45);
+  text('WHO TIED THAT?', W / 2, 400, 128, C.white); text('your cord did. physics says so', W / 2, 530, 60, C.yellow);
+  g.fillStyle = 'rgba(10,13,21,.8)'; rr(W / 2 - 330, 1640, 660, 76, 38); g.fill();
+  text('PROF PIXEL · EVERYDAY PHYSICS', W / 2, 1680, 38, C.white, {shadow: false, weight: 600});
+}
+window.ready = readyFonts;
+</script></body></html>
