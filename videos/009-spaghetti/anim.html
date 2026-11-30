@@ -1,0 +1,232 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:Fredoka;font-weight:700;src:url(../../tools/fonts/fredoka-latin-700-normal.woff2)}
+@font-face{font-family:Fredoka;font-weight:600;src:url(../../tools/fonts/fredoka-latin-600-normal.woff2)}
+html,body{margin:0;background:#0b0e16} canvas{display:block}
+</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="../../tools/pp.js"></script>
+<script>
+// One world: a 1000 px spaghetti stick on y=0, held by two hands. Camera dollies, tracks the snap-back wave, orbits the twist.
+const WORDS = window.WORDS || [];
+const END = 51.4, SCN = [6.6, 11.8, 16.2, 26.9, 36.6, 44.6];
+const L = 500, TH = 16, YEL = '#f2c94c', YELD = '#c9a032';
+const KEYS = {spaghetti: C.yellow, half: C.yellow, never: C.red, 'two': C.red, three: C.salmon, more: C.salmon, feynman: C.yellow,
+  'why': C.yellow, energy: C.salmon, bow: C.salmon, snap: C.red, wave: C.cyan, racing: C.cyan, again: C.red, chain: C.red,
+  reaction: C.red, mit: C.cyan, twist: C.cyan, turn: C.cyan, slowly: C.cyan, unwinds: C.cyan, soaks: C.cyan, clean: C.cyan,
+  'two?': C.yellow, follow: C.salmon};
+const heat = k => k < .5 ? `rgb(${lerp(95, 255, k * 2)|0},${lerp(227, 211, k * 2)|0},${lerp(240, 77, k * 2)|0})` : `rgb(255,${lerp(211, 90, (k - .5) * 2)|0},${lerp(77, 78, (k - .5) * 2)|0})`;
+
+// ---------- primitives ----------
+function stickPath(pts, hot = null, stripes = 0) {
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  g.strokeStyle = YELD; g.lineWidth = TH + 6; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke();
+  for (let i = 1; i < pts.length; i++) {
+    g.strokeStyle = hot ? heat(clamp(hot[i])) : YEL; g.lineWidth = TH;
+    g.beginPath(); g.moveTo(pts[i - 1][0], pts[i - 1][1]); g.lineTo(pts[i][0], pts[i][1]); g.stroke();
+  }
+  if (stripes) { // twist marks: slant ~ twist density
+    g.strokeStyle = 'rgba(110,60,10,.9)'; g.lineWidth = 6;
+    for (let i = 2; i < pts.length - 1; i += 3) { const [x, y] = pts[i], [x2, y2] = pts[i + 1]; const a = Math.atan2(y2 - y, x2 - x) + Math.PI / 2 - stripes; g.beginPath(); g.moveTo(x - Math.cos(a) * 11, y - Math.sin(a) * 11); g.lineTo(x + Math.cos(a) * 11, y + Math.sin(a) * 11); g.stroke(); }
+  }
+}
+function bent(B, s0 = -1, s1 = 1, n = 40) { const pts = []; for (let i = 0; i <= n; i++) { const s = lerp(s0, s1, i / n); pts.push([s * L * (1 - B / 2500), -B * (1 - s * s)]); } return pts; }
+function hand(x, y, a = 0) {
+  g.save(); g.translate(x, y); g.rotate(a);
+  g.fillStyle = C.white; rr(-30, 20, 60, 260, 30); g.fill();
+  g.fillStyle = C.salmon; g.beginPath(); g.arc(0, 0, 38, 0, 7); g.fill(); g.restore();
+}
+function piece(x, y, len, ang, col = YEL) {
+  g.save(); g.translate(x, y); g.rotate(ang); g.lineCap = 'round';
+  g.strokeStyle = YELD; g.lineWidth = TH + 6; g.beginPath(); g.moveTo(-len / 2, 0); g.lineTo(len / 2, 0); g.stroke();
+  g.strokeStyle = col; g.lineWidth = TH; g.beginPath(); g.moveTo(-len / 2, 0); g.lineTo(len / 2, 0); g.stroke(); g.restore();
+}
+function flash(x, y, t, at) { const k = prog(t, at, at + .25); if (k <= 0 || k >= 1) return; g.save(); g.globalAlpha = 1 - k; g.fillStyle = '#fff'; g.shadowColor = C.yellow; g.shadowBlur = 50; g.beginPath(); g.arc(x, y, 20 + 80 * k, 0, 7); g.fill(); g.restore(); }
+
+// ---------- hook: bend, snap, fragments (slow-mo with a freeze on "two") ----------
+function hookTime(t) { // warped physics time for fragments
+  if (t < 1.3) return 0; if (t < 2.98) return (t - 1.3) * .35; if (t < 3.6) return (2.98 - 1.3) * .35; return (2.98 - 1.3) * .35 + (t - 3.6) * .35;
+}
+const FRAGS = [ // [spawnT, x, y, len, vx, vy, w]
+  [1.3, -250, -60, 500, -260, -420, -2.2], [1.3, 250, -60, 500, 260, -420, 2.2],
+];
+function fragmentsHook(t) {
+  const tau = hookTime(t), G = 900;
+  const P = [];
+  // left half; right half splits at 3.88 ("three"), left splits at 5.34 ("more")
+  const split = (base, at, frac, dir) => {
+    const [, x, y, len, vx, vy, w] = base; const tt = tau; const cx = x + vx * tt, cy = y + vy * tt + .5 * G * tt * tt, a = w * tt;
+    if (t < at) { P.push([cx, cy, len, a]); return; }
+    const ts = hookTime(at), dt = tau - ts;
+    const sx = x + vx * ts, sy = y + vy * ts + .5 * G * ts * ts, sa = w * ts;
+    const l1 = len * frac, l2 = len - l1, ux = Math.cos(sa), uy = Math.sin(sa);
+    const c1 = [sx - ux * (len / 2 - l1 / 2), sy - uy * (len / 2 - l1 / 2)], c2 = [sx + ux * (len / 2 - l2 / 2), sy + uy * (len / 2 - l2 / 2)];
+    const vy2 = vy + G * ts;
+    P.push([c1[0] + (vx - 120 * dir) * dt, c1[1] + (vy2 - 150) * dt + .5 * G * dt * dt, l1, sa + (w - 3 * dir) * dt]);
+    P.push([c2[0] + (vx + 180 * dir) * dt, c2[1] + (vy2 - 250) * dt + .5 * G * dt * dt, l2, sa + (w + 4 * dir) * dt]);
+    flash(sx, sy, t, at);
+  };
+  split(FRAGS[1], 3.88, .55, 1); split(FRAGS[0], 5.34, .45, -1);
+  P.forEach(p => piece(...p));
+}
+function hook(t) {
+  if (t < 1.3) {
+    const B = 60 + 160 * ease(prog(t, 0, 1.3));
+    const pts = bent(B), k = pts.map((p, i) => (1 - Math.abs(i / 20 - 1)) * B / 220);
+    stickPath(pts, k); hand(pts[0][0], pts[0][1], -.5); hand(pts[40][0], pts[40][1], .5);
+  } else { fragmentsHook(t); flash(0, -220, t, 1.3); hand(-L - 40, 60, -.2); hand(L + 40, 60, .2); }
+}
+
+// ---------- S1: pile + Feynman card, then rewind into one stick ----------
+function s1(t) {
+  const back2 = ease(prog(t, 10.3, 11.6));
+  // pieces from the hook settle on a table, then rewind together
+  const pieces = [[-420, 360, 220, .3], [-160, 380, 280, -.15], [120, 370, 230, .4], [380, 385, 270, -.25]];
+  pieces.forEach(([x, y, len, a], i) => {
+    const tx = -L + (i + .5) * (2 * L / 4), ty = 0;
+    piece(lerp(x, tx, back2), lerp(y, ty, back2), lerp(len, 2 * L / 4 + 4, back2), lerp(a, 0, back2));
+  });
+  g.fillStyle = '#323a4e'; rr(-700, 410, 1400, 40, 12); g.fill();
+  if (back2 > .98) { hand(-L - 40, 0, -.5); hand(L + 40, 0, .5); }
+}
+
+// ---------- S2: bend stores energy, becomes a bow ----------
+function s2(t) {
+  const B = 40 + 200 * ease(prog(t, 12.0, 14.6));
+  const pts = bent(B), k = pts.map((p, i) => (1 - Math.abs(i / 20 - 1)) * B / 260);
+  const bowA = easeOut(prog(t, 14.8, 15.3)) * (1 - prog(t, 16.0, 16.3));
+  if (bowA > 0) { g.save(); g.globalAlpha *= bowA; g.strokeStyle = '#dfe3ea'; g.lineWidth = 5; g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); g.lineTo(0, 120); g.lineTo(pts[40][0], pts[40][1]); g.stroke();
+    arrow(0, 120, 0, -B - 160, C.salmon, 10, 30); g.restore(); }
+  stickPath(pts, k); hand(pts[0][0], pts[0][1], -.5); hand(pts[40][0], pts[40][1], .5);
+}
+
+// ---------- S3: first snap, snap-back wave, second breaks ----------
+const SNAP1 = 16.68, BREAK2 = 24.92, BREAK3 = 25.14;
+function halfPose(side, t) { // returns pts + hotness for a half that is springing back with a travelling bump
+  const B = 240, base = bent(B, side < 0 ? -1 : 0, side < 0 ? 0 : 1, 20);
+  const relax = ease(prog(t, SNAP1, SNAP1 + 1.2));
+  const front = clamp(prog(t, SNAP1 + .4, BREAK2)) * .55;            // bump travels from the tip toward the hand
+  const pts = [], hot = [];
+  base.forEach(([x, y], i) => {
+    const s = side < 0 ? 1 - i / 20 : i / 20;                       // 0 at broken tip, 1 at hand
+    const yy = lerp(y, -B * .35 * (1 - s), relax);
+    const bump = Math.exp(-Math.pow((s - front) / .07, 2)) * 70 * (1 - prog(t, BREAK2, BREAK2 + .3));
+    pts.push([x, yy - bump]); hot.push(.2 + bump / 70 * .9);
+  });
+  return {pts, hot, front};
+}
+function s3(t) {
+  if (t < SNAP1) { const pts = bent(240), k = pts.map((p, i) => (1 - Math.abs(i / 20 - 1)) * 240 / 260); stickPath(pts, k); hand(pts[0][0], pts[0][1], -.5); hand(pts[40][0], pts[40][1], .5); return; }
+  flash(0, -240, t, SNAP1);
+  for (const side of [-1, 1]) {
+    const brk = side > 0 ? BREAK2 : BREAK3, {pts, hot, front} = halfPose(side, t);
+    if (t < brk) { stickPath(pts, hot); }
+    else {
+      const cut = Math.round(front * 20); const keep = side < 0 ? pts.slice(0, 21 - cut) : pts.slice(cut), keepH = side < 0 ? hot.slice(0, 21 - cut) : hot.slice(cut);
+      stickPath(keep, keepH.map(() => .2));
+      const fp = side < 0 ? pts.slice(20 - cut) : pts.slice(0, cut + 1); const dt = t - brk;
+      const cx = fp.reduce((a, p) => a + p[0], 0) / fp.length, cy = fp.reduce((a, p) => a + p[1], 0) / fp.length;
+      const len = Math.hypot(fp[fp.length - 1][0] - fp[0][0], fp[fp.length - 1][1] - fp[0][1]);
+      piece(cx + side * 380 * dt * 0 - side * 0 + (side * -1) * -300 * dt, cy - 500 * dt + 700 * dt * dt, len, side * 5 * dt);
+      flash(pts[side < 0 ? 20 - cut : cut][0], pts[side < 0 ? 20 - cut : cut][1], t, brk);
+    }
+    const end = side < 0 ? pts[0] : pts[pts.length - 1]; hand(end[0], end[1], side * .5);
+  }
+}
+function waveFrontX(t) { const {pts, front} = halfPose(1, t); const i = Math.round(front * 20); return pts[Math.min(20, i)]; }
+
+// ---------- S4/S5: twist first, bend slowly, clean break ----------
+const TW0 = 31.6, TW1 = 33.8, BEND0 = 34.78, SNAPT = 37.5;
+const twistDeg = t => 360 * .97 * ease(prog(t, TW0, TW1));
+function s45(t) {
+  if (t < SNAPT) {
+    const B = t < BEND0 ? 0 : 230 * ease(prog(t, BEND0, SNAPT));
+    const pts = bent(Math.max(B, .1)), k = pts.map((p, i) => (1 - Math.abs(i / 20 - 1)) * B / 300);
+    stickPath(pts, k, twistDeg(t) / 360 * .9);
+    hand(pts[0][0], pts[0][1], -.5 - (t < TW1 ? 0 : 0)); hand(pts[40][0], pts[40][1], .5);
+    if (t > TW0 && t < TW1 + .4) { const r = twistDeg(t) * Math.PI / 180; g.strokeStyle = C.cyan; g.lineWidth = 8; g.beginPath(); g.arc(pts[40][0] + 60, pts[40][1], 70, -Math.PI / 2, -Math.PI / 2 + r); g.stroke(); }
+    return;
+  }
+  flash(0, -230, t, SNAPT);
+  const un = ease(prog(t, 38.3, 40.3)), relax = ease(prog(t, SNAPT, SNAPT + 1.4));
+  for (const side of [-1, 1]) {
+    const base = bent(230, side < 0 ? -1 : 0, side < 0 ? 0 : 1, 20), pts = [];
+    const front = clamp(prog(t, SNAPT + .3, 41.5)) * .6, damp = 1 - ease(prog(t, 38.6, 40.6));
+    base.forEach(([x, y], i) => { const s = side < 0 ? 1 - i / 20 : i / 20; pts.push([x, lerp(y, 0, relax) - Math.exp(-Math.pow((s - front) / .07, 2)) * 40 * damp]); });
+    stickPath(pts, pts.map(() => .15 + .5 * damp * 0), (1 - un) * .9);
+    const end = side < 0 ? pts[0] : pts[pts.length - 1]; hand(end[0], end[1], side * .5);
+  }
+}
+
+// ---------- outro ----------
+function outro(t) {
+  const a = easeOut(prog(t, 44.6, 45.1));
+  prof(0, -40 + (1 - a) * 300, 1.0, t, {wave: 1, bounce: Math.abs(Math.sin(t * 3)) * .3});
+  piece(-260, 260, 300, -.4); piece(-90, 300, 300, -.25);
+}
+
+// ---------- camera ----------
+const CAM = [
+  {t: 0, x: 0, y: -150, z: 1.25}, {t: 1.3, x: 0, y: -180, z: 1.15}, {t: 2.98, x: 0, y: -150, z: .9}, {t: 3.6, x: 0, y: -150, z: .9, r: -.04},
+  {t: 6.0, x: 0, y: -60, z: .8, r: 0}, {t: 7.2, x: 0, y: 200, z: .85}, {t: 10.2, x: 0, y: 220, z: .9, e: 'lin'}, {t: 11.8, x: 0, y: -40, z: .95},
+  {t: 14.6, x: 0, y: -120, z: 1.0, e: 'lin'}, {t: 16.4, x: 0, y: -150, z: 1.05}, {t: 17.4, x: 0, y: -200, z: 1.6},
+  {t: 26.2, x: 0, y: -150, z: .85}, {t: 28.6, x: 0, y: -60, z: .95}, {t: 31.4, x: 0, y: -40, z: 1.0, e: 'lin'},
+  {t: 33.8, x: 0, y: -40, z: 1.05, r: .05, e: 'lin'}, {t: 35.0, x: 0, y: -100, z: 1.05, r: 0}, {t: 37.4, x: 0, y: -150, z: 1.2, e: 'lin'},
+  {t: 39.5, x: 0, y: -100, z: 1.0}, {t: 44.0, x: 0, y: -80, z: .95, e: 'lin'}, {t: 45.2, x: 0, y: 0, z: 1.15}, {t: END, x: 0, y: 0, z: 1.2, e: 'lin'},
+];
+function camera(t) {
+  let c = camAt(t, CAM);
+  if (t > 19.2 && t < 25.6) { const p = waveFrontX(Math.min(t, BREAK2)); c = track({...c, z: 1.9}, p[0], p[1], ease(prog(t, 19.2, 20.2)) * (1 - ease(prog(t, 25.0, 25.6)))); c.z = lerp(c.z, 1.9, ease(prog(t, 19.2, 20.2)) * (1 - ease(prog(t, 25.0, 25.6)))); }
+  if (t > TW0 && t < TW1) c.r = Math.sin((t - TW0) * 3) * .05;
+  return shake(shake(shake(c, t, 1.3, .3, 14), t, SNAP1, .3, 14), t, BREAK2, .3, 10);
+}
+
+// ---------- UI ----------
+function piecesNow(t) {
+  if (t < 1.3) return 1; if (t < 3.88) return 2; if (t < 5.34) return 3; if (t < 11.6) return 4;
+  if (t < SNAP1) return 1; if (t < BREAK2) return 2; if (t < BREAK3) return 3; if (t < 26.9) return 4;
+  if (t < SNAPT) return 1; return 2;
+}
+function ui(t) {
+  if (t < 31.6 || t > 36.6) counter('PIECES', String(piecesNow(t)) + (t > 2.98 && t < 3.88 ? '?' : ''), t > 43.4 && t < 44.6 ? 'clean break' : null, C.cyan);
+  else counter('TWIST', Math.round(twistDeg(t)) + '°', t > BEND0 ? 'bend slowly' : null);
+  if (t > 3.9 && t < 6.5) pill('WHY NOT 2?', 540, 1560, 480, 120, C.yellow, '#14141a', 58, back(prog(t, 3.9, 4.2)));
+  if (t > 6.8 && t < 10.3) { const a = back(prog(t, 6.8, 7.1)); pill('Richard Feynman · tried for hours', 540, 760, 820, 100, '#3a4256', C.white, 44, a);
+    g.save(); g.translate(540, 940); g.scale(a, a); g.strokeStyle = C.white; g.lineWidth = 8; g.beginPath(); g.arc(0, 0, 70, 0, 7); g.stroke();
+    g.lineCap = 'round'; for (const [len, sp] of [[50, 6], [35, .8]]) { const an = t * sp; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.sin(an) * len, -Math.cos(an) * len); g.stroke(); } g.restore(); }
+  if (t > 10.3 && t < 11.5) text('◀◀ REWIND', 540, 1560, 54, C.cyan, {alpha: Math.sin(Math.PI * prog(t, 10.3, 11.5))});
+  if (t > 26.2 && t < 27.4) pill('CHAIN REACTION', 540, 1560, 600, 110, C.red, C.white, 52, back(prog(t, 26.2, 26.5)));
+  if (t > 27.4 && t < 31.4) pill('MIT · 2018', 540, 760, 400, 100, C.cyan, '#0b0e16', 52, back(prog(t, 27.4, 27.7)));
+  if (t > SNAPT && t < 43.3) { // energy bar draining
+    const e = 1 - ease(prog(t, 38.6, 40.6)), a = easeOut(prog(t, SNAPT, SNAPT + .3));
+    g.save(); g.globalAlpha = a; text('wave energy', 540, 1470, 36, C.grey, {weight: 600, shadow: false});
+    g.fillStyle = C.dim; rr(240, 1510, 600, 34, 17); g.fill(); g.fillStyle = C.red; rr(240, 1510, Math.max(34, 600 * e), 34, 17); g.fill(); g.restore();
+    if (t > 39.6) text('twist soaks it up', 540, 1610, 46, C.cyan, {alpha: easeOut(prog(t, 39.6, 39.9))});
+  }
+  if (t > 43.4 && t < 44.6) pill('2 PIECES ✓', 540, 1560, 460, 120, C.cyan, '#0b0e16', 56, back(prog(t, 43.4, 43.7)));
+  if (t > 45.0) { text('did YOU get two?', W / 2, 1540, 56, C.white, {alpha: easeOut(prog(t, 45.0, 45.4))});
+    pill('+ follow for physics', W / 2, 1690, 600, 110, C.salmon, C.white, 50, back(prog(t, 48.3, 48.6))); }
+}
+
+window.draw = function (t) {
+  if (t < 0) return cover();
+  g.clearRect(0, 0, W, H); bg(t);
+  const cam = camera(t);
+  withCam(cam, () => { runScenes(t, [0, 6.6, 11.8, 16.2, 26.9, 44.6], [hook, s1, s2, s3, s45, outro], .3); });
+  vignette(.45);
+  progress(t, SCN, END);
+  ui(t);
+  kinetic(t, WORDS, {}, KEYS);
+  if (t > 6.6 && t < 44.6) prof(905, 1665, .42, t, {look: -.6, bounce: pulse(t, SNAP1, .4) + pulse(t, BREAK2, .4) + pulse(t, 43.4, .4)});
+};
+function cover() {
+  g.clearRect(0, 0, W, H); bg(1);
+  withCam({x: 0, y: -170, z: 1.0, r: -.04}, () => { s3(16.74); });
+  vignette(.45);
+  text('SNAP IT IN 2?', W / 2, 430, 130, C.white); text('physics says you can\'t', W / 2, 560, 74, C.yellow);
+  g.fillStyle = 'rgba(10,13,21,.8)'; rr(W / 2 - 330, 1560, 660, 76, 38); g.fill();
+  text('PROF PIXEL · EVERYDAY PHYSICS', W / 2, 1600, 38, C.white, {shadow: false, weight: 600});
+}
+window.ready = readyFonts;
+</script></body></html>
