@@ -1,0 +1,165 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:Fredoka;font-weight:700;src:url(../../tools/fonts/fredoka-latin-700-normal.woff2)}
+@font-face{font-family:Fredoka;font-weight:600;src:url(../../tools/fonts/fredoka-latin-600-normal.woff2)}
+html,body{margin:0;background:#0b0e16} canvas{display:block}
+</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="../../tools/pp.js"></script>
+<script>
+// One world: an upside-down ketchup bottle with its mouth at (0,0), a plate at y=640.
+// The camera dives through the neck into the tomato-particle network and back out.
+const WORDS = window.WORDS || [];
+const END = 46.4, SCN = [3.5, 8.9, 17.3, 28.0, 34.0, 38.5];
+const RED = '#d6332b', REDD = '#9f1f19', PLY = 640;
+const KEYS = {ketchup: C.red, solid: C.cyan, 'liquid?': C.salmon, switch: C.yellow, network: C.cyan, '20': C.yellow, '50': C.yellow,
+  pascals: C.yellow, gravity: C.grey, short: C.red, strange: C.yellow, easier: C.yellow, thins: C.salmon, faster: C.salmon,
+  flood: C.red, shake: C.cyan, tap: C.cyan, snaps: C.red, rebuilds: C.cyan, stands: C.cyan, tilt: C.cyan, follow: C.salmon,
+  tapper: C.salmon, shaker: C.salmon, squeezer: C.salmon};
+
+// ---------- world pieces ----------
+function bottle(tilt, shakeAmt, t) {
+  g.save(); g.rotate(tilt + Math.sin(t * 38) * shakeAmt * .08); g.translate(Math.sin(t * 31) * shakeAmt * 20, 0);
+  g.fillStyle = RED; rr(-150, -700, 300, 560, 70); g.fill();           // body (upside down: base at top)
+  g.fillStyle = REDD; rr(-150, -700, 300, 60, 30); g.fill();
+  g.fillStyle = RED; g.beginPath(); g.moveTo(-150, -200); g.quadraticCurveTo(-150, -110, -60, -90); g.lineTo(-40, 0); g.lineTo(40, 0); g.lineTo(60, -90); g.quadraticCurveTo(150, -110, 150, -200); g.closePath(); g.fill();
+  g.fillStyle = '#f3f4f7'; rr(-110, -340, 220, 150, 20); g.fill();      // label
+  text('KETCHUP', 0, -265, 44, RED, {shadow: false});
+  g.fillStyle = 'rgba(255,255,255,.25)'; rr(-120, -660, 26, 420, 13); g.fill();
+  g.restore();
+}
+function dome(t, k) { // ketchup bulging out of the mouth; k: 0 still .. 1 surge
+  const wob = Math.sin(t * 16) * 4 * (1 - k);
+  g.fillStyle = RED; g.beginPath(); g.moveTo(-40, 0);
+  g.quadraticCurveTo(0, 46 + wob + k * 40, 40, 0); g.closePath(); g.fill();
+  if (k > 0) { // tongue of ketchup falling to the plate
+    const len = k * (PLY - 30);
+    g.beginPath(); g.moveTo(-34, 0); g.bezierCurveTo(-40, len * .4, -20, len * .8, -30, len); g.lineTo(30, len); g.bezierCurveTo(20, len * .8, 40, len * .4, 34, 0); g.closePath(); g.fill();
+  }
+}
+function plate(puddle, tower = 0) {
+  g.fillStyle = '#dfe3ea'; g.beginPath(); g.ellipse(0, PLY + 40, 360, 56, 0, 0, 7); g.fill();
+  g.fillStyle = '#f3f4f7'; g.beginPath(); g.ellipse(0, PLY + 30, 330, 46, 0, 0, 7); g.fill();
+  g.fillStyle = C.yellow; for (let i = 0; i < 6; i++) { g.save(); g.translate(150 + i * 22, PLY + 10 - (i % 2) * 8); g.rotate(-.4 + i * .12); rr(-12, -70, 24, 110, 6); g.fill(); g.restore(); }
+  if (puddle > 0) { g.fillStyle = RED; g.beginPath(); g.ellipse(-40, PLY + 22, 40 + 150 * puddle, 14 + 18 * puddle - 20 * tower, 0, 0, 7); g.fill();
+    if (tower > 0) { g.beginPath(); g.moveTo(-40 - 120 * (1 - tower * .4), PLY + 22); g.quadraticCurveTo(-40, PLY + 22 - 260 * tower, -40 + 120 * (1 - tower * .4), PLY + 22); g.closePath(); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.3)'; g.beginPath(); g.ellipse(-70, PLY - 60 * tower, 10, 30 * tower, -.3, 0, 7); g.fill(); } }
+}
+
+// ---------- micro network (screen space, shown when the camera is "inside") ----------
+const PART = Array.from({length: 46}, (_, i) => ({x: 120 + (i * 137) % 840, y: 560 + ((i * 271) % 900), r: 24 + (i % 4) * 7}));
+function micro(t, alpha, broken, flow) {
+  if (alpha <= 0) return;
+  g.save(); g.globalAlpha *= alpha;
+  g.fillStyle = '#5a1410'; g.fillRect(0, 0, W, H);
+  const pos = PART.map((p, i) => ({x: p.x + Math.sin(t * 2 + i) * 4 + flow * ((p.y - 1000) / 450) * 260 + broken * Math.sin(i * 7) * 60, y: p.y + Math.cos(t * 1.7 + i) * 4 + broken * Math.cos(i * 5) * 40, r: p.r}));
+  g.strokeStyle = `rgba(255,211,77,${.85 * (1 - broken)})`; g.lineWidth = 6;
+  for (let i = 0; i < pos.length; i++) for (let j = i + 1; j < pos.length; j++) { const d = Math.hypot(pos[i].x - pos[j].x, pos[i].y - pos[j].y); if (d < 175 && (i * 31 + j * 17) % 3) { g.beginPath(); g.moveTo(pos[i].x, pos[i].y); g.lineTo(pos[j].x, pos[j].y); g.stroke(); } }
+  for (const p of pos) { g.fillStyle = '#e0503f'; g.beginPath(); g.arc(p.x, p.y, p.r, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.25)'; g.beginPath(); g.arc(p.x - p.r * .3, p.y - p.r * .3, p.r * .3, 0, 7); g.fill(); }
+  text(broken > .5 ? 'links broken' : 'tomato bits, locked together', 540, 1560, 44, broken > .5 ? C.salmon : C.yellow, {weight: 600});
+  g.restore();
+}
+
+// ---------- gauge + graph (screen space) ----------
+function stressGauge(t, val, alpha) {
+  if (alpha <= 0) return;
+  g.save(); g.globalAlpha *= alpha; const cx = 540, cy = 1250, r = 240, max = 70;
+  const ang = v => Math.PI + Math.PI * clamp(v / max);
+  g.lineCap = 'butt'; g.lineWidth = 46; g.strokeStyle = C.dim; g.beginPath(); g.arc(cx, cy, r, Math.PI, 0); g.stroke();
+  g.strokeStyle = 'rgba(255,211,77,.85)'; g.beginPath(); g.arc(cx, cy, r, ang(20), ang(50)); g.stroke();
+  text('20–50 Pa', cx + 40, cy - r - 70, 44, C.yellow, {weight: 600}); text('flows', cx + 200, cy - 120, 36, C.yellow, {weight: 600, shadow: false});
+  const a = ang(val); g.strokeStyle = C.white; g.lineWidth = 12; g.lineCap = 'round'; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * (r - 30), cy + Math.sin(a) * (r - 30)); g.stroke();
+  g.fillStyle = C.white; g.beginPath(); g.arc(cx, cy, 20, 0, 7); g.fill();
+  text(Math.round(val) + ' Pa', cx, cy + 80, 80, val >= 20 ? C.yellow : C.white);
+  text(t < 17.4 ? 'gravity in the neck (estimate)' : 'push', cx, cy + 150, 36, C.grey, {weight: 600, shadow: false});
+  g.restore();
+}
+const etaOf = s => 22 / s + 8.1 * Math.pow(s, -.6);     // illustrative Herschel-Bulkley-type curve (Pa·s)
+function graph(t, alpha, p) {
+  if (alpha <= 0) return etaOf(Math.pow(10, -2 + p * 4.37));
+  g.save(); g.globalAlpha *= alpha; const ox = 170, oy = 1500, gw = 780, gh = 760;
+  const X = s => ox + (Math.log10(s) + 2) / 4.5 * gw, Y = e => oy - (Math.log10(e) + 1) / 5 * gh;
+  g.strokeStyle = C.dim; g.lineWidth = 5; g.beginPath(); g.moveTo(ox, oy - gh); g.lineTo(ox, oy); g.lineTo(ox + gw, oy); g.stroke();
+  text('thickness (log)', ox - 10, oy - gh - 40, 34, C.grey, {align: 'left', weight: 600, shadow: false});
+  text('how fast it moves →', ox + gw, oy + 45, 34, C.grey, {align: 'right', weight: 600, shadow: false});
+  g.strokeStyle = C.salmon; g.lineWidth = 10; g.beginPath();
+  for (let i = 0; i <= 90; i++) { const s = Math.pow(10, -2 + i / 90 * 4.4); const x = X(s), y = Y(etaOf(s)); i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke();
+  const s = Math.pow(10, -2 + p * 4.37), x = X(s), y = Y(etaOf(s));
+  g.save(); g.shadowColor = C.red; g.shadowBlur = 30; g.fillStyle = C.red; g.beginPath(); g.arc(x, y, 22, 0, 7); g.fill(); g.restore();
+  text('illustrative curve', 540, oy + 100, 28, C.dim, {weight: 600, shadow: false});
+  if (t > 23.9) { // feedback loop badge
+    const k = back(prog(t, 23.9, 24.3)); g.save(); g.translate(790, 820); g.scale(k, k); g.strokeStyle = C.cyan; g.lineWidth = 10;
+    g.beginPath(); g.arc(0, 0, 95, -.3, Math.PI * 1.7); g.stroke(); arrow(Math.cos(Math.PI * 1.7) * 95, Math.sin(Math.PI * 1.7) * 95, Math.cos(-.4) * 95, Math.sin(-.4) * 95, C.cyan, 10, 30);
+    text('thin', 0, -40, 34, C.white); text('↻', 0, 10, 44, C.cyan, {shadow: false}); text('faster', 0, 55, 34, C.white); g.restore(); }
+  g.restore();
+  return etaOf(s);
+}
+
+// ---------- timeline helpers ----------
+const surgeK = t => t < 2.6 ? 0 : t < 3.6 ? ease(prog(t, 2.6, 3.4)) : t < 27.7 ? 0 : t < 34 ? ease(prog(t, 27.7, 28.6)) : 0;
+const tiltOf = t => t < 2.6 ? lerp(-.15, .12, ease(prog(t, 0, 2.6))) : 0;
+function puddleOf(t) { if (t < 2.8) return 0; if (t < 4) return ease(prog(t, 2.8, 3.6)) * .5; if (t < 27.8) return .5; if (t < 34) return lerp(.5, 1, ease(prog(t, 27.8, 29))); return 1; }
+
+const CAM = [
+  {t: 0, x: 0, y: 40, z: 1.12}, {t: 2.6, x: 0, y: 70, z: 1.1, e: 'lin'}, {t: 3.2, x: 0, y: 200, z: 1.0}, {t: 3.6, x: 0, y: 30, z: 3.2},
+  {t: 4.6, x: 0, y: 20, z: 40, e: 'in'}, {t: 8.6, x: 0, y: 20, z: 42, e: 'lin'}, {t: 9.6, x: 0, y: -60, z: 1.6, e: 'out'},
+  {t: 17.2, x: 0, y: -60, z: 1.6, e: 'lin'}, {t: 27.6, x: 0, y: -60, z: 1.6, e: 'hold'}, {t: 28.2, x: 0, y: 120, z: .8},
+  {t: 33.8, x: 0, y: 100, z: .84, r: .05, e: 'lin'}, {t: 34.6, x: -40, y: 540, z: 1.9, r: 0}, {t: 38.2, x: -40, y: 520, z: 2.0, e: 'lin'},
+  {t: 39.2, x: 60, y: 40, z: .6}, {t: END, x: 60, y: 40, z: .63, e: 'lin'},
+];
+const camera = t => shake(shake(shake(camAt(t, CAM), t, 2.6, .3, 14), t, 27.82, .35, 18), t, 29.8, .5, 22);
+
+function ui(t, insideA, gaugeA, graphA, eta) {
+  if (t < 3.5) counter('STATE', Math.floor(t * 2.2) % 2 ? 'liquid?' : 'solid?', null, C.cyan);
+  else if (t < 8.9) counter('STRESS', '0 Pa', 'at rest: acts solid');
+  else if (t < 17.3) counter('PUSH', '16 Pa', 'needs 20–50 Pa', C.red);
+  else if (t < 28.0) counter('THICKNESS', (eta > 10 ? Math.round(eta) : eta.toFixed(1)) + ' Pa·s', t > 21 ? 'drops as it flows' : null);
+  else if (t < 34.0) counter('JOLT', t > 29.8 ? '≈ 2 g' : '0 g', t > 31.8 ? 'network snapped' : null, C.yellow);
+  else if (t < 38.5) counter('STRUCTURE', Math.round(100 * ease(prog(t, 34.2, 37.9))) + '%', 'time-lapse');
+  if (t > 2.6 && t < 3.6) pill('SWITCH!', 540, 1580, 380, 110, C.yellow, '#14141a', 56, back(prog(t, 2.6, 2.85)));
+  if (t > 40.9) [['TAPPER', 41.0], ['SHAKER', 41.66], ['SQUEEZER', 42.36]].forEach(([s, at], i) => pill(s, 330, 1350 + i * 125, 440, 100, i === 1 ? C.cyan : '#3a4256', i === 1 ? '#0b0e16' : C.white, 46, back(prog(t, at, at + .3))));
+  if (t > 43.5) pill('+ follow for physics', 540, 1760, 600, 105, C.salmon, C.white, 48, back(prog(t, 43.5, 43.8)));
+}
+
+window.draw = function (t) {
+  if (t < 0) return cover();
+  g.clearRect(0, 0, W, H); bg(t);
+  const cam = camera(t);
+  const insideA = clamp(Math.log(Math.max(cam.z, 1) / 6) / Math.log(4));      // fades in as the camera passes through the neck
+  const gaugeA = easeOut(prog(t, 9.6, 10.2)) * (1 - prog(t, 18.6, 19.2));
+  const graphA = easeOut(prog(t, 19.2, 19.8)) * (1 - prog(t, 27.4, 27.8));
+  withCam(cam, () => {
+    plate(puddleOf(t), t > 34.2 ? ease(prog(t, 34.4, 37.9)) : 0);
+    const shakeAmt = (t > 29.6 && t < 31.6) ? 1 : 0, pour = t > 39.7 ? ease(prog(t, 39.7, 40.6)) * .5 : 0;
+    g.save(); if (t > 38.5) { g.translate(-220, -40); g.rotate(-pour); }
+    bottle(tiltOf(t), shakeAmt + (t > 38.6 && t < 39.6 ? 1 : 0), t); dome(t, surgeK(t)); g.restore();
+    if (t > 38.5) prof(430, 365, .9, t, {wave: t > 43.5 ? 1 : 0, look: -.6});
+  });
+  const dim = Math.max(gaugeA, graphA) * .85; if (dim > 0) { g.fillStyle = `rgba(10,13,21,${dim})`; g.fillRect(0, 0, W, H); }
+  // inside the ketchup
+  const brokenS3 = t > 18.6 && t < 19.4 ? ease(prog(t, 18.6, 19.4)) : 0;
+  micro(t, insideA, 0, 0);
+  if (t > 18.4 && t < 19.4) micro(t, Math.sin(Math.PI * prog(t, 18.4, 19.4)) * .9, brokenS3, brokenS3);
+  if (t > 31.6 && t < 33.6) micro(t, Math.sin(Math.PI * prog(t, 31.6, 33.6)) * .9, ease(prog(t, 31.8, 32.6)), .3);
+  if (t > 34.6 && t < 37.8) micro(t, Math.sin(Math.PI * prog(t, 34.6, 37.8)) * .75, 1 - ease(prog(t, 34.8, 37.4)), 0);
+  // gauge: gravity stalls at 16 Pa, then a push crosses the yield band
+  const val = t < 17.4 ? 16 * easeOut(prog(t, 10.2, 12.9)) + Math.sin(t * 9) * .8 * (t > 12.9 ? 1 : 0) : lerp(16, 58, ease(prog(t, 17.6, 18.7)));
+  stressGauge(t, val, gaugeA);
+  if (t > 17.4 && t < 19) arrow(140, 1250, 290 , 1250, C.salmon, 18, 40);
+  const eta = graph(t, graphA, ease(prog(t, 20.2, 27.3)));
+  vignette(.45);
+  progress(t, SCN, END);
+  ui(t, insideA, gaugeA, graphA, t < 20.2 ? 2300 : eta);
+  kinetic(t, WORDS, {}, KEYS);
+};
+function cover() {
+  g.clearRect(0, 0, W, H); bg(1);
+  withCam({x: 0, y: 250, z: .78, r: -.04}, () => { plate(.4); bottle(.05, 0, 1); dome(3, .7); });
+  vignette(.45);
+  text('SOLID OR LIQUID?', W / 2, 430, 120, C.white); text('your ketchup is both', W / 2, 560, 74, C.red);
+  g.fillStyle = 'rgba(10,13,21,.8)'; rr(W / 2 - 330, 1660, 660, 76, 38); g.fill();
+  text('PROF PIXEL · EVERYDAY PHYSICS', W / 2, 1700, 38, C.white, {shadow: false, weight: 600});
+}
+window.ready = readyFonts;
+</script></body></html>
