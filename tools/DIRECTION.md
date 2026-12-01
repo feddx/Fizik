@@ -41,3 +41,26 @@ Rules: keep screen direction consistent (gravity = down, time = left→right); n
 
 ## Cost note
 All of this is code in `pp.js` and the video's `anim.html`: 0 generation credits. Render time grows slightly (larger world draws).
+
+## 4. Script formula (mandatory for every new video, adopted 2026-12-01)
+Hook → Promise → Value 1 → Open loop 1 → Value 2 → Open loop 2 → Final value (payoff) → CTA
+Timing for ~45 s, at ~2.6 words/s:
+
+| Beat | Time | Job | Example (coffee) |
+|---|---|---|---|
+| Hook | 0–3 s | stop the scroll (see §1) | "Why does your coffee only spill when you're in a hurry?" |
+| Promise | 3–6 s | say exactly what they'll get | "In 40 seconds you'll know why, and the one trick that stops it." |
+| Value 1 | 6–15 s | first real insight | resonance: coffee sloshes like a swing |
+| Open loop 1 | ~15 s | reason to stay | "But that's not even the weird part." |
+| Value 2 | 15–28 s | deeper insight / twist | your steps push it in sync, so the wave grows |
+| Open loop 2 | ~28 s | second reason to stay | "And this is where most people get it wrong." |
+| Final value | 28–38 s | payoff + practical fix | start slow, no sudden moves, eyes on the cup |
+| CTA | 38–45 s | one specific action | "Comment how many you spilled this week. Part 2 tomorrow." |
+
+Rules:
+- The promise must be concrete (a number of seconds, a trick, an answer). Never "stay till the end".
+- Open loops must be true and paid off right after. No fake cliffhangers.
+- Each loop sits just before a natural drop-off point, so after the first explanation is "complete".
+- One CTA only. Prefer comment prompts tied to the content, or "follow for part 2" when a sequel exists. No DM-bait without a real DM deliverable.
+- On screen: show the beat as a small tag (e.g. "THE TWIST", "THE FIX") so the structure is visible on mute.
+- Captions: emphasis words big, connective words small (mixed-size kinetic), in the lower third.
