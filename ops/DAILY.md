@@ -29,7 +29,8 @@ Buffer org "My organization" 6b0e43e058201de21e75cf8c · Instagram professor.pix
 
 ## 5. Publish
 - If a video folder has `out/final-premium.mp4`, publish that one with `out/cover-premium.png` (premium style test). Note "style: premium" in post-log.
-- Style decision: compare premium vs classic in the 3-day review and report to Demir. Do not switch every video to premium until he agrees.
+- **STYLE: premium is now the default (Demir approved 2026-12-01).** New videos are built with the premium layer (tools/pp.js: bgPremium, bloom, glowStroke, figure, hud, tag, kineticLow; accent = Prof Pixel orange, a faceless 'you' figure). Backlog videos in the classic style must be converted before posting. Copy anim.html to anim-premium.html, include tools/premium-overrides.js, add bloom + kineticLow, move labels above y≈1350, check preview frames, render final-premium.mp4 + cover-premium.png. Cost: 0 credits.
+- Keep tracking classic vs premium numbers in the 3-day review.
 - Make `out/post.mp4`: final + 0.6 s cover tail (cover frame for the IG thumbnail). Then `ffmpeg concat` (see the 2026-12-01 commands in post-log).
 - Upload via Higgsfield `media_upload` → curl PUT → `media_confirm`, giving a public cloudfront URL. Verify with `curl -I`.
 - Schedule IG reel + YT short (category 28, madeForKids false) at **12:30 ET and 19:30 ET**. Istanbul: 20:30 the same day and 03:30 the next day.
