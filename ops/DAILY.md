@@ -34,6 +34,7 @@ Buffer org "My organization" 6b0e43e058201de21e75cf8c · Instagram professor.pix
 - Make `out/post.mp4`: final + 0.6 s cover tail (cover frame for the IG thumbnail). Then `ffmpeg concat` (see the 2026-12-01 commands in post-log).
 - Upload via Higgsfield `media_upload` → curl PUT → `media_confirm`, giving a public cloudfront URL. Verify with `curl -I`.
 - Schedule IG reel + YT short (category 28, madeForKids false) at **12:30 ET and 19:30 ET**. Istanbul: 20:30 the same day and 03:30 the next day.
+- **From the 2026-12-05 run on: 3 videos/day** (Demir OK'd; the credit drain was his own usage). Add a third slot at **08:00 ET the next day = 16:00 Istanbul** (commute). Keep 2/day until the 12-04 review so the premium A/B stays clean. Buffer allows 10 scheduled posts max, and 3×2 = 6 fits.
   Match the topic to the slot (food/dinner topics in the evening, coffee/office topics at midday).
 - IG thumbnailOffset = ms inside the cover tail.
 - Captions:
@@ -46,4 +47,4 @@ Buffer org "My organization" 6b0e43e058201de21e75cf8c · Instagram professor.pix
 
 ## 6. Log & report
 - Append to `ops/post-log.md`, then commit + push to branch claude/practical-lovelace-pfdp5i.
-- Report to Demir in Turkish: what was posted when, the review findings, credits left (Higgsfield `balance`). Warn if credits < 30.
+- Report to Demir in Turkish: what was posted when, the review findings, credits left (Higgsfield `balance`). Warn only if credits < 15 (Demir spends credits in parallel himself; that's expected).
