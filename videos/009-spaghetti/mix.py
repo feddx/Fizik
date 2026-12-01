@@ -2,6 +2,9 @@
 """VO + synthesized SFX -> out/final.mp4 (free). Snap times match anim.html."""
 import subprocess, os
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
+import sys
+VID = sys.argv[1] if len(sys.argv) > 1 else "out/video.mp4"
+OUTF = sys.argv[2] if len(sys.argv) > 2 else "out/final.mp4"
 S = []
 def at(ms, chain): S.append(f"{chain},adelay={ms}|{ms}")
 snap = "anoisesrc=c=white:a=0.9:d=0.12,highpass=f=1800,afade=out:d=0.12,volume={v}"
@@ -18,6 +21,6 @@ for p in [3.9, 6.8, 26.2, 27.4, 45.0]: at(int(p * 1000), "sine=f=880:d=0.08,afad
 F = "".join(f"{c}[s{i}];" for i, c in enumerate(S)) + "".join(f"[s{i}]" for i in range(len(S)))
 F += f"amix=inputs={len(S)}:normalize=0,aformat=channel_layouts=stereo[sf];[1:a]aformat=channel_layouts=stereo,apad=pad_dur=1[vo];[vo][sf]amix=inputs=2:normalize=0,alimiter=limit=0.95,loudnorm=I=-14:TP=-1.5:LRA=11[a]"
 open("out/afc.txt", "w").write(F)
-subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", "out/video.mp4", "-i", "assets/vo-full.mp3", "-filter_complex_script", "out/afc.txt", "-map", "0:v", "-map", "[a]",
-                "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", "out/final.mp4"], check=True)
+subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", VID, "-i", "assets/vo-full.mp3", "-filter_complex_script", "out/afc.txt", "-map", "0:v", "-map", "[a]",
+                "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", OUTF], check=True)
 print("done", len(S))

@@ -28,6 +28,8 @@ Buffer org "My organization" 6b0e43e058201de21e75cf8c · Instagram professor.pix
 - Render with `set -o pipefail` (errors must not be hidden).
 
 ## 5. Publish
+- If a video folder has `out/final-premium.mp4`, publish that one with `out/cover-premium.png` (premium style test). Note "style: premium" in post-log.
+- Style decision: compare premium vs classic in the 3-day review and report to Demir. Do not switch every video to premium until he agrees.
 - Make `out/post.mp4`: final + 0.6 s cover tail (cover frame for the IG thumbnail). Then `ffmpeg concat` (see the 2026-12-01 commands in post-log).
 - Upload via Higgsfield `media_upload` → curl PUT → `media_confirm`, giving a public cloudfront URL. Verify with `curl -I`.
 - Schedule IG reel + YT short (category 28, madeForKids false) at **12:30 ET and 19:30 ET**. Istanbul: 20:30 the same day and 03:30 the next day.

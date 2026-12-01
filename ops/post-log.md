@@ -8,7 +8,7 @@
 | 2026-12-01 | 19:30 | #010 ketchup | 6b0efce918914b53232afbcd | 6b0efcedc40959aa1d782869 | review on 12-04 |
 
 ## Backlog (finished, not posted), in order
-1. #009 spaghetti (no units, safe)
+1. #009 spaghetti: **post the PREMIUM version** (out/final-premium.mp4 + out/cover-premium.png). This is the A/B style test against the coffee/ketchup classic style.
 2. #012 cord knots (metres → add feet in the caption: 0.46 m ≈ 1.5 ft)
 3. #011 tea leaves (mm/Pa only, fine)
 4. #003 paper → Moon (metric distances; add miles in the caption)
