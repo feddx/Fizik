@@ -185,3 +185,61 @@ function speedLines(x, y, vx, vy, n = 5, len = 120, col = 'rgba(255,255,255,.35)
   const ux = vx / m, uy = vy / m; g.strokeStyle = col; g.lineWidth = 6; g.lineCap = 'round';
   for (let i = 0; i < n; i++) { const o = (i - (n - 1) / 2) * 16; g.beginPath(); g.moveTo(x - uy * o - ux * 60, y + ux * o - uy * 60); g.lineTo(x - uy * o - ux * (60 + len), y + ux * o - uy * (60 + len)); g.stroke(); }
 }
+
+// ================= PREMIUM STYLE LAYER (opt-in, 2026-12) =================
+// Near-black stage, dot grid, ONE accent (Prof Pixel orange), white light-emitting line art, bloom, reflection.
+const P = {bg: '#040507', grid: 'rgba(255,255,255,.05)', line: '#f4f6fb', soft: 'rgba(244,246,251,.55)', faint: 'rgba(244,246,251,.18)',
+  acc: '#ff8a3d', accSoft: 'rgba(255,138,61,.35)'};
+function bgPremium(t) {
+  g.fillStyle = P.bg; g.fillRect(0, 0, W, H);
+  g.fillStyle = P.grid; for (let y = 20; y < H; y += 40) for (let x = 20; x < W; x += 40) g.fillRect(x, y, 2, 2);
+}
+// bloom: blur a copy of the frame and add it back (light spill). Call once at the end of draw().
+let _bloomCv = null;
+function bloom(strength = .55, radius = 22) {
+  if (!_bloomCv) { _bloomCv = document.createElement('canvas'); _bloomCv.width = W / 2; _bloomCv.height = H / 2; }
+  const b = _bloomCv.getContext('2d'); b.clearRect(0, 0, W / 2, H / 2); b.filter = `blur(${radius / 2}px) brightness(1.1)`;
+  b.drawImage(cv, 0, 0, W / 2, H / 2); b.filter = 'none';
+  g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = strength; g.drawImage(_bloomCv, 0, 0, W, H); g.restore();
+}
+function glowStroke(col = P.line, w = 5, blur = 18) { g.strokeStyle = col; g.lineWidth = w; g.shadowColor = col; g.shadowBlur = blur; g.lineCap = 'round'; g.lineJoin = 'round'; }
+// faceless glowing figure ("you"); feet at (x, y)
+function figure(x, y, s = 1, {alpha = 1, col = P.line} = {}) {
+  g.save(); g.globalAlpha *= alpha; g.translate(x, y); g.scale(s, s); g.shadowColor = col; g.shadowBlur = 40; g.fillStyle = col;
+  g.beginPath(); g.arc(0, -250, 42, 0, 7); g.fill();
+  g.beginPath(); g.moveTo(-62, 0); g.lineTo(-62, -150); g.quadraticCurveTo(-62, -196, 0, -196); g.quadraticCurveTo(62, -196, 62, -150); g.lineTo(62, 0); g.closePath(); g.fill();
+  g.restore();
+}
+function groundLine(y, x0 = -2000, x1 = 2000) { g.save(); g.setLineDash([14, 12]); glowStroke(P.faint, 3, 0); g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke(); g.restore(); }
+function spotCone(x, yTop, yBot, w, a = .12) {
+  const gr = g.createLinearGradient(0, yTop, 0, yBot); gr.addColorStop(0, `rgba(255,255,255,${a})`); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.beginPath(); g.moveTo(x - 30, yTop); g.lineTo(x + 30, yTop); g.lineTo(x + w / 2, yBot); g.lineTo(x - w / 2, yBot); g.closePath(); g.fill();
+}
+// draw fn mirrored below floorY with fading alpha (glossy floor reflection)
+function reflect(floorY, fn, a = .22) {
+  g.save(); g.translate(0, 2 * floorY); g.scale(1, -1); g.globalAlpha *= a; fn(); g.restore();
+  const gr = g.createLinearGradient(0, floorY, 0, floorY + 500); gr.addColorStop(0, 'rgba(4,5,7,0)'); gr.addColorStop(1, 'rgba(4,5,7,1)');
+  g.fillStyle = gr; g.fillRect(-3000, floorY, 6000, 500);
+}
+// refined HUD: tiny caps label above a medium number
+function hud(label, value, x = 70, y = 120, {col = P.line, valCol = P.line} = {}) {
+  text(label.toUpperCase(), x, y, 26, P.soft, {align: 'left', weight: 600, shadow: false});
+  text(value, x, y + 52, 64, valCol, {align: 'left', shadow: false});
+}
+function tag(label, x, y, {inverse = false, col = P.line} = {}) {
+  g.save(); g.font = '600 26px Fredoka'; const w = g.measureText(label).width + 36;
+  g.shadowColor = col; g.shadowBlur = 16; g.fillStyle = inverse ? col : 'rgba(4,5,7,.85)'; rr(x - w / 2, y - 22, w, 44, 22); g.fill();
+  g.shadowBlur = 0; g.strokeStyle = col; g.lineWidth = 2; g.stroke(); g.restore();
+  text(label.toUpperCase(), x, y + 1, 26, inverse ? P.bg : col, {weight: 600, shadow: false});
+}
+// lower-third kinetic word (white, accent for keys)
+function kineticLow(t, words, num = {}, keys = {}) {
+  if (!_TOK) kinetic(-1, words, num, keys);       // builds tokens
+  let cur = null;
+  for (let i = 0; i < _TOK.length; i++) { const nx = _TOK[i + 1] ? _TOK[i + 1].s : _TOK[i].e + .6; if (t >= _TOK[i].s && t < Math.min(nx, _TOK[i].e + .7)) cur = _TOK[i]; }
+  if (!cur) return;
+  const sc = .9 + .1 * back(prog(t, cur.s, cur.s + .14));
+  g.save(); g.translate(W / 2, 1500); g.scale(sc, sc);
+  text(cur.show, 0, 0, cur.show.length > 9 ? 84 : 100, cur.col === C.white ? P.line : P.acc, {shadow: false});
+  g.restore();
+}
