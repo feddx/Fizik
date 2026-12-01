@@ -1,0 +1,46 @@
+# Prof Pixel daily runbook (run by the scheduled task, every day)
+
+Buffer org "My organization" 6b0e43e058201de21e75cf8c · Instagram professor.pixell 6b0efb4d8541f09ecb0bc829 · YouTube Professor Pixel 6b0ea22e8541f09ecb072309
+
+## 1. Check state
+- Buffer `list_posts` (scheduled + sent, last 10 days). Compare with `ops/post-log.md`. Never post a video twice.
+- Plan limit: 10 scheduled posts.
+
+## 2. 3-day performance review
+- For every post sent 3 days ago, get metrics: IG views, reach, avg watch time, shares, saves, comments; YT views.
+- Baseline: IG ~1,500 views (median of 21–30 Nov), YT ~70 (median; skyscraper video 1,244).
+- If below baseline, or below the minimal-format average, start a **Sonnet 5.5 agent** (model: sonnet, background) to:
+  1. diagnose likely causes: hook, topic, first 3 s, length, units, caption, posting time;
+  2. research what is currently popular in US science/edu Shorts and Reels;
+  3. write the proposal to `ideas/review-YYYY-MM-DD.md`.
+- **Do not change the format without Demir's explicit OK.** Send him a short Turkish summary with concrete proposals and wait.
+
+## 3. Pick today's 2 videos
+- Backlog order (finished, unposted): see `ops/post-log.md` "Backlog".
+- If the backlog is empty, produce a new video (step 4).
+
+## 4. New video production
+- Topic: `ideas/` shortlist (everyday, US-relatable).
+- Hooks: a **Sonnet 5.5 agent** writes at least 6 hook options. Each is grounded in a named psychological lever: curiosity gap, self-relevance, contradiction/myth, loss aversion, identity, prediction/participation. Then Opus picks and sharpens the best one. Log both in `script.md`.
+- Follow `tools/DIRECTION.md` (hook checklist + camera plan) and the guardrails from the research.
+- **US audience: imperial units** (mph, ft, °F, oz). Metric only in brackets.
+- VO: Higgsfield seed_audio, Archie (bd072316-f77c-588b-b6e5-e46b9b03d008, preset, speech_rate 10, use_unlim false). **No "..." in the text.** Transcribe it and check it against the script, since TTS sometimes repeats or invents words.
+- Render with `set -o pipefail` (errors must not be hidden).
+
+## 5. Publish
+- Make `out/post.mp4`: final + 0.6 s cover tail (cover frame for the IG thumbnail). Then `ffmpeg concat` (see the 2026-12-01 commands in post-log).
+- Upload via Higgsfield `media_upload` → curl PUT → `media_confirm`, giving a public cloudfront URL. Verify with `curl -I`.
+- Schedule IG reel + YT short (category 28, madeForKids false) at **12:30 ET and 19:30 ET**. Istanbul: 20:30 the same day and 03:30 the next day.
+  Match the topic to the slot (food/dinner topics in the evening, coffee/office topics at midday).
+- IG thumbnailOffset = ms inside the cover tail.
+- Captions:
+  - Line 1 is a relatable moment plus a curiosity gap, under 125 characters, no spoiler.
+  - Promise the payoff ("the fix is at the end").
+  - End with an easy comment question.
+  - 5 hashtags.
+  - YT title under 60 characters, plus #shorts.
+  - Use the facts only from `publish.md` / `script.md`.
+
+## 6. Log & report
+- Append to `ops/post-log.md`, then commit + push to branch claude/practical-lovelace-pfdp5i.
+- Report to Demir in Turkish: what was posted when, the review findings, credits left (Higgsfield `balance`). Warn if credits < 30.
