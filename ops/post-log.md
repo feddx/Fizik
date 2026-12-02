@@ -9,10 +9,11 @@
 
 ## Backlog (finished, not posted), in order
 1. #009 spaghetti: **post the PREMIUM version** (out/final-premium.mp4 + out/cover-premium.png). This is the A/B style test against the coffee/ketchup classic style.
-2. #012 cord knots (metres → add feet in the caption: 0.46 m ≈ 1.5 ft)
-3. #011 tea leaves (mm/Pa only, fine)
-4. #003 paper → Moon (metric distances; add miles in the caption)
-5. #006 butter toast (75 cm / 3 m in the VO; caption ≈ 2.5 ft / 10 ft)
+2. **#013 window wub-wub (premium + formula, ready: out/final.mp4 + out/cover.png): post in today's 19:30 ET slot (2026-12-02)**
+3. #012 cord knots (metres → add feet in the caption: 0.46 m ≈ 1.5 ft)
+4. #011 tea leaves (mm/Pa only, fine)
+5. #003 paper → Moon (metric distances; add miles in the caption)
+6. #006 butter toast (75 cm / 3 m in the VO; caption ≈ 2.5 ft / 10 ft)
 Not posting: #001/#002 brick (old format, same topics already posted).
 
 ## Cover-tail command

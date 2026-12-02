@@ -1,0 +1,171 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:Fredoka;font-weight:700;src:url(../../tools/fonts/fredoka-latin-700-normal.woff2)}
+@font-face{font-family:Fredoka;font-weight:600;src:url(../../tools/fonts/fredoka-latin-600-normal.woff2)}
+html,body{margin:0;background:#000} canvas{display:block}
+</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="../../tools/pp.js"></script>
+<script>
+// #013 Window buffeting ("wub-wub"). Premium style, one world: a line-art car (front = left) on a highway, ground y = 0.
+const WORDS = window.WORDS || [];
+const END = 53.0;
+const KEYS = {pounding: 1, wub: 1, 'wub.': 1, forty: 1, '40': 1, stops: 1, front: 1, whirls: 1, problem: 1, slaps: 1, puff: 1, squeezed: 1,
+  bottle: 1, '20': 1, miss: 1, smooth: 1, scrambles: 1, fix: 1, second: 1, inch: 1, apart: 1, suv: 1, deeper: 1, boom: 1, follow: 1};
+for (const k in KEYS) KEYS[k] = C.yellow;           // any non-white -> accent in kineticLow
+const WUBS = [4.14, 4.98, 5.8];
+
+// ---------- car geometry (world) ----------
+const REAR = {x0: 60, x1: 250, y0: -262, y1: -150}, FRONT = {x0: -190, x1: 30, y0: -262, y1: -150};
+function carPath(k = 1) { // k > 1 = taller (SUV)
+  const r = -300 * k;
+  g.beginPath();
+  g.moveTo(-470, -70); g.quadraticCurveTo(-470, -140, -400, -150); g.lineTo(-270, -160);
+  g.quadraticCurveTo(-200, r + 10, -120, r); g.lineTo(230, r); g.quadraticCurveTo(330, r + 20, 380, -160);
+  g.lineTo(440, -150); g.quadraticCurveTo(470, -140, 470, -70); g.lineTo(470, -40); g.lineTo(-470, -40); g.closePath();
+}
+function windowShape(w, k = 1) { const top = -262 * (k > 1 ? 1 + (k - 1) * .9 : 1); g.beginPath(); g.moveTo(w.x0, w.y1); g.lineTo(w.x0 + 25, top); g.lineTo(w.x1 - 20, top); g.lineTo(w.x1, w.y1); g.closePath(); }
+function drawCar(t, {k = 1, frontOpen = 0, pressure = 0} = {}) {
+  // cabin glow when pressurised
+  if (pressure > 0) { g.save(); g.globalAlpha *= pressure; g.fillStyle = P.accSoft; carPath(k); g.fill(); g.restore(); }
+  glowStroke(P.line, 5, 20); carPath(k); g.stroke();
+  // windows: closed = faint glass, open = dashed outline
+  g.save(); g.fillStyle = 'rgba(244,246,251,.07)'; windowShape(FRONT, k); g.fill(); g.restore();
+  glowStroke(P.soft, 3, 8); windowShape(FRONT, k); g.stroke();
+  g.save(); g.setLineDash([10, 10]); glowStroke(P.acc, 4, 18); windowShape(REAR, k); g.stroke(); g.restore();
+  if (frontOpen > 0) { const gap = 40 * frontOpen; g.save(); g.fillStyle = P.bg; g.fillRect(FRONT.x0 + 30, -262 * k - 2, FRONT.x1 - FRONT.x0 - 50, gap); g.restore();
+    g.save(); g.setLineDash([8, 8]); glowStroke(P.acc, 3, 12); g.beginPath(); g.moveTo(FRONT.x0 + 28, -262 * k + gap); g.lineTo(FRONT.x1 - 22, -262 * k + gap); g.stroke(); g.restore(); }
+  // mirror
+  glowStroke(P.line, 4, 14); g.beginPath(); g.moveTo(-200, -165); g.lineTo(-235, -185); g.lineTo(-215, -205); g.stroke();
+  // wheels
+  for (const x of [-300, 300]) { g.fillStyle = P.bg; g.beginPath(); g.arc(x, -40, 62, 0, 7); g.fill(); glowStroke(P.line, 5, 16); g.beginPath(); g.arc(x, -40, 62, 0, 7); g.stroke();
+    const a = t * 14; g.beginPath(); g.moveTo(x + Math.cos(a) * 30, -40 + Math.sin(a) * 30); g.lineTo(x - Math.cos(a) * 30, -40 - Math.sin(a) * 30); g.stroke(); }
+  g.shadowBlur = 0;
+  // the passenger ("you") in the back seat, visible through the open window
+  figure(150, -110, .5, {alpha: .95});
+}
+function road(t, speed = 1) {
+  groundLine(0, -4000, 4000);
+  g.fillStyle = P.faint; const off = (t * 1400 * speed) % 300;
+  for (let x = -3000; x < 3000; x += 300) g.fillRect(x + off, 40, 120, 6);
+}
+function stream(t, y, x0, x1, a = .5, wobble = 0, speed = 1) { // airflow line moving front->back (left->right)
+  g.save(); g.globalAlpha *= a; glowStroke(P.line, 3, 8); g.setLineDash([60, 40]); g.lineDashOffset = -t * 900 * speed;
+  g.beginPath(); for (let x = x0; x <= x1; x += 10) { const yy = y + (wobble ? Math.sin(x * .05 + t * 20) * wobble * Math.sin(x * .013 + t * 7) : 0); x === x0 ? g.moveTo(x, yy) : g.lineTo(x, yy); } g.stroke(); g.restore();
+}
+function spiral(x, y, r, rot, a = 1) {
+  g.save(); g.globalAlpha *= a; glowStroke(P.acc, 4, 18); g.beginPath();
+  for (let i = 0; i <= 40; i++) { const th = i / 40 * Math.PI * 3.2 + rot, rr2 = r * i / 40; const px = x + Math.cos(th) * rr2, py = y + Math.sin(th) * rr2; i ? g.lineTo(px, py) : g.moveTo(px, py); } g.stroke(); g.restore();
+}
+function rings(x, y, t, period, a = 1, maxR = 260) { // pressure pulses
+  for (let k = 0; k < 3; k++) { const ph = ((t / period) + k / 3) % 1; g.save(); g.globalAlpha *= a * (1 - ph); glowStroke(P.acc, 6, 22); g.beginPath(); g.arc(x, y, 20 + ph * maxR, 0, 7); g.stroke(); g.restore(); }
+}
+function bottle(a) {
+  if (a <= 0) return; g.save(); g.globalAlpha *= a; glowStroke(P.line, 5, 20);
+  g.beginPath(); g.moveTo(120, -420); g.lineTo(120, -330); g.quadraticCurveTo(-320, -300, -320, -120); g.lineTo(-320, -20); g.quadraticCurveTo(-320, 0, -300, 0);
+  g.lineTo(300, 0); g.quadraticCurveTo(320, 0, 320, -20); g.lineTo(320, -120); g.quadraticCurveTo(320, -300, 200, -330); g.lineTo(200, -420); g.stroke();
+  g.restore();
+}
+
+// ---------- timeline ----------
+const pulseAmt = t => { let p = 0; for (const w of WUBS) p = Math.max(p, Math.exp(-Math.pow((t - w) / .12, 2))); return p; };
+function pressureOf(t) {
+  if (t < 6.6) return .25 + .75 * pulseAmt(t) + .15 * Math.max(0, Math.sin(t * 9));
+  if (t > 21.6 && t < 26.4) return t < 24.9 ? ease(prog(t, 21.6, 24.9)) : 1 - ease(prog(t, 25.7, 26.4));
+  if (t > 29.4 && t < 31.5) return .5 + .5 * Math.sin(t * 40);
+  if (t > 40.2 && t < 46.8) return Math.max(0, .5 - ease(prog(t, 43.7, 45.9)) * .5) * (.5 + .5 * Math.sin(t * 30));
+  return 0;
+}
+const CAM = [
+  {t: 0, x: 150, y: -200, z: 1.7}, {t: 3.6, x: 150, y: -200, z: 1.8, e: 'lin'}, {t: 6.0, x: 150, y: -195, z: 1.82, r: -.03, e: 'lin'},
+  {t: 8.0, x: 0, y: -170, z: .95, r: 0}, {t: 11.1, x: 10, y: -170, z: .98, e: 'lin'}, {t: 12.6, x: 120, y: -205, z: 2.5},
+  {t: 18.2, x: 150, y: -205, z: 2.6, e: 'lin'}, {t: 19.6, x: 190, y: -200, z: 2.2}, {t: 26.4, x: 170, y: -190, z: 2.0, e: 'lin'},
+  {t: 27.6, x: 0, y: -200, z: 1.05}, {t: 31.4, x: 0, y: -200, z: 1.08, e: 'lin'}, {t: 33.4, x: 0, y: -200, z: 1.0},
+  {t: 35.2, x: 150, y: -210, z: 1.7}, {t: 36.8, x: 150, y: -210, z: 1.72, e: 'lin'}, {t: 38.2, x: -120, y: -210, z: 1.7},
+  {t: 40.0, x: -100, y: -210, z: 1.72, e: 'lin'}, {t: 41.6, x: -10, y: -190, z: 1.25}, {t: 46.6, x: 0, y: -190, z: 1.28, e: 'lin'},
+  {t: 47.6, x: 0, y: -200, z: .9}, {t: END, x: 0, y: -200, z: .92, e: 'lin'},
+];
+const camera = t => { let c = camAt(t, CAM); for (const w of WUBS) c = shake(c, t, w, .25, 10); return shake(c, t, 21.5, .3, 6); };
+
+function ui(t) {
+  const p = pressureOf(t);
+  // HUD
+  if (t < 11.2) hud('cabin pressure', t < 6.6 ? 'THROBBING' : '?', 70, 120, {valCol: P.acc});
+  else if (t < 31.5) hud('whirls per second', t > 29.4 ? '≈ 20' : t > 13.4 ? 'forming' : '—', 70, 120, {valCol: P.acc});
+  else if (t < 40.2) hud('airflow', t > 37.1 ? 'front: scrambled' : t > 33.8 ? 'back: smooth' : '?', 70, 120, {valCol: P.line});
+  else if (t < 46.8) hud('cabin pressure', t > 45.5 ? 'CALM' : 'dropping', 70, 120, {valCol: t > 45.5 ? P.line : P.acc});
+  // pressure bar
+  if (t < 46.8) { g.fillStyle = P.faint; rr(72, 205, 300, 10, 5); g.fill(); g.save(); g.shadowColor = P.acc; g.shadowBlur = 14; g.fillStyle = P.acc; rr(72, 205, 300 * clamp(p), 10, 5); g.fill(); g.restore(); }
+  // beat tags (structure visible on mute)
+  const T = [[0.0, 6.5, 'HOW IT ACTUALLY WORKS'], [6.7, 11.1, 'THE ANSWER IN 40 SEC'], [11.3, 16.6, 'STEP 1 · THE WHIRLS'], [16.8, 18.3, 'NOT THE PROBLEM'],
+    [18.4, 31.4, 'STEP 2 · THE SQUEEZE'], [31.6, 33.7, 'THE PART MOST MISS'], [33.8, 40.1, 'STEP 3 · WHY THE BACK'], [40.3, 46.7, 'THE FIX'], [46.9, END, 'BONUS']];
+  for (const [a, b, s] of T) if (t >= a && t < b) tag(s, 540, 330, {col: s === 'THE FIX' || s.startsWith('THE PART') || s === 'NOT THE PROBLEM' ? P.acc : P.line});
+  if (t < 6.6) { text('ONE WINDOW DOWN.', 540, 420, 72, P.line, {shadow: false}); text('and your ears go wub-wub.', 540, 490, 40, P.soft, {weight: 600, shadow: false}); }
+  if (t > 40.3 && t < 46.7) text('crack a 2nd window, even 1 inch', 540, 420, 46, P.acc, {shadow: false, alpha: easeOut(prog(t, 41.2, 41.6))});
+  if (t > 27.0 && t < 31.4) text('your car = a bottle you blow across', 540, 420, 44, P.line, {shadow: false, alpha: easeOut(prog(t, 27.2, 27.6))});
+  if (t > 48.2) { text('bigger cabin → lower, deeper boom', 540, 420, 44, P.line, {shadow: false, alpha: easeOut(prog(t, 48.3, 48.7))});
+    pill('+ follow for everyday physics', 540, 1720, 680, 100, C.salmon, C.white, 44, back(prog(t, 50.4, 50.7))); }
+}
+function pill(label, x, y, w, h, fill, color, size = 50, scale = 1) {
+  if (scale <= 0) return; g.save(); g.translate(x, y); g.scale(scale, scale);
+  g.shadowColor = P.acc; g.shadowBlur = 24; g.fillStyle = 'rgba(4,5,7,.82)'; rr(-w / 2, -h / 2, w, h, h / 2); g.fill();
+  g.shadowBlur = 0; g.strokeStyle = P.acc; g.lineWidth = 3; rr(-w / 2, -h / 2, w, h, h / 2); g.stroke();
+  text(label.toUpperCase(), 0, 2, size * .78, P.acc, {shadow: false}); g.restore();
+}
+
+window.draw = function (t) {
+  if (t < 0) return cover();
+  g.clearRect(0, 0, W, H); bgPremium(t);
+  const cam = camera(t), p = pressureOf(t);
+  const bottleA = easeOut(prog(t, 27.0, 27.8)) * (1 - prog(t, 31.0, 31.6));
+  const suvK = 1 + .28 * ease(prog(t, 46.9, 47.9));
+  const frontOpen = ease(prog(t, 41.2, 42.4));
+  withCam(cam, () => {
+    road(t, 1);
+    // airflow
+    const flowA = t < 6.6 ? .25 : .5;
+    for (const y of [-330, -380, -440]) stream(t, y * (t > 47 ? suvK : 1), -1400, 1400, flowA);
+    if (t > 11.2 && t < 40.2) stream(t, -270, -1400, 1400, .7);
+    if (t > 33.8 && t < 40.2) { stream(t, -235, 40, 1400, .8); stream(t, -235, -1400, -230, .8); stream(t, -235, -230, 40, 1, 44, 1.2); stream(t, -215, -230, 40, .8, 38, 1.4); } // smooth at back, scrambled behind the mirror
+    g.save(); g.globalAlpha *= 1 - bottleA;
+    g.save(); if (suvK > 1) { g.translate(0, 0); } drawCar(t, {k: suvK, frontOpen, pressure: p * .8}); g.restore();
+    g.restore();
+    bottle(bottleA);
+    if (bottleA > .3) { g.save(); g.globalAlpha *= bottleA; stream(t, -440, -600, 900, .9); arrow(-500, -440, 80, -440, P.acc, 8, 24); g.restore(); }
+    // vortices rolling off the front edge of the rear window
+    if (t > 13.4 && t < 31.5) for (let k = 0; k < 4; k++) {
+      const ph = ((t - 13.4) * .55 + k / 4) % 1, x = lerp(REAR.x0 + 20, REAR.x1 - 10, ph), y = -258;
+      spiral(x, y, 16 + ph * 10, -t * 9, easeOut(prog(t, 13.4, 14.2)) * (1 - prog(t, 31.0, 31.5)));
+    }
+    // puff into the cabin + squeeze
+    if (t > 20.2 && t < 24.9) { const k = easeOut(prog(t, 20.2, 21.0)); arrow(REAR.x1 - 30, -265, REAR.x1 - 70, -265 + 110 * k, P.acc, 10, 26); }
+    if (t > 25.6 && t < 26.6) { const k = easeOut(prog(t, 25.6, 26.3)); arrow(REAR.x1 - 70, -170, REAR.x1 - 30, -170 - 140 * k, P.line, 8, 22); }
+    // pressure rings on the passenger
+    if (p > .05) rings(150, -200, t, t > 29.4 && t < 31.5 ? .16 : .45, p, suvK > 1.1 ? 360 : 240);
+    if (t > 46.8) rings(150, -200 * suvK, t, .9, .8 * (1 - prog(t, 51.5, 53)), 420);
+    // fix: air escaping through the cracked front window
+    if (frontOpen > .5 && t < 46.8) { const k = easeOut(prog(t, 42.4, 43.4)); arrow(-80, -230, -80, -230 - 160 * k, P.line, 8, 22); arrow(-20, -230, 40, -230 - 150 * k, P.line, 8, 22); }
+  });
+  bloom(.5, 22);
+  progress(t, [0, 6.6, 11.2, 18.3, 31.5, 40.2, 46.8], END);
+  ui(t);
+  kineticLow(t, WORDS, {}, KEYS);
+  prof(930, 1770, .3, t, {look: -.6, bounce: pulse(t, 45.84, .4)});
+};
+function progress(t, scenes, end) {
+  const x0 = 640, x1 = 1010, y = 150, n = scenes.length - 1;
+  let p = 0; for (let i = 0; i < n; i++) if (t >= scenes[i]) p = i + clamp((t - scenes[i]) / ((scenes[i + 1] || end) - scenes[i]));
+  g.fillStyle = P.faint; rr(x0, y - 3, x1 - x0, 6, 3); g.fill();
+  g.save(); g.shadowColor = P.acc; g.shadowBlur = 14; g.fillStyle = P.acc; rr(x0, y - 3, (x1 - x0) * clamp(p / n), 6, 3); g.fill(); g.restore();
+}
+function cover() {
+  g.clearRect(0, 0, W, H); bgPremium(1);
+  withCam({x: 130, y: -200, z: 1.55, r: -.03}, () => { road(1); for (const y of [-330, -380]) stream(1, y, -1400, 1400, .3); drawCar(1.1, {pressure: .8}); rings(150, -200, 1.15, .45, 1, 240); spiral(110, -258, 22, 1, 1); });
+  bloom(.5, 22);
+  tag('HOW IT ACTUALLY WORKS', 540, 330);
+  text('ONE WINDOW DOWN.', 540, 430, 84, P.line, {shadow: false}); text('why your ears go wub-wub', 540, 515, 50, P.acc, {shadow: false});
+  text('PROF PIXEL · EVERYDAY PHYSICS', 540, 1690, 34, P.soft, {weight: 600, shadow: false});
+}
+window.ready = readyFonts;
+</script></body></html>
