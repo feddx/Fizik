@@ -24,7 +24,7 @@ Buffer org "My organization" 6b0e43e058201de21e75cf8c · Instagram professor.pix
 - Hooks: a **Sonnet 5.5 agent** writes at least 6 hook options. Each is grounded in a named psychological lever: curiosity gap, self-relevance, contradiction/myth, loss aversion, identity, prediction/participation. Then Opus picks and sharpens the best one. The agent must also draft the full **script formula** from tools/DIRECTION.md §4: hook, concrete promise, value 1, open loop 1, value 2, open loop 2, payoff, CTA. Opus edits it for truth and flow. Log both in `script.md`.
 - Follow `tools/DIRECTION.md` (hook checklist + camera plan) and the guardrails from the research.
 - **US audience: imperial units** (mph, ft, °F, oz). Metric only in brackets.
-- VO: Higgsfield seed_audio, Archie (bd072316-f77c-588b-b6e5-e46b9b03d008, preset, speech_rate 10, use_unlim false). **No "..." in the text.** Transcribe it and check it against the script, since TTS sometimes repeats or invents words.
+- VO: Higgsfield seed_audio, Archie (bd072316-f77c-588b-b6e5-e46b9b03d008, preset, speech_rate 10, use_unlim false). **No "..." in the text. Never write sound imitations (wub, boom, whoosh) into the VO: they sound like AI slop. Use real SFX at that moment instead.** Transcribe it and check it against the script, since TTS sometimes repeats or invents words.
 - Render with `set -o pipefail` (errors must not be hidden).
 
 ## 5. Publish
