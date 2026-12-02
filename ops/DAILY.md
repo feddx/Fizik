@@ -37,6 +37,7 @@ Buffer org "My organization" 6b0e43e058201de21e75cf8c · Instagram professor.pix
 - Keep tracking classic vs premium numbers in the 3-day review.
 - Make `out/post.mp4`: final + 0.6 s cover tail (cover frame for the IG thumbnail). Then `ffmpeg concat` (see the 2026-12-01 commands in post-log).
 - Upload via Higgsfield `media_upload` → curl PUT → `media_confirm`, giving a public cloudfront URL. Verify with `curl -I`.
+- **Always set the AI label: `metadata.instagram.isAiGenerated: true` and `metadata.youtube.isAiGenerated: true` (Demir 12-02).**
 - Schedule IG reel + YT short (category 28, madeForKids false) at **12:30 ET and 19:30 ET**. Istanbul: 20:30 the same day and 03:30 the next day.
 - **From the 2026-12-05 run on: 3 videos/day** (Demir OK'd; the credit drain was his own usage). Add a third slot at **08:00 ET the next day = 16:00 Istanbul** (commute). Keep 2/day until the 12-04 review so the premium A/B stays clean. Buffer allows 10 scheduled posts max, and 3×2 = 6 fits.
   Match the topic to the slot (food/dinner topics in the evening, coffee/office topics at midday).
