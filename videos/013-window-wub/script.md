@@ -11,7 +11,7 @@ Topic and hook adopted from a reference Reel (Demir's request). Script and visua
 - NOT used: the reference's "newer sealed cars are worse" claim, because it could not be verified.
 
 ## Formula
-Hook: "Open one back window on the highway, and your ears start pounding. Wub. Wub. Wub." (the visual pulses and the 55 Hz thumps land on each "wub")
+Hook: "Open one back window on the highway, and your ears start pounding." followed by 3 real buffeting thumps (no spoken "wub", which sounded like AI slop; Demir 12-02). Visual pulses + camera shake on each thump.
 Promise: "In forty seconds, you'll know what's hitting your ears, and the one move that stops it."
 Value 1: front edge → spinning whirls · Loop 1: "But the whirls aren't the problem."
 Value 2: a puff each time, the cabin is squeezed and springs back, the car is a bottle, ~20×/s · Loop 2: "And here's the part most people miss."
