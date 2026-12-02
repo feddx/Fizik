@@ -243,3 +243,77 @@ function kineticLow(t, words, num = {}, keys = {}) {
   text(cur.show, 0, 0, cur.show.length > 9 ? 84 : 100, cur.col === C.white ? P.line : P.acc, {shadow: false});
   g.restore();
 }
+
+// ================= X-RAY / INSTRUMENT LAYER (2026-12, from the "9G" reference) =================
+// perspective floor grid (3/4 view depth). horizon y in screen px.
+function perspGrid(horizon = 760, vx = 540, alpha = .18) {
+  g.save(); g.strokeStyle = `rgba(244,246,251,${alpha})`; g.lineWidth = 2;
+  for (let i = -14; i <= 14; i++) { g.beginPath(); g.moveTo(vx, horizon); g.lineTo(vx + i * 260, H + 200); g.stroke(); }
+  for (let k = 1; k < 18; k++) { const y = horizon + Math.pow(k / 18, 2.2) * (H - horizon + 200); g.globalAlpha = .4 + .6 * k / 18; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+  g.restore();
+}
+// stacked force chevrons; n = magnitude (number of chevrons), angle = direction of the force (rad, 0 = right)
+function chevrons(x, y, n, angle, t = 0, {size = 34, gap = 22, col = P.acc} = {}) {
+  g.save(); g.translate(x, y); g.rotate(angle); glowStroke(col, 9, 18);
+  for (let i = 0; i < n; i++) { const a = .45 + .55 * ((Math.sin(t * 8 - i * .6) + 1) / 2); g.globalAlpha = a; const cx = i * gap;
+    g.beginPath(); g.moveTo(cx - size * .5, -size); g.lineTo(cx + size * .5, 0); g.lineTo(cx - size * .5, size); g.stroke(); }
+  g.restore(); g.shadowBlur = 0;
+}
+// x-ray seated figure: translucent white body, bones as lines, `hot` parts glow red/orange (0..1 each)
+function xraySeated(x, y, s = 1, hot = {}, lean = 0) {
+  const HOT = '#ff4d2e';
+  g.save(); g.translate(x, y); g.scale(s, s); g.rotate(lean);
+  // body shell
+  g.fillStyle = 'rgba(244,246,251,.10)'; g.strokeStyle = 'rgba(244,246,251,.55)'; g.lineWidth = 3; g.shadowColor = P.line; g.shadowBlur = 14;
+  g.beginPath(); g.ellipse(0, -330, 48, 56, 0, 0, 7); g.fill(); g.stroke();
+  rr(-55, -270, 110, 210, 40); g.fill(); g.stroke();
+  rr(-40, -80, 200, 70, 30); g.fill(); g.stroke();                                   // thigh
+  rr(130, -60, 60, 200, 28); g.fill(); g.stroke();                                   // shin
+  g.shadowBlur = 0;
+  // bones
+  const bone = (k, pts, w = 10) => { const c = k > 0 ? HOT : 'rgba(244,246,251,.85)'; g.save(); g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round';
+    g.shadowColor = c; g.shadowBlur = 10 + 30 * k; g.globalAlpha = .6 + .4 * Math.max(.3, k); g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); g.restore(); };
+  bone(hot.spine || 0, [[0, -280], [0, -70]]);
+  bone(hot.legs || 0, [[0, -60], [150, -45], [160, 120]]);
+  bone(hot.arms || 0, [[0, -240], [70, -170], [150, -190]], 9);
+  bone(hot.neck || 0, [[0, -300], [0, -275]], 8);
+  if (hot.head) { g.save(); g.fillStyle = HOT; g.globalAlpha = .35 * hot.head; g.shadowColor = HOT; g.shadowBlur = 40; g.beginPath(); g.ellipse(0, -330, 44, 52, 0, 0, 7); g.fill(); g.restore(); }
+  // heart / blood
+  g.save(); g.fillStyle = HOT; g.shadowColor = HOT; g.shadowBlur = 24; g.beginPath(); g.arc(-12, -200, 13, 0, 7); g.fill(); g.restore();
+  g.restore();
+}
+// instrument HUD: big value + unit, segmented bar, tiny body icon tinted by status (0 ok .. 1 danger)
+function gauge2(label, value, unit, frac, status, x = 60, y = 90) {
+  g.save(); g.fillStyle = 'rgba(4,5,7,.75)'; g.strokeStyle = P.faint; g.lineWidth = 2; rr(x, y, 330, 150, 16); g.fill(); g.stroke(); g.restore();
+  text(label.toUpperCase(), x + 24, y + 30, 22, P.soft, {align: 'left', weight: 600, shadow: false});
+  text(value, x + 24, y + 80, 64, P.acc, {align: 'left', shadow: false});
+  g.save(); g.font = '700 64px Fredoka'; const vw = g.measureText(value).width; g.restore();
+  text(unit, x + 32 + vw, y + 92, 28, P.line, {align: 'left', shadow: false});
+  for (let i = 0; i < 10; i++) { g.fillStyle = i < Math.round(frac * 10) ? P.acc : P.faint; rr(x + 24 + i * 22, y + 118, 16, 12, 3); g.fill(); }
+  const col = status > .6 ? '#ff4d2e' : status > .3 ? P.acc : P.line;
+  g.save(); g.fillStyle = col; g.shadowColor = col; g.shadowBlur = 12; g.beginPath(); g.arc(x + 290, y + 48, 11, 0, 7); g.fill(); rr(x + 278, y + 62, 24, 52, 10); g.fill(); g.restore();
+}
+// callout tag with a leader line to (px, py)
+function callout(label, px, py, tx, ty, col = P.line) {
+  g.save(); g.strokeStyle = col; g.lineWidth = 2; g.globalAlpha = .8; g.beginPath(); g.moveTo(px, py); g.lineTo(tx, ty); g.stroke();
+  g.fillStyle = col; g.beginPath(); g.arc(px, py, 5, 0, 7); g.fill(); g.restore();
+  tag(label, tx, ty, {col});
+}
+// karaoke caption: chunk of ~3-4 words in a box, active word in accent
+let _CH = null;
+function captionChunk(t, words, y = 1500) {
+  if (!_CH) { _CH = []; let cur = [];
+    for (let i = 0; i < words.length; i++) { const w = words[i]; if (w.w.startsWith('-') && cur.length) { cur[cur.length - 1].w += w.w; continue; }
+      cur.push({...w}); const gapNext = words[i + 1] ? words[i + 1].s - w.e : 9;
+      if (cur.length >= 4 || /[.,?!:]$/.test(w.w) || gapNext > .35) { _CH.push(cur); cur = []; } }
+    if (cur.length) _CH.push(cur); }
+  const ch = _CH.find(c => t >= c[0].s - .05 && t < c[c.length - 1].e + .25); if (!ch) return;
+  g.save(); g.font = '700 46px Fredoka';
+  const parts = ch.map(w => w.w.replace(/[",]/g, '').toUpperCase()); const sp = 16;
+  const widths = parts.map(p => g.measureText(p).width), total = widths.reduce((a, b) => a + b, 0) + sp * (parts.length - 1);
+  g.fillStyle = 'rgba(4,5,7,.8)'; g.strokeStyle = P.faint; g.lineWidth = 2; rr(W / 2 - total / 2 - 26, y - 40, total + 52, 80, 14); g.fill(); g.stroke();
+  let x = W / 2 - total / 2;
+  ch.forEach((w, i) => { const active = t >= w.s && t < (ch[i + 1] ? ch[i + 1].s : w.e + .25); g.fillStyle = active ? P.acc : (t >= w.s ? P.line : P.soft);
+    g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(parts[i], x, y + 2); x += widths[i] + sp; });
+  g.restore();
+}

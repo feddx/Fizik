@@ -64,3 +64,16 @@ Rules:
 - One CTA only. Prefer comment prompts tied to the content, or "follow for part 2" when a sequel exists. No DM-bait without a real DM deliverable.
 - On screen: show the beat as a small tag (e.g. "THE TWIST", "THE FIX") so the structure is visible on mute.
 - Captions: emphasis words big, connective words small (mixed-size kinetic), in the lower third.
+
+## 5. X-ray / instrument language (from the "9G" reference, 2026-12-02)
+Use when the physics acts on a body or an object's insides. Keep the premium palette (black / white light / orange; red only for "danger" body parts).
+- `perspGrid()`: 3/4 perspective floor for depth.
+- `xraySeated()`: translucent "you" body, bones as lines; parts under load glow red/orange (`hot`: spine, neck, head, legs, arms).
+- `chevrons(x, y, n, angle)`: stacked force arrows. **n = magnitude**, so the count must scale with the real value.
+- `gauge2(label, value, unit, frac, status)`: instrument panel with segmented bar + body icon tinted by status.
+- `callout(label, px, py, tx, ty)`: leader-line tag pointing at a part.
+- `captionChunk()`: 3–4-word karaoke box, active word orange (an alternative to kineticLow; use one per video).
+Narrative devices to include:
+- **"Imagine you're …"**: put the viewer in the scene right after the promise.
+- **Everyday comparison twist**: scale the number against something the viewer has felt (roller coaster, braking hard, elevator).
+- **Share CTA**: "Send this to the friend who …" (DM shares are the strongest IG signal). It can be paired with one comment question.

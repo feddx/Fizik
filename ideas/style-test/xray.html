@@ -1,0 +1,36 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:Fredoka;font-weight:700;src:url(../../tools/fonts/fredoka-latin-700-normal.woff2)}
+@font-face{font-family:Fredoka;font-weight:600;src:url(../../tools/fonts/fredoka-latin-600-normal.woff2)}
+html,body{margin:0;background:#000} canvas{display:block}
+</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="../../tools/pp.js"></script>
+<script>
+// Style sample: seatbelt crash in the x-ray/instrument language (premium palette)
+const WORDS = [{w:'At',s:0,e:.2},{w:'30',s:.2,e:.5},{w:'mph,',s:.5,e:.9},{w:'your',s:1.0,e:1.2},{w:'body',s:1.2,e:1.5},{w:'keeps',s:1.5,e:1.8},{w:'going.',s:1.8,e:2.3}];
+window.draw = function (t) {
+  g.clearRect(0, 0, W, H); bgPremium(t); perspGrid(700, 540, .14);
+  withCam({x: 60, y: -150, z: 1.25, r: -.06}, () => {
+    // car seat + dash (hologram lines)
+    glowStroke(P.soft, 4, 10); g.beginPath(); g.moveTo(-160, -20); g.lineTo(-120, -360); g.lineTo(-70, -380); g.stroke();
+    g.beginPath(); g.moveTo(-160, -20); g.lineTo(150, -20); g.stroke();
+    g.beginPath(); g.moveTo(330, -330); g.lineTo(420, -240); g.lineTo(420, -60); g.stroke();
+    g.shadowBlur = 0;
+    xraySeated(0, -40, 1, {spine: .8, neck: 1, head: .6, legs: .3}, .12);
+    // seatbelt
+    glowStroke(P.acc, 10, 24); g.beginPath(); g.moveTo(-60, -300); g.lineTo(60, -110); g.stroke(); g.shadowBlur = 0;
+    chevrons(120, -300, 6, 0, t);
+    callout('NECK', 6, -300, -260, -470, P.acc);
+    callout('SEATBELT', 20, -200, -300, -170, P.line);
+  });
+  bloom(.5, 22);
+  gauge2('Deceleration', '≈ 15', 'G', .75, .7);
+  tag('IMAGINE YOU\'RE DRIVING', 540, 330);
+  text('30 MPH → 0', 540, 420, 72, P.line, {shadow: false}); text('in about a tenth of a second', 540, 485, 38, P.soft, {weight: 600, shadow: false});
+  captionChunk(t, WORDS, 1500);
+  prof(930, 1770, .3, t, {look: -.6});
+};
+window.ready = readyFonts;
+</script></body></html>
