@@ -6,14 +6,16 @@
 | 2026-11-30 | – | #004 elevator (minimal) | (posted by Demir) | (posted by Demir) | IG 1,175 views @12/01 |
 | 2026-12-01 | 12:30 | #008 coffee | 6b0efce01a963de047feba99 | 6b0efce31a963de047febf4d | review on 12-04 |
 | 2026-12-01 | 19:30 | #010 ketchup | 6b0efce918914b53232afbcd | 6b0efcedc40959aa1d782869 | review on 12-04 |
+| 2026-12-02 | 12:30 | #009 spaghetti (style: premium) | 6b10443b2d7a230724dc21f1 | 6b1045d843573da7da53c46a | review on 12-05 |
+| 2026-12-02 | 19:30 | #013 window wub (premium + formula) | 6b1045e943573da7da53cda3 | 6b1049358ed48685f8412359 | review on 12-05 |
 
 ## Backlog (finished, not posted), in order
-1. #009 spaghetti: **post the PREMIUM version** (out/final-premium.mp4 + out/cover-premium.png). This is the A/B style test against the coffee/ketchup classic style.
-2. **#013 window wub-wub (premium + formula, ready: out/final.mp4 + out/cover.png): post in today's 19:30 ET slot (2026-12-02)**
-3. #012 cord knots (metres → add feet in the caption: 0.46 m ≈ 1.5 ft)
-4. #011 tea leaves (mm/Pa only, fine)
-5. #003 paper → Moon (metric distances; add miles in the caption)
-6. #006 butter toast (75 cm / 3 m in the VO; caption ≈ 2.5 ft / 10 ft)
+(#007 seatbelt will be inserted on top when produced on 12-03)
+1. #012 cord knots (convert to premium first; caption feet: 0.46 m ≈ 1.5 ft)
+2. #011 tea leaves (convert to premium)
+3. #003 paper → Moon (convert to premium; miles in caption)
+4. #006 butter toast (convert to premium; caption 2.5 ft / 10 ft)
+Note: Buffer also holds another channel's posts (paintingsunfold IG). Count them toward the 10-scheduled limit.
 Not posting: #001/#002 brick (old format, same topics already posted).
 
 ## Cover-tail command
