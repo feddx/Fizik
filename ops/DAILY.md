@@ -1,5 +1,9 @@
 # Prof Pixel daily runbook (run by the scheduled task, every day)
 
+**Autonomy (Demir, 2026-12-02):** posting and production are fully mine. Do not wait for instructions or ask for approval on topics, scripts, hooks, captions, covers or posting times. Just do it and report.
+The only thing that still needs Demir's OK is changing the overall format/style (e.g. a new visual language or length policy) based on a performance review. Propose it, then wait.
+**Pipeline health:** keep at least 4 finished, unposted videos in the backlog. If it drops below 4, start a Sonnet 5.5 research agent for new everyday topics (US-relatable, verified science; see ideas/) and produce enough videos to refill it the same day. Use the tools/DIRECTION.md §1-5 rules: premium style, script formula, x-ray/instrument language where it fits, a share CTA.
+
 Buffer org "My organization" 6b0e43e058201de21e75cf8c · Instagram professor.pixell 6b0efb4d8541f09ecb0bc829 · YouTube Professor Pixel 6b0ea22e8541f09ecb072309
 
 ## 1. Check state
