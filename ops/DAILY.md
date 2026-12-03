@@ -7,6 +7,7 @@ The only thing that still needs Demir's OK is changing the overall format/style 
 Buffer org "My organization" 6b0e43e058201de21e75cf8c · Instagram professor.pixell 6b0efb4d8541f09ecb0bc829 · YouTube Professor Pixel 6b0ea22e8541f09ecb072309
 
 ## 1. Check state
+- **12-03 and 12-04 slots were pre-scheduled on 12-03 morning.** On those runs, do NOT schedule again: only do the review + produce for the following day.
 - Buffer `list_posts` (scheduled + sent, last 10 days). Compare with `ops/post-log.md`. Never post a video twice.
 - Plan limit: 10 scheduled posts.
 

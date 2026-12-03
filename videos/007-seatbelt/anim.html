@@ -1,0 +1,167 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:Fredoka;font-weight:700;src:url(../../tools/fonts/fredoka-latin-700-normal.woff2)}
+@font-face{font-family:Fredoka;font-weight:600;src:url(../../tools/fonts/fredoka-latin-600-normal.woff2)}
+html,body{margin:0;background:#000} canvas{display:block}
+</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="../../tools/pp.js"></script>
+<script>
+// #007 Seatbelt: premium palette + x-ray/instrument language. One world: a car (front = right) driving at a wall at WX.
+const WORDS = window.WORDS || [];
+const END = 53.0, PXFT = 56, WX = 1500;            // 56 px per foot, car ~15 ft long
+const SC = [0, 2.9, 5.1, 9.86, 13.0, 21.0, 28.8, 31.2, 35.6, 40.4, 42.8, 46.5, 49.7];
+
+// ---------- timeline ----------
+function carX(t) { // car centre x; front bumper at carX + 420
+  const stopX = WX - 420 - 4;
+  if (t < 2.0) return lerp(stopX - 900, stopX - 260, t / 2.0);
+  if (t < 5.1) return stopX - 260;                         // frozen (hook)
+  if (t < 9.86) return lerp(stopX - 900, stopX - 300, ease(prog(t, 5.1, 9.86)));
+  if (t < 13.0) return stopX - 300 + 300 * ease(prog(t, 10.6, 12.9));
+  return stopX;
+}
+const crumple = t => t < 13.0 ? 0 : t < 35.6 ? ease(prog(t, 13.0, 15.4)) * 2 : 2 - 1.7 * ease(prog(t, 35.6, 36.6)) * (t < 40.4 ? 1 : 0);   // ft
+function driverLean(t) { // how far the driver surges forward (px, car-local)
+  if (t >= 13.0 && t < 35.6) return 40 * ease(prog(t, 13.0, 15.4));
+  if (t >= 35.6 && t < 40.4) return 120 * ease(prog(t, 36.2, 36.9));
+  return t < 2.9 ? 10 * Math.sin(t * 6) : 0;
+}
+function belts(t) { return !(t >= 35.6 && t < 40.4) && t >= 13.0 || t >= 46.5; }
+
+// ---------- drawing (world) ----------
+function wall() {
+  g.save(); g.fillStyle = 'rgba(244,246,251,.06)'; g.fillRect(WX, -900, 160, 900);
+  glowStroke(P.line, 5, 18); g.strokeRect(WX, -900, 160, 900);
+  g.lineWidth = 2; g.shadowBlur = 0; g.strokeStyle = P.faint;
+  for (let y = -900; y < 0; y += 60) for (let x = WX + ((y / 60) % 2 ? 0 : 40); x < WX + 160; x += 80) g.strokeRect(x, y, 80, 60);
+  g.restore();
+}
+function carBody(x, cr) { // cr = crumple ft
+  const front = 420 - cr * PXFT;
+  g.save(); g.translate(x, 0);
+  glowStroke(P.line, 5, 18);
+  g.beginPath(); g.moveTo(-420, -60); g.lineTo(-420, -170); g.lineTo(-300, -185); g.lineTo(-200, -320); g.lineTo(150, -320); g.lineTo(260, -190);
+  g.lineTo(front, -175 - cr * 6); g.lineTo(front, -60); g.closePath(); g.stroke();
+  if (cr > .1) { g.save(); glowStroke(P.acc, 5, 24); g.beginPath(); for (let k = 0; k < 4; k++) { const xx = front - 10 - k * 22; g.moveTo(xx, -170); g.lineTo(xx - 12, -120); g.lineTo(xx, -70); } g.stroke(); g.restore(); }
+  for (const wx of [-280, 280 - cr * PXFT * .3]) { g.fillStyle = P.bg; g.beginPath(); g.arc(wx, -55, 55, 0, 7); g.fill(); glowStroke(P.line, 5, 16); g.beginPath(); g.arc(wx, -55, 55, 0, 7); g.stroke(); }
+  // dash + steering wheel
+  glowStroke(P.soft, 4, 10); g.beginPath(); g.moveTo(170, -200); g.lineTo(240, -170); g.stroke();
+  g.beginPath(); g.ellipse(150, -215, 12, 40, -.4, 0, 7); g.stroke();
+  // seats
+  g.beginPath(); g.moveTo(-10, -80); g.lineTo(-40, -270); g.moveTo(-230, -80); g.lineTo(-260, -270); g.stroke(); g.shadowBlur = 0;
+  g.restore();
+}
+function occupant(x, sx, t, {front = true} = {}) {
+  const lean = front ? driverLean(t) : (t > 42.8 && t < 46.4 ? 240 * ease(prog(t, 43.2, 44.6)) : 0);
+  const hot = front ? (t > 13 && t < 40.4 ? {neck: 1, spine: .8, head: t > 35.6 ? 1 : .4} : t < 2.9 ? {arms: 1} : {}) : (lean > 10 ? {neck: 1, spine: 1, head: 1} : {});
+  g.save(); g.translate(x + sx + lean, -70); g.scale(.42, .42); xraySeated(0, 0, 1, hot, front ? Math.min(.5, lean / 300) : Math.min(.6, lean / 400)); g.restore();
+  const on = front ? belts(t) : t >= 46.5;
+  if (on) { g.save(); glowStroke(P.acc, 6, 22); const bx = x + sx + lean * .6; g.beginPath(); g.moveTo(bx - 20, -205); g.lineTo(bx + 30, -95); g.stroke(); g.restore(); }
+}
+
+// ---------- camera ----------
+const CAM = [
+  {t: 0, x: 0, y: -170, z: 2.4}, {t: 2.0, x: 0, y: -170, z: 2.3, e: 'lin'}, {t: 2.9, x: 0, y: -170, z: 2.3, r: -.04},
+  {t: 5.1, x: 0, y: -260, z: .62, r: 0}, {t: 9.6, x: 300, y: -260, z: .62, e: 'lin'},
+  {t: 11.0, x: 700, y: -300, z: .5, r: Math.PI / 2}, {t: 12.8, x: 900, y: -300, z: .5, r: Math.PI / 2, e: 'lin'},
+  {t: 13.6, x: 1000, y: -200, z: 1.05, r: 0}, {t: 16.4, x: 1000, y: -200, z: 1.1, e: 'lin'},
+  {t: 17.2, x: 1080, y: -170, z: 2.0}, {t: 28.6, x: 1080, y: -170, z: 2.1, e: 'lin'},
+  {t: 31.2, x: 1020, y: -190, z: 1.25}, {t: 35.4, x: 1020, y: -190, z: 1.3, e: 'lin'}, {t: 36.4, x: 1090, y: -170, z: 2.2}, {t: 40.2, x: 1090, y: -170, z: 2.25, e: 'lin'},
+  {t: 41.2, x: 1000, y: -190, z: 1.2}, {t: 42.8, x: 1000, y: -190, z: 1.2, e: 'lin'}, {t: 43.8, x: 940, y: -170, z: 1.8}, {t: 46.3, x: 980, y: -170, z: 1.85, e: 'lin'},
+  {t: 47.4, x: 1000, y: -230, z: .95}, {t: END, x: 1000, y: -230, z: 1.0, e: 'lin'},
+];
+const camera = t => { let c = camAt(t, CAM); if (t < 5.1) c = track(c, carX(t) + 60, -170, 1 - ease(prog(t, 4.5, 5.1))); return shake(shake(shake(c, t, 13.0, .5, 30), t, 36.4, .4, 26), t, 44.4, .35, 18); };
+
+// ---------- screen UI ----------
+const SPEED = t => t < 13 ? 30 : t < 15.4 ? 30 * (1 - ease(prog(t, 13.0, 15.4))) : 0;
+function gValue(t) {
+  if (t < 13) return 0; if (t < 16.4) return 15 * ease(prog(t, 13, 15.4)); if (t < 35.6) return 15;
+  if (t < 40.4) return 15 + 75 * ease(prog(t, 36.2, 37.0)); return 15;
+}
+function ui(t) {
+  // instrument
+  if (t < 13) gauge2('speed', String(Math.round(SPEED(t))), 'mph', SPEED(t) / 60, t < 2.9 ? .7 : .2);
+  else if (t < 42.8) { const gv = gValue(t); gauge2(t > 35.6 && t < 40.4 ? 'no belt' : 'with belt', (gv > 20 ? '≈ ' + Math.round(gv / 5) * 5 : '≈ ' + Math.round(gv)), 'G', Math.min(1, gv / 90), gv > 20 ? 1 : .55); }
+  // beat tags + headlines
+  const T = [[0, 5.1, 'THE MYTH'], [5.1, 13.0, 'IMAGINE YOU\'RE DRIVING'], [13.0, 28.8, 'THE MATH'], [28.8, 35.6, 'SO WHAT HOLDS YOU?'],
+    [35.6, 40.4, 'NO BELT'], [40.4, 46.5, 'THE PART MOST MISS'], [46.5, 49.7, 'THE FIX'], [49.7, END, 'SHARE THIS']];
+  for (const [a, b, s] of T) if (t >= a && t < b) tag(s, 540, 330, {col: /MYTH|MISS|NO BELT/.test(s) ? P.acc : P.line});
+  const H = (a, b, l1, l2) => { if (t >= a && t < b) { const k = easeOut(prog(t, a, a + .3)); text(l1, 540, 420, 70, P.line, {shadow: false, alpha: k}); if (l2) text(l2, 540, 488, 38, P.acc, {weight: 600, shadow: false, alpha: k}); } };
+  H(0, 2.9, 'BRACE WITH YOUR ARMS?', null);
+  H(9.86, 13.0, '30 MPH = A 30 FT FALL', 'about 3 stories');
+  H(13.08, 16.4, 'BELTED: STOP IN ~2 FT', null);
+  H(16.46, 18.4, '≈ 15 G', 'average, over the stop');
+  H(31.2, 35.6, 'BELT + CRUMPLE ZONE', 'stretch your stop to ~2 ft');
+  H(35.6, 40.4, 'NO BELT: STOP IN INCHES', 'many times more force');
+  H(46.5, 49.7, 'BUCKLE UP', 'every seat, every ride');
+  // roller coaster comparison bars
+  if (t > 18.4 && t < 21.0) { const k = easeOut(prog(t, 18.4, 18.9));
+    for (const [i, lab, v] of [[0, 'ROLLER COASTER', 4.5], [1, 'BELTED CRASH', 15]]) { const y = 640 + i * 110;
+      text(lab, 120, y, 32, P.soft, {align: 'left', weight: 600, shadow: false}); g.fillStyle = P.faint; rr(470, y - 18, 480, 36, 18); g.fill();
+      g.save(); g.shadowColor = P.acc; g.shadowBlur = 16; g.fillStyle = i ? P.acc : P.line; rr(470, y - 18, 480 * k * v / 15, 36, 18); g.fill(); g.restore();
+      text((i ? '≈ 15' : '4–5') + ' G', 960, y - 50, 34, i ? P.acc : P.line, {align: 'right', shadow: false}); } }
+  // force comparison 2,500 lb vs 200 lb
+  if (t > 21.0 && t < 28.8) { const k = easeOut(prog(t, 21.0, 21.4));
+    text('2,500 LB', 300, 640, 70, P.acc, {shadow: false, alpha: k}); text('pushing you forward', 300, 695, 30, P.soft, {weight: 600, shadow: false, alpha: k});
+    if (t > 26.36) { const k2 = easeOut(prog(t, 26.36, 26.7)); text('200 LB', 780, 640, 70, P.line, {shadow: false, alpha: k2}); text('your arms', 780, 695, 30, P.soft, {weight: 600, shadow: false, alpha: k2}); } }
+  if (t > 49.7) pill('SEND THIS TO A FRIEND', 540, 1760, 680, 100, C.salmon, C.white, 46, back(prog(t, 49.8, 50.1)));
+}
+function pill(label, x, y, w, h, fill, color, size = 50, scale = 1) {
+  if (scale <= 0) return; g.save(); g.translate(x, y); g.scale(scale, scale);
+  g.shadowColor = P.acc; g.shadowBlur = 24; g.fillStyle = 'rgba(4,5,7,.82)'; rr(-w / 2, -h / 2, w, h, h / 2); g.fill();
+  g.shadowBlur = 0; g.strokeStyle = P.acc; g.lineWidth = 3; rr(-w / 2, -h / 2, w, h, h / 2); g.stroke();
+  text(label.toUpperCase(), 0, 2, size * .78, P.acc, {shadow: false}); g.restore();
+}
+function progress(t, scenes, end) {
+  const x0 = 640, x1 = 1010, y = 150, n = scenes.length - 1;
+  let p = 0; for (let i = 0; i < n; i++) if (t >= scenes[i]) p = i + clamp((t - scenes[i]) / ((scenes[i + 1] || end) - scenes[i]));
+  g.fillStyle = P.faint; rr(x0, y - 3, x1 - x0, 6, 3); g.fill();
+  g.save(); g.shadowColor = P.acc; g.shadowBlur = 14; g.fillStyle = P.acc; rr(x0, y - 3, (x1 - x0) * clamp(p / n), 6, 3); g.fill(); g.restore();
+}
+
+window.draw = function (t) {
+  if (t < 0) return cover();
+  g.clearRect(0, 0, W, H); bgPremium(t); perspGrid(820, 540, .10);
+  const cam = camera(t), x = carX(t), cr = crumple(t);
+  withCam(cam, () => {
+    groundLine(0, -3000, 4000);
+    g.fillStyle = P.faint; const off = (t < 13 && !(t > 2 && t < 5.1)) ? (t * 900) % 300 : 0; for (let gx = -3000; gx < WX; gx += 300) g.fillRect(gx - off, 30, 120, 5);
+    wall();
+    // 3-story marks along the wall during the 90-degree "fall" view
+    if (t > 10.4 && t < 13.2) { const a = easeOut(prog(t, 10.4, 10.9)) * (1 - prog(t, 12.9, 13.2)); g.save(); g.globalAlpha *= a;
+      for (let k = 1; k <= 3; k++) { const xx = WX - k * 10 * PXFT; g.setLineDash([12, 10]); glowStroke(P.soft, 3, 0); g.beginPath(); g.moveTo(xx, -700); g.lineTo(xx, 0); g.stroke(); g.setLineDash([]);
+        g.save(); g.translate(xx - 20, -360); g.rotate(-Math.PI / 2); text(`${k * 10} ft`, 0, 0, 40, P.acc, {shadow: false}); g.restore(); }
+      g.restore(); }
+    carBody(x, cr);
+    occupant(x, 0, t, {front: true});
+    occupant(x, -220, t, {front: false});
+    // forces on the driver
+    if (t > 21.0 && t < 28.8) { const k = easeOut(prog(t, 21.0, 21.4)); chevrons(x + 60 + driverLean(t), -190, Math.round(10 * k), 0, t, {size: 22, gap: 16});
+      if (t > 26.36) chevrons(x + 160, -170, 1, Math.PI, t, {size: 22, gap: 16, col: P.line}); }
+    if (t > 35.6 && t < 40.4) chevrons(x + 120 + driverLean(t), -200, 10, 0, t, {size: 18, gap: 12});
+    if (t > 13 && t < 16.4) { // 2 ft ruler at the crumple zone
+      const fx = x + 420 - cr * PXFT; g.save(); glowStroke(P.acc, 4, 14); g.beginPath(); g.moveTo(fx, -30); g.lineTo(x + 420, -30); g.moveTo(fx, -42); g.lineTo(fx, -18); g.moveTo(x + 420, -42); g.lineTo(x + 420, -18); g.stroke(); g.restore();
+      text(cr.toFixed(1) + ' ft', fx + 60, 10, 30, P.acc, {shadow: false}); }
+    if (t > 28.8 && t < 35.4) { callout('BELT', x + 20, -160, x - 160, -360, P.acc); callout('CRUMPLE ZONE', x + 400 - cr * PXFT, -120, x + 260, -380, P.line); }
+    if (t < 2.9) callout('ARMS', x + 60, -175, x + 230, -330, P.acc);
+  });
+  bloom(.5, 22);
+  progress(t, SC, END);
+  ui(t);
+  captionChunk(t, WORDS, 1500);
+  prof(930, 1790, .28, t, {look: -.6});
+};
+function cover() {
+  g.clearRect(0, 0, W, H); bgPremium(1); perspGrid(820, 540, .10);
+  const x = WX - 424 - 120;
+  withCam({x: x + 40, y: -175, z: 2.2, r: -.04}, () => { groundLine(0, -3000, 4000); wall(); carBody(x, 0); occupant(x, 0, 1.5); occupant(x, -220, 1.5, {front: false}); callout('ARMS', x + 60, -175, x + 230, -330, P.acc); });
+  bloom(.5, 22);
+  gauge2('speed', '30', 'mph', .5, .7);
+  tag('THE MYTH', 540, 330);
+  text('BRACE WITH YOUR ARMS?', 540, 430, 72, P.line, {shadow: false}); text('the math says no', 540, 505, 46, P.acc, {shadow: false});
+  text('PROF PIXEL · EVERYDAY PHYSICS', 540, 1690, 34, P.soft, {weight: 600, shadow: false});
+}
+window.ready = readyFonts;
+</script></body></html>

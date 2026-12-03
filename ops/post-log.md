@@ -8,13 +8,14 @@
 | 2026-12-01 | 19:30 | #010 ketchup | 6b0efce918914b53232afbcd | 6b0efcedc40959aa1d782869 | review on 12-04 |
 | 2026-12-02 | 12:30 | #009 spaghetti (style: premium) | 6b10443b2d7a230724dc21f1 | 6b1045d843573da7da53c46a | review on 12-05 |
 | 2026-12-02 | 19:30 | #013 window wub (premium + formula) | 6b1045e943573da7da53cda3 | 6b1049358ed48685f8412359 | review on 12-05 |
+| 2026-12-03 | 12:30 | #012 cord knots (premium, AI label) | 6b10e808d3dcc50e9510f109 | 6b10e80b29c7a3183cc8a240 | review on 12-06 |
+| 2026-12-03 | 19:30 | #011 tea leaves (premium, AI label) | 6b10e80ff0f85dd52c51b316 | 6b10e813f0f85dd52c51b3be | review on 12-06 |
+| 2026-12-04 | 12:30 | #007 seatbelt (premium + x-ray + formula, AI label) | 6b10e9baf2ff418fa8a9452d | 6b10ea6ef0f85dd52c52f696 | review on 12-07 |
+| 2026-12-04 | 19:30 | #006 butter toast (premium, AI label) | 6b10ea726393f7b525da3cfe | 6b10ea75f2ff418fa8a9afa5 | review on 12-07 |
 
 ## Backlog (finished, not posted), in order
-(#007 seatbelt will be inserted on top when produced on 12-03)
-1. #012 cord knots (convert to premium first; caption feet: 0.46 m ≈ 1.5 ft)
-2. #011 tea leaves (convert to premium)
-3. #003 paper → Moon (convert to premium; miles in caption)
-4. #006 butter toast (convert to premium; caption 2.5 ft / 10 ft)
+1. #003 paper → Moon (old non-pp.js anim; needs a manual premium port; miles in caption)
+**Backlog is below 4. Produce new videos (DAILY.md §4) on the 12-04 run, for the 12-05 slots (3/day from 12-05).**
 Note: Buffer also holds another channel's posts (paintingsunfold IG). Count them toward the 10-scheduled limit.
 Not posting: #001/#002 brick (old format, same topics already posted).
 

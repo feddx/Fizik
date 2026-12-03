@@ -1,0 +1,170 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:Fredoka;font-weight:700;src:url(../../tools/fonts/fredoka-latin-700-normal.woff2)}
+@font-face{font-family:Fredoka;font-weight:600;src:url(../../tools/fonts/fredoka-latin-600-normal.woff2)}
+html,body{margin:0;background:#0b0e16} canvas{display:block}
+</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="../../tools/pp.js"></script>
+<script src="../../tools/premium-overrides.js"></script>
+<script>
+// legacy layout shim: keep the lower third (captions at y=1500) clear
+const _pillP = pill; pill = function (l, x, y, ...r) { return _pillP(l, x, y > 1350 && y < 1650 ? y - 330 : y, ...r); };
+const _textP = text; text = function (s, x, y, ...r) { return _textP(s, x, (y > 1440 && y < 1600) ? y - 300 : y, ...r); };
+</script>
+
+<script>
+// One world centred on the cup (0,0). Top-down view tilts into a side cutaway; the swirl morphs into a river and back.
+const WORDS = window.WORDS || [];
+const END = 51.8, SCN = [3.6, 8.9, 14.9, 19.7, 27.2, 36.6, 45.6];
+const R = 330, TEA = '#b5652a', TEAD = '#7a3f17', LEAF = '#4f7a2e';
+const KEYS = {einstein: C.yellow, tea: C.salmon, leaves: C.salmon, rivers: C.cyan, bend: C.cyan, outward: C.red, opposite: C.yellow,
+  pressure: C.cyan, wall: C.cyan, push: C.cyan, circle: C.salmon, matches: C.salmon, bottom: C.yellow, friction: C.red, slows: C.red,
+  less: C.red, wins: C.cyan, inward: C.cyan, middle: C.yellow, rises: C.cyan, '1926': C.yellow, curve: C.cyan, sand: C.yellow,
+  inside: C.yellow, grounds: C.salmon, follow: C.salmon};
+
+// ---------- top-down cup / river morph ----------
+const NL = 14;
+function leafPolar(i, t) { // leaves spiral inward slowly while orbiting
+  const r0 = .55 + .4 * ((i * 37) % 10) / 10, inward = ease(prog(t, 4.5, 8.6));
+  return {r: lerp(r0, .08 + .05 * (i % 3), inward) * R * .92, a: i * 2.4 + t * 1.6};
+}
+function swirlPath(m, u, t) { // m: 0 circle(cup) .. 1 meander(river); u in [0,1]
+  const cx = Math.cos(2 * Math.PI * u + t * .6) * R * .7, cy = Math.sin(2 * Math.PI * u + t * .6) * R * .7;
+  const mx = -620 + 1240 * u, my = Math.sin(3 * Math.PI * u) * 260;
+  return [lerp(cx, mx, m), lerp(cy, my, m)];
+}
+function topDown(t, morph, arrowsA, crossA) {
+  // cup rim + tea surface (fades as it becomes a river)
+  g.save(); g.globalAlpha *= 1 - morph;
+  g.fillStyle = '#dfe3ea'; g.beginPath(); g.arc(0, 0, R + 30, 0, 7); g.fill();
+  const gr = g.createRadialGradient(0, 0, 20, 0, 0, R); gr.addColorStop(0, '#c97a3d'); gr.addColorStop(1, TEAD);
+  g.fillStyle = gr; g.beginPath(); g.arc(0, 0, R, 0, 7); g.fill();
+  g.strokeStyle = 'rgba(255,220,180,.25)'; g.lineWidth = 6;
+  for (let k = 1; k < 4; k++) { g.beginPath(); g.arc(0, 0, R * k / 4, t * 1.6 + k, t * 1.6 + k + 2.2); g.stroke(); }
+  g.restore();
+  // river band
+  if (morph > 0) {
+    g.save(); g.globalAlpha *= morph;
+    g.fillStyle = '#2f5d3a'; g.fillRect(-4000, -4000, 8000, 8000);
+    g.strokeStyle = C.blue; g.lineWidth = 170; g.lineCap = 'round'; g.beginPath();
+    for (let i = 0; i <= 80; i++) { const [x, y] = swirlPath(1, i / 80, t); i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke();
+    const sa = easeOut(prog(t, 42.4, 43.4)); if (sa > 0) { g.fillStyle = C.yellow; g.globalAlpha *= sa;
+      for (const u of [1 / 6, 1 / 2, 5 / 6]) { const [x, y] = swirlPath(1, u, t), sgn = Math.sign(y); g.beginPath(); g.ellipse(x, y - sgn * 128, 80 * sa, 30, 0, 0, 7); g.fill(); } }
+    g.restore();
+  }
+  // leaves
+  for (let i = 0; i < NL; i++) {
+    let x, y;
+    if (morph > .01) { const u = ((i / NL) + t * .05) % 1; const p = swirlPath(morph, u, t); const lp = leafPolar(i, t); x = lerp(Math.cos(lp.a) * lp.r, p[0], morph); y = lerp(Math.sin(lp.a) * lp.r, p[1], morph); }
+    else { const lp = leafPolar(i, t); x = Math.cos(lp.a) * lp.r; y = Math.sin(lp.a) * lp.r; }
+    g.save(); g.translate(x, y); g.rotate(i + t); g.fillStyle = LEAF; g.beginPath(); g.ellipse(0, 0, 18, 9, 0, 0, 7); g.fill(); g.restore();
+    if (arrowsA > 0 && morph < .01) { const lp = leafPolar(i, t); g.save(); g.globalAlpha *= arrowsA; g.setLineDash([10, 8]);
+      g.strokeStyle = C.red; g.lineWidth = 5; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(lp.a) * 90, y + Math.sin(lp.a) * 90); g.stroke(); g.setLineDash([]); g.restore(); }
+  }
+  if (crossA > 0) { g.save(); g.globalAlpha *= crossA; g.strokeStyle = C.red; g.lineWidth = 30; g.lineCap = 'round'; const s = 170;
+    g.beginPath(); g.moveTo(-s, -s); g.lineTo(s, s); g.moveTo(s, -s); g.lineTo(-s, s); g.stroke(); g.restore(); }
+}
+
+// ---------- side cutaway ----------
+const surfY = x => -250 - 46 * (x / R) * (x / R);   // surface higher at the wall (dip in the middle)
+function cutaway(t, opt) {
+  const {shade = 0, balance = 0, floorA = 0, loopA = 0, pileA = 0} = opt;
+  // cup walls
+  g.fillStyle = '#dfe3ea'; rr(-R - 30, -340, 30, 720, 12); g.fill(); rr(R, -340, 30, 720, 12); g.fill(); rr(-R - 30, 350, 2 * R + 60, 30, 12); g.fill();
+  // tea body
+  g.save(); g.beginPath(); g.moveTo(-R, 350); for (let x = -R; x <= R; x += 10) g.lineTo(x, surfY(x)); g.lineTo(R, 350); g.closePath(); g.clip();
+  const gr = g.createLinearGradient(-R, 0, R, 0);
+  const wallC = `rgba(40,70,140,${.75 * shade})`; gr.addColorStop(0, wallC); gr.addColorStop(.5, 'rgba(40,70,140,0)'); gr.addColorStop(1, wallC);
+  g.fillStyle = TEA; g.fillRect(-R, -400, 2 * R, 800); g.fillStyle = gr; g.fillRect(-R, -400, 2 * R, 800);
+  // flow loop streamlines (two donut halves)
+  if (loopA > 0) { g.globalAlpha = loopA;
+    for (const side of [-1, 1]) { g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 6; g.beginPath(); g.ellipse(side * 160, 40, 120, 250, 0, 0, 7); g.stroke();
+      for (let k = 0; k < 8; k++) { const ph = t * 1.4 + k * Math.PI / 4; const x = side * (160 + 120 * Math.cos(ph)), y = 40 + 250 * Math.sin(ph); g.fillStyle = C.cyan; g.beginPath(); g.arc(x, y, 11, 0, 7); g.fill(); } }
+    g.globalAlpha = 1; }
+  g.restore();
+  g.strokeStyle = 'rgba(255,220,180,.7)'; g.lineWidth = 6; g.beginPath(); for (let x = -R; x <= R; x += 10) x === -R ? g.moveTo(x, surfY(x)) : g.lineTo(x, surfY(x)); g.stroke();
+  // balance arrows: push (cyan, inward) vs what circling needs (salmon). At the floor the spin is slower -> salmon shrinks.
+  if (balance > 0) { g.save(); g.globalAlpha *= balance;
+    for (const side of [-1, 1]) for (const [y, need] of [[-120, 1], [80, 1], [300, 1 - floorA * .7]]) {
+      arrow(side * 290, y, side * 150, y, C.cyan, 12, 30);
+      arrow(side * 150, y + 30, side * (150 + 140 * need), y + 30, C.salmon, 10, 26);
+    }
+    g.restore(); }
+  // leaves on the floor, sliding to the centre and piling up
+  for (let i = 0; i < 12; i++) { const x0 = (i % 2 ? 1 : -1) * (60 + (i * 47) % 240), x = lerp(x0, (i % 2 ? 1 : -1) * (10 + i * 4), pileA);
+    g.save(); g.translate(x, 330 - (pileA > .9 ? (i % 4) * 10 : 0)); g.rotate(i); g.fillStyle = LEAF; g.beginPath(); g.ellipse(0, 0, 18, 8, 0, 0, 7); g.fill(); g.restore(); }
+}
+function floorZoom(t, a) { // velocity profile near the floor (screen space inset)
+  if (a <= 0) return;
+  g.save(); g.globalAlpha *= a; g.fillStyle = 'rgba(10,13,21,.85)'; g.fillRect(0, 0, W, H); g.fillStyle = 'rgba(10,13,21,.88)'; rr(90, 640, 900, 860, 40); g.fill();
+  text('bottom layer (~0.4 mm)', 540, 720, 44, C.white);
+  const fy = 1400; g.fillStyle = '#dfe3ea'; g.fillRect(150, fy, 780, 26);
+  for (let k = 0; k < 7; k++) { const h = k * 95, sp = 1 - Math.exp(-(h + 10) / 160); const y = fy - 30 - h;
+    arrow(220, y, 220 + 520 * sp, y, C.salmon, 10, 26); }
+  arrow(900, fy - 90, 760, fy - 90, C.cyan, 14, 34); arrow(900, fy - 500, 760, fy - 500, C.cyan, 14, 34);
+  text('spin', 300, fy - 640, 38, C.salmon, {align: 'left'}); text('push', 860, fy - 560, 38, C.cyan, {align: 'right'});
+  text('friction', 540, fy + 60, 38, C.red);
+  if (t > 25.6) pill('PUSH WINS', 540, fy - 220, 380, 100, C.cyan, '#0b0e16', 48, back(prog(t, 25.6, 25.9)));
+  g.restore();
+}
+
+// ---------- camera ----------
+const CAM = [
+  {t: 0, x: 0, y: -60, z: 1.25}, {t: 2.4, x: 0, y: -60, z: 1.15, e: 'lin'}, {t: 3.0, x: 0, y: -40, z: .7}, {t: 3.5, x: 0, y: -40, z: .72, r: .04, e: 'lin'},
+  {t: 4.2, x: 0, y: -60, z: 1.2, r: 0}, {t: 8.6, x: 0, y: -60, z: 1.28, e: 'lin'}, {t: 9.9, x: 0, y: -20, z: 1.15},
+  {t: 14.8, x: 0, y: -40, z: 1.2, e: 'lin'}, {t: 15.6, x: 0, y: -100, z: 1.25, r: -.035}, {t: 19.4, x: 0, y: -80, z: 1.25, r: .02, e: 'lin'},
+  {t: 20.8, x: 120, y: 240, z: 2.4, r: 0}, {t: 27.0, x: 120, y: 240, z: 2.5, e: 'lin'}, {t: 28.2, x: 0, y: 0, z: 1.1},
+  {t: 36.4, x: 0, y: 0, z: 1.12, e: 'lin'}, {t: 37.4, x: 0, y: -40, z: .8}, {t: 45.4, x: 0, y: -40, z: .85, e: 'lin'},
+  {t: 46.4, x: 0, y: -20, z: 1.15}, {t: END, x: 0, y: -20, z: 1.2, e: 'lin'},
+];
+
+function ui(t) {
+  if (t < 8.9) counter('LEAVES GO', t < 7.98 ? 'out?' : 'IN', null, C.yellow);
+  else if (t < 19.7) counter('ΔP rim–centre', '≈ 32 Pa', 'surface dip ≈ 3 mm');
+  else if (t < 27.2) counter('BOTTOM LAYER', '≈ 0.4 mm', 'friction slows spin', C.red);
+  else if (t < 36.6) counter('FLOW', 'loop', 'in · up · out · down');
+  else if (t < 45.6) counter('EINSTEIN', '1926', 'river meanders');
+  if (t > 2.6 && t < 3.6) pill('EINSTEIN + TEA = RIVERS?', 540, 1600, 820, 110, C.yellow, '#14141a', 48, back(prog(t, 2.6, 2.9)));
+  if (t > 7.9 && t < 8.9) pill('OUT? NOPE.', 540, 1600, 440, 110, C.red, C.white, 54, back(prog(t, 7.9, 8.2)));
+  if (t > 41.0 && t < 45.4) pill('sand piles on the INSIDE', 540, 1600, 720, 105, C.yellow, '#14141a', 46, back(prog(t, 42.5, 42.8)));
+  if (t > 46.0) { text('try it with coffee grounds', W / 2, 1700, 50, C.white, {alpha: easeOut(prog(t, 46.0, 46.4))});
+    pill('+ follow for physics', W / 2, 1810, 600, 100, C.salmon, C.white, 50, back(prog(t, 49.0, 49.3))); }
+}
+
+window.draw = function (t) {
+  if (t < 0) return cover();
+  g.clearRect(0, 0, W, H); bg(t);
+  const cam = shake(camAt(t, CAM), t, 7.98, .25, 8);
+  // which view: top-down (hook, S1, S6) or side cutaway (S2..S5), with a "tilt" transition (vertical squash)
+  const tiltIn = ease(prog(t, 8.9, 9.9)), tiltBack = ease(prog(t, 36.6, 37.5));
+  const morph = t < 3.6 ? ease(prog(t, 2.3, 2.9)) * (1 - ease(prog(t, 3.2, 3.6))) : ease(prog(t, 38.0, 39.6)) * (1 - ease(prog(t, 45.4, 46.0)));
+  withCam(cam, () => {
+    const topA = t < 8.9 ? 1 : t < 9.9 ? 1 - tiltIn : t < 36.6 ? 0 : tiltBack;
+    if (topA > 0) { g.save(); g.globalAlpha *= topA; g.scale(1, t < 9.9 ? lerp(1, .2, tiltIn) : lerp(.2, 1, tiltBack));
+      topDown(t, morph, easeOut(prog(t, 4.6, 5.2)) * (1 - prog(t, 8.4, 8.9)), easeOut(prog(t, 7.98, 8.2)) * (1 - prog(t, 8.6, 8.9))); g.restore(); }
+    const sideA = t < 8.9 ? 0 : t < 9.9 ? tiltIn : t < 36.6 ? 1 : 1 - tiltBack;
+    if (sideA > 0) { g.save(); g.globalAlpha *= sideA; g.scale(1, t < 9.9 ? lerp(.2, 1, tiltIn) : lerp(1, .2, tiltBack));
+      cutaway(t, {shade: easeOut(prog(t, 9.6, 10.8)), balance: easeOut(prog(t, 12.2, 12.8)) * (1 - prog(t, 27.0, 27.6)),
+        floorA: ease(prog(t, 21.4, 24.4)), loopA: easeOut(prog(t, 27.4, 28.4)), pileA: ease(prog(t, 28.0, 31.0))}); g.restore(); }
+    if (t > 45.6) prof(260, 250, .6, t, {wave: 1, look: -.6});
+  });
+  floorZoom(t, easeOut(prog(t, 21.0, 21.6)) * (1 - prog(t, 26.8, 27.3)));
+  if (t > 37.6 && t < 45.5) { const a = easeOut(prog(t, 37.6, 38.0)); pill('Einstein · 1926', 540, 760, 460, 96, '#3a4256', C.white, 44, a); }
+  bloom(.5, 22);
+  progress(t, SCN, END);
+  ui(t);
+  kineticLow(t, WORDS, {}, KEYS);
+  if (t > 3.6 && t < 45.6) prof(905, 1665, .42, t, {look: -.6, bounce: pulse(t, 7.98, .4) + pulse(t, 26.1, .4)});
+};
+function cover() {
+  g.clearRect(0, 0, W, H); bg(1);
+  withCam({x: 0, y: -60, z: 1.1, r: .03}, () => topDown(6, 0, 1, 0));
+  vignette(.45);
+  text('OUT? NOPE.', W / 2, 400, 140, C.white); text('why tea leaves go to the middle', W / 2, 530, 60, C.yellow);
+  g.fillStyle = 'rgba(10,13,21,.8)'; rr(W / 2 - 330, 1640, 660, 76, 38); g.fill();
+  text('PROF PIXEL · EVERYDAY PHYSICS', W / 2, 1680, 38, C.white, {shadow: false, weight: 600});
+}
+window.ready = readyFonts;
+</script></body></html>
