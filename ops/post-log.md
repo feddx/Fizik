@@ -31,3 +31,5 @@ ffmpeg -i out/final.mp4 -i out/cover-tail.mp4 -filter_complex "[0:v]scale=1080:1
 - spaghetti (premium) 1,698, avg 19.8 s [YT 2] · window wub (premium+formula) 1,827, avg 23 s, 3 shares, 4 saves [YT 1]
 - early: cord 554, avg 7.0 s (abstract hook failed) · tea 150, avg 11 s
 - Verdict: premium+formula beats the baseline (887–1,246) → no format change. YT: every short since 12-02 sits at 0–2 views → flagged to Demir (check YT Studio).
+
+Note (2026-12-05): from the next posted video on, each row also records `mechanism | hook score | avg watch | completion` (see `.claude/skills/perf-review`).

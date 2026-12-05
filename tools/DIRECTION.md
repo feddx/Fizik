@@ -4,6 +4,7 @@ Every new video's `script.md` MUST contain a **Hook** block and a **Camera Plan*
 Identity is fixed: Prof Pixel design, palette (`C` in `pp.js`), Fredoka type, dark starfield, one-word kinetic captions.
 
 ## 1. Hook (0–3 s)
+Hook writing and scoring: .claude/skills/hook-craft
 - Frame 0 already has **motion on the subject**. No logo, no title card, no establishing shot.
 - The first visual event, first VO word and first SFX land on the **same frame**.
 - Show something surprising but **withhold the explanation** (freeze, "?", hidden value, impossible claim).
