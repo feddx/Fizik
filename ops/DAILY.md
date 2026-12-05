@@ -41,7 +41,7 @@ Buffer org "My organization" 6b0e43e058201de21e75cf8c · Instagram professor.pix
 - Upload via Higgsfield `media_upload` → curl PUT → `media_confirm`, giving a public cloudfront URL. Verify with `curl -I`.
 - **Always set the AI label: `metadata.instagram.isAiGenerated: true` and `metadata.youtube.isAiGenerated: true` (Demir 12-02).**
 - Schedule IG reel + YT short (category 28, madeForKids false) at **12:30 ET and 19:30 ET**. Istanbul: 20:30 the same day and 03:30 the next day.
-- **From the 2026-12-05 run on: 3 videos/day** (Demir OK'd; the credit drain was his own usage). Add a third slot at **08:00 ET the next day = 16:00 Istanbul** (commute). Keep 2/day until the 12-04 review so the premium A/B stays clean. Buffer allows 10 scheduled posts max, and 3×2 = 6 fits.
+- **2 videos/day (Demir, 12-05): 12:30 ET and 19:30 ET only.** The 08:00 ET slot is dropped. Buffer allows 10 scheduled posts max and paintingsunfold counts too, so keep at most ~2 days queued.
   Match the topic to the slot (food/dinner topics in the evening, coffee/office topics at midday).
 - IG thumbnailOffset = ms inside the cover tail.
 - Captions:

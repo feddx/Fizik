@@ -12,9 +12,10 @@
 | 2026-12-03 | 19:30 | #011 tea leaves (premium, AI label) | 6b10e80ff0f85dd52c51b316 | 6b10e813f0f85dd52c51b3be | review on 12-06 |
 | 2026-12-04 | 12:30 | #007 seatbelt (premium + x-ray + formula, AI label) | 6b10e9baf2ff418fa8a9452d | 6b10ea6ef0f85dd52c52f696 | review on 12-07 |
 | 2026-12-04 | 19:30 | #006 butter toast (premium, AI label) | 6b10ea726393f7b525da3cfe | 6b10ea75f2ff418fa8a9afa5 | review on 12-07 |
-| 2026-12-05 | 08:00 | #015 hot parked car (premium + formula, AI label) | 6b13f456c85efce53b00a97b | 6b13f45a1761efaf0026eff8 | review on 12-08 |
 | 2026-12-05 | 12:30 | #014 microwave (premium + x-ray + formula, AI label) | 6b13f2141a3bc28f858e70a3 | 6b13f2188376aa575d3cb536 | review on 12-08 |
 | 2026-12-05 | 19:30 | #016 phantom traffic jam (premium + formula, AI label) | 6b13f699c85efce53b01bfdb | 6b13f6c21761efaf00280755 | review on 12-08 |
+| 2026-12-06 | 12:30 | #015 hot parked car (premium + formula, AI label; moved from 12-05 08:00) | 6b13f456c85efce53b00a97b | 6b13f45a1761efaf0026eff8 | review on 12-09 |
+| 2026-12-06 | 19:30 | #018 store alarm (Prof acts, AI label) | 6b14010d4720f928013a6a36 | 6b14011124addd1d949e6224 | review on 12-09 |
 
 ## Backlog (finished, not posted), in order
 1. #003 paper → Moon (old non-pp.js anim; needs a manual premium port; miles in caption)
@@ -38,3 +39,7 @@ Note (2026-12-05): from the next posted video on, each row also records `mechani
 - New `tools/actor.js` (posable, lip-synced full-body Prof Pixel) + `tools/mixlib.py`.
 - Produced (not scheduled yet, waiting for Demir's OK after he watches): 017-key-chin (39.8 s), 018-store-alarm (44.2 s), 019-elevator-button (40.2 s), 020-gas-pump (39.6 s). Hooks via hook-craft; VO Higgsfield (4 VOs).
 - 014/015/016 re-rendered with the presenter mode (lip-sync + gestures instead of the static corner Prof). Buffer posts updated to the new URLs (015 127d3582…, 014 2ea3d5d0…, 016 7cdb1970…), same times and captions.
+
+## 2026-12-05: 2 videos/day (Demir)
+- 08:00 ET slot dropped. 015 moved to 12-06 12:30 ET; 018 scheduled 12-06 19:30 ET. Buffer now at 10/10 (incl. paintingsunfold).
+- Queue, approved and ready, schedule as slots free: 12-07 12:30 #017 key-chin, 12-07 19:30 #019 elevator, 12-08 12:30 #020 gas pump. Then backlog is empty → propose topics to Demir.
