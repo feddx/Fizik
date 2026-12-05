@@ -1,0 +1,123 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:Fredoka;font-weight:700;src:url(../../tools/fonts/fredoka-latin-700-normal.woff2)}
+@font-face{font-family:Fredoka;font-weight:600;src:url(../../tools/fonts/fredoka-latin-600-normal.woff2)}
+html,body{margin:0;background:#000} canvas{display:block}
+</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="../../tools/pp.js"></script>
+<script src="../../tools/actor.js"></script>
+<script>
+// #021 Unexpected item in the bagging area. Prof Pixel at a self-checkout; the shelf is a scale.
+const WORDS = (window.WORDS || []).map(w => w.w === 'fix.' ? {...w, w: 'fix:'} : w);
+const END = 44.9;
+const KEYS = {bagging: 1, scale: 1, weigh: 1, catches: 1, warning: 1, banana: 1, kiosk: 1, bananas: 1, heavier: 1, complain: 1, scanned: 1, nobody: 1, tote: 1, phone: 1, keys: 1, elbow: 1, shelf: 1, 'fix:': 1, own: 1, button: 1, first: 1, none: 1, attendant: 1, friend: 1, unexpected: 1};
+for (const k in KEYS) KEYS[k] = C.yellow;
+const RED = '#ff3b3b', GRN = '#4dff9a', YEL = '#ffd84d', S = .74, PROF = -420;
+const SH = {x0: 230, x1: 560, y: -420};
+const ACT = [[0, 'pointUp'], [1.1, 'point'], [3.5, 'explain'], [4.1, 'hips'], [6.2, 'thumb'], [7.4, 'explain'], [9.2, 'press'], [10.6, 'hold'], [11.3, 'pointUp'],
+  [13.9, 'point'], [15.2, 'explain'], [17.6, 'shrug'], [19.6, 'think'], [21.0, 'explain'], [22.4, 'point'], [24.3, 'shock'], [25.4, 'point'], [29.1, 'shock'],
+  [30.4, 'explain'], [31.4, 'pointUp'], [34.4, 'thumb'], [35.3, 'think'], [36.7, 'explain'], [39.3, 'wave'], [40.6, 'thumb'], [41.0, 'cheer'], [43.0, 'wave']];
+const alertOn = t => (t > 17.7 && t < 20.7) || (t > 24.6 && t < 26.3) || (t > 27.0 && t < 27.7) || (t > 28.0 && t < 28.7) || (t > 29.2 && t < 30.3);
+const shelfItems = t => ({tote: t > 24.3 && t < 30.6, phone: t > 26.95 && t < 30.6, keys: t > 27.95 && t < 30.6, elbow: t > 29.1 && t < 30.4, banana: t > 14.5 && t < 30.6});
+function screenMsg(t) {
+  if (alertOn(t)) return ['Unexpected item', 'in bagging area', RED];
+  if (t > 39.4 && t < 41) return ['Help is', 'on the way', GRN];
+  if (t > 33.0 && t < 35.2) return ['Own bag: OK', 'start scanning', GRN];
+  if (t > 31.4 && t < 33.0) return ['Using', 'your own bag?', YEL];
+  if (t > 9.8 && t < 17.7) return ['Bananas', '$0.79', P.line];
+  return ['Scan your', 'first item', P.line];
+}
+function kiosk(t) {
+  // post + screen
+  glowStroke(P.soft, 5, 8); g.beginPath(); g.moveTo(-80, -760); g.lineTo(-80, -420); g.stroke();
+  g.save(); g.fillStyle = 'rgba(14,16,22,.95)'; glowStroke(alertOn(t) ? RED : P.line, 6, alertOn(t) ? 30 : 14); rr(-250, -990, 340, 230, 22); g.fill(); g.stroke(); g.restore(); g.shadowBlur = 0;
+  const [a, b, col] = screenMsg(t);
+  text(a, -80, -905, 40, col, {shadow: false}); text(b, -80, -850, 40, col, {shadow: false});
+  if (t > 31.4 && t < 35.2) { const pr = t > 32.9 && t < 33.3; g.save(); g.fillStyle = pr ? GRN : 'rgba(255,216,77,.18)'; glowStroke(YEL, 3, 10); rr(-180, -815, 200, 40, 14); g.fill(); g.stroke(); g.restore();
+    text('OWN BAG', -80, -794, 26, pr ? P.bg : YEL, {shadow: false}); }
+  // attendant light
+  const blink = t > 39.4 && t < 41.5 && Math.sin(t * 14) > 0;
+  g.save(); g.fillStyle = blink ? YEL : alertOn(t) ? RED : '#2a3142'; if (blink || alertOn(t)) { g.shadowColor = g.fillStyle; g.shadowBlur = 30; }
+  rr(-110, -1050, 60, 44, 12); g.fill(); g.restore();
+  // counter + scanner window
+  g.save(); g.fillStyle = 'rgba(14,16,22,.95)'; glowStroke(P.line, 5, 12); rr(-260, -420, 460, 420, 14); g.fill(); g.stroke(); g.restore(); g.shadowBlur = 0;
+  const scan = t > 9.3 && t < 10.2;
+  g.save(); g.fillStyle = scan ? 'rgba(255,59,59,.35)' : 'rgba(255,59,59,.08)'; glowStroke(RED, 3, scan ? 30 : 6); rr(-210, -400, 160, 110, 10); g.fill(); g.stroke(); g.restore();
+  g.save(); glowStroke(RED, 2, 10); g.globalAlpha *= scan ? 1 : .5; g.beginPath(); g.moveTo(-200, -345); g.lineTo(-60, -345); g.stroke(); g.restore(); g.shadowBlur = 0;
+}
+function shelf(t) {
+  const it = shelfItems(t), al = alertOn(t), hookGlow = t < 3.8 ? .5 + .5 * Math.sin(t * 6) : 0;
+  g.save(); g.fillStyle = 'rgba(14,16,22,.95)'; glowStroke(P.line, 5, 12); rr(SH.x0, SH.y, SH.x1 - SH.x0, -SH.y, 14); g.fill(); g.stroke(); g.restore();
+  // scale plate (x-ray: springs)
+  const col = al ? RED : (t > 16.7 && t < 17.7) ? GRN : P.acc;
+  g.save(); glowStroke(col, 6, 14 + 30 * hookGlow + (al ? 20 : 0)); g.beginPath(); g.moveTo(SH.x0 + 10, SH.y - 8); g.lineTo(SH.x1 - 10, SH.y - 8); g.stroke();
+  g.lineWidth = 3; for (let i = 0; i < 3; i++) { const x = SH.x0 + 60 + i * 105; g.beginPath(); for (let k = 0; k <= 8; k++) g.lineTo(x + (k % 2 ? 16 : -16), SH.y + 10 + k * 9); g.stroke(); }
+  g.restore(); g.shadowBlur = 0;
+  text('SCALE', (SH.x0 + SH.x1) / 2, SH.y + 150, 30, P.soft, {weight: 600, shadow: false});
+  // bag rack
+  glowStroke(P.soft, 4, 6); g.beginPath(); g.moveTo(SH.x0 + 30, SH.y - 8); g.lineTo(SH.x0 + 30, SH.y - 300); g.lineTo(SH.x1 - 30, SH.y - 300); g.lineTo(SH.x1 - 30, SH.y - 8); g.stroke();
+  g.save(); g.fillStyle = 'rgba(244,246,251,.07)'; glowStroke(P.line, 3, 6); g.beginPath(); g.moveTo(SH.x0 + 40, SH.y - 290); g.lineTo(SH.x0 + 70, SH.y - 12); g.lineTo(SH.x1 - 70, SH.y - 12); g.lineTo(SH.x1 - 40, SH.y - 290); g.fill(); g.stroke(); g.restore();
+  if (it.banana) { g.save(); g.globalAlpha *= 1 - prog(t, 30.4, 30.6); g.translate(SH.x0 + 130, SH.y - 60); bananaFn(); g.restore(); }
+  if (it.tote) { const y = lerp(-900, SH.y - 10, easeOut(prog(t, 24.3, 24.6))); g.save(); g.globalAlpha *= 1 - prog(t, 30.4, 30.6); g.translate(SH.x1 - 110, y);
+    g.fillStyle = '#3c6e5a'; glowStroke('#8fe0b8', 4, 10); rr(-70, -150, 140, 150, 12); g.fill(); g.stroke(); g.beginPath(); g.arc(0, -150, 40, Math.PI, 0); g.stroke();
+    text('TOTE', 0, -70, 26, P.line, {shadow: false}); g.restore(); }
+  if (it.phone) { g.save(); g.globalAlpha *= easeOut(prog(t, 26.95, 27.2)) * (1 - prog(t, 30.4, 30.6)); g.fillStyle = '#1c2230'; glowStroke(P.line, 3, 8); rr(SH.x0 + 60, SH.y - 30, 90, 22, 6); g.fill(); g.stroke(); text('PHONE', SH.x0 + 105, SH.y - 60, 24, P.line, {shadow: false}); g.restore(); }
+  if (it.keys) { g.save(); g.globalAlpha *= easeOut(prog(t, 27.95, 28.2)) * (1 - prog(t, 30.4, 30.6)); glowStroke(YEL, 4, 10); g.beginPath(); g.arc(SH.x0 + 200, SH.y - 30, 16, 0, 7); g.moveTo(SH.x0 + 216, SH.y - 30); g.lineTo(SH.x0 + 260, SH.y - 30); g.stroke(); text('KEYS', SH.x0 + 220, SH.y - 76, 24, YEL, {shadow: false}); g.restore(); }
+  if (it.elbow) { const a = easeOut(prog(t, 29.1, 29.35)) * (1 - prog(t, 30.1, 30.4)); g.save(); g.globalAlpha *= a; g.fillStyle = '#e4e8ef'; g.strokeStyle = '#b4bbc8'; g.lineWidth = 4;
+    rr(SH.x0 - 120, SH.y - 70, 260, 56, 28); g.fill(); g.stroke(); text('ELBOW', SH.x0 + 10, SH.y - 110, 24, P.line, {shadow: false}); g.restore(); }
+}
+const bananaFn = () => { g.save(); g.strokeStyle = '#ffd84d'; g.lineWidth = 22; g.lineCap = 'round'; g.shadowColor = '#ffd84d'; g.shadowBlur = 12;
+  g.beginPath(); g.arc(0, -60, 60, .5, 2.4); g.stroke(); g.restore(); };
+function gauge(t) {   // screen-space scale readout
+  let rows = null;
+  if (t > .9 && t < 3.9) rows = ['EACH ITEM HAS A WEIGHT', 'bananas ≈ 0.4 lb', 'example', P.acc];
+  else if (t > 11.3 && t < 17.6) { const m = lerp(0, .4, ease(prog(t, 14.4, 16.6))); rows = ['EXPECTED +0.4 lb', `SCALE +${m.toFixed(1)} lb`, t > 16.7 ? 'MATCH ✓' : 'example', t > 16.7 ? GRN : P.acc]; }
+  else if (t > 21.0 && t < 30.4) { let m = 0; if (t > 24.6) m += 1.1; if (t > 27.0) m += .4; if (t > 28.0) m += .2; if (t > 29.2) m += 6;
+    rows = ['SCANNED: NOTHING NEW', `SCALE +${m.toFixed(1)} lb`, m > 0 ? 'NO SCAN = ALERT' : 'watching', m > 0 ? RED : P.line]; }
+  if (!rows) return;
+  const [a, b, c, col] = rows, cy = 590;
+  g.save(); g.fillStyle = 'rgba(4,5,7,.88)'; glowStroke(col, 3, 14); rr(260, cy - 90, 560, 180, 24); g.fill(); g.stroke(); g.restore(); g.shadowBlur = 0;
+  text(a, 540, cy - 50, 30, P.soft, {weight: 600, shadow: false}); text(b, 540, cy + 6, 56, col, {shadow: false}); text(c, 540, cy + 58, 26, col, {weight: 600, shadow: false});
+}
+function camera(t) {
+  const zin = 1 - ease(prog(t, 3.7, 4.6));
+  let c = {x: lerp(-60, 260, zin), y: lerp(-620, -560, zin), z: lerp(.9, 1.15, zin), r: 0};
+  return shake(shake(c, t, 24.55, .3, 10), t, 29.15, .3, 12);
+}
+function ui(t) {
+  const T = [[0, 3.9, 'THE SHELF IS A SCALE'], [4.0, 9.2, 'THE ANSWER IN 40 SEC'], [9.3, 17.5, 'HOW IT CHECKS'], [17.6, 20.9, 'BUT YOU SCANNED IT'],
+    [21.0, 30.4, 'THE TWIST'], [30.5, 40.9, 'THE FIX'], [41.0, END + 1, 'SEND THIS']];
+  for (const [a, b, s] of T) if (t >= a && t < b) tag(s, 540, 330, {col: ['THE FIX', 'THE TWIST', 'THE SHELF IS A SCALE'].includes(s) ? P.acc : P.line});
+  const fin = (a, b) => easeOut(prog(t, a, a + .3)) * (1 - prog(t, b - .3, b));
+  const L = [[4.2, 9.2, 'how it catches you · how to stop it', P.line], [31.4, 35.2, 'tap OWN BAG first', YEL], [35.3, 39.3, 'keep the shelf clear', GRN], [39.4, 40.9, 'or ask the attendant', GRN]];
+  for (const [a, b, s, c] of L) if (t > a && t < b) text(s, 540, 420, 46, c, {shadow: false, alpha: fin(a, b)});
+  if (t > 41.0) { text('send this to the friend', 540, 410, 52, P.line, {shadow: false, alpha: fin(41.1, END + 2)}); text('who always gets the unexpected item warning', 540, 470, 34, P.acc, {shadow: false, alpha: fin(42.0, END + 2)}); }
+  gauge(t);
+}
+window.draw = function (t) {
+  if (t < 0) return cover();
+  g.clearRect(0, 0, W, H); bgPremium(t);
+  const cam = camera(t), pose = poseAt(t, ACT), talk = talkAt(t, WORDS) * .9;
+  withCam(cam, () => { groundLine(0, -2600, 2600); kiosk(t); shelf(t); });
+  bloom(.5, 22);
+  withCam(cam, () => {
+    const hold = (t > 7.4 && t < 14.0) ? {r: bananaFn} : {};
+    const h = actor(PROF, 0, S, t, pose, {talk, hold, jump: (t > 24.4 && t < 24.9 ? Math.sin(prog(t, 24.4, 24.9) * Math.PI) * 40 : 0) + (t > 29.2 && t < 29.7 ? Math.sin(prog(t, 29.2, 29.7) * Math.PI) * 50 : 0)});
+    if (t > 14.0 && t < 14.5) { const f = prog(t, 14.0, 14.5); g.save(); g.translate(lerp(h.r.x, SH.x0 + 130, f), lerp(h.r.y, SH.y - 60, f) - Math.sin(f * Math.PI) * 260); bananaFn(); g.restore(); }
+  });
+  ui(t);
+  kineticLow(t, WORDS, {}, KEYS);
+};
+function cover() {
+  g.clearRect(0, 0, W, H); bgPremium(1);
+  const cam = {x: -60, y: -720, z: .9};
+  withCam(cam, () => { groundLine(0, -2600, 2600); kiosk(25); shelf(25); });
+  bloom(.5, 22);
+  withCam(cam, () => actor(PROF, 0, S, 1, POSE.shock, {jump: 30}));
+  tag('PROF PIXEL · EVERYDAY SCIENCE', 540, 330);
+  text('UNEXPECTED ITEM?', 540, 440, 92, P.line, {shadow: false}); text('THE SHELF WEIGHS', 540, 545, 92, RED, {shadow: false});
+}
+window.ready = readyFonts;
+</script></body></html>

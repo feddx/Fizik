@@ -16,6 +16,7 @@
 | 2026-12-05 | 19:30 | #016 phantom traffic jam (premium + formula, AI label) | 6b13f699c85efce53b01bfdb | 6b13f6c21761efaf00280755 | review on 12-08 |
 | 2026-12-06 | 12:30 | #015 hot parked car (premium + formula, AI label; moved from 12-05 08:00) | 6b13f456c85efce53b00a97b | 6b13f45a1761efaf0026eff8 | review on 12-09 |
 | 2026-12-06 | 19:30 | #018 store alarm (Prof acts, AI label) | 6b14010d4720f928013a6a36 | 6b14011124addd1d949e6224 | review on 12-09 |
+| 2026-12-07 | 12:30 | #017 key under chin (Prof acts, AI label) | 6b144e028f3fff7d72725c25 | 6b144ee1917a597feb422ee8 | review on 12-10 |
 
 ## Backlog (finished, not posted), in order
 1. #003 paper → Moon (old non-pp.js anim; needs a manual premium port; miles in caption)
@@ -45,3 +46,8 @@ Note (2026-12-05): from the next posted video on, each row also records `mechani
 - Queue, approved and ready, schedule as slots free: 12-07 12:30 #017 key-chin, 12-07 19:30 #019 elevator, 12-08 12:30 #020 gas pump. Then backlog is empty → propose topics to Demir.
 - 12-05: Demir OK'd caption move → `CAP_Y = 1300` in pp.js + dark outline on kineticLow (readable over Prof's coat). Applies to all renders from now on. Already-rendered 014–020 still have y=1500.
 - 12-05 evening run: Buffer 10/10 (nothing to add; 017/019/020 queued). Review of 12-02 posts already done this morning. Higgsfield 88.27 credits. New proposals (Sonnet draft + Opus review): `ideas/proposals-2026-12-05-evening.md`. Waiting for Demir's pick.
+
+## 2026-12-05 evening: Demir approved 021–023 ("Olur üret. Bana sorma otomasyondasın")
+- Produced: 021-self-checkout (45.5 s), 022-microwave-wifi (34.8 s), 023-rain-touchscreen (32.2 s). Sonnet scripts, Opus VO edit (021 mechanism fixed: unscanned weight, not 'tote adds weight'), 3 VOs Higgsfield (one failed job retried).
+- Scheduled #017 for 12-07 12:30 ET (Buffer 9/10).
+- Queue, schedule as slots free (daily run does this): 12-07 19:30 #019 · 12-08 12:30 #020 · 12-08 19:30 #021 · 12-09 12:30 #022 (lunch topic) · 12-09 19:30 #023. All have publish.md.
