@@ -51,3 +51,4 @@ Note (2026-12-05): from the next posted video on, each row also records `mechani
 - Produced: 021-self-checkout (45.5 s), 022-microwave-wifi (34.8 s), 023-rain-touchscreen (32.2 s). Sonnet scripts, Opus VO edit (021 mechanism fixed: unscanned weight, not 'tote adds weight'), 3 VOs Higgsfield (one failed job retried).
 - Scheduled #017 for 12-07 12:30 ET (Buffer 9/10).
 - Queue, schedule as slots free (daily run does this): 12-07 19:30 #019 · 12-08 12:30 #020 · 12-08 19:30 #021 · 12-09 12:30 #022 (lunch topic) · 12-09 19:30 #023. All have publish.md.
+- 12-05: Daily task moved to Sonnet: new scheduled task trig_01AuTz11Q9LdPwoBBYrb7DeG (fresh session per day, 19:13 Istanbul, model sonnet-5-5). Old session-bound task trig_01CMvdT8n982vqeggkUPUYNo stays disabled. Opus only as two gates per video (DAILY §0). NOTE: the new task has no Buffer/Higgsfield connectors yet; Demir must add them in the claude.ai scheduled-task settings.

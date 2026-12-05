@@ -6,6 +6,13 @@ Daily run = check state + 3-day review + post already-approved finished videos +
 Topic filter (from his 12-05 reference videos): an everyday moment the viewer has lived (airport swab, speed camera, self-checkout, new-tire hairs), told in everyday talk as if it were technical. Never "pure physics". See `ideas/reference-2026-12-05.md`.
 Format/style changes still need his OK too.
 
+## 0. Who does what (Demir 12-05: save tokens)
+The daily run itself runs on **Sonnet 5.5** (fresh session each day). Sonnet does all execution: check state, 3-day review, scheduling, topic/hook proposals, and for approved topics the full pipeline (script.md, publish.md, VO, anim.html, previews, render, mix, post.mp4, upload, Buffer).
+**Two Opus gates per video (spawn an Agent with model "opus", small prompt, text/one image only):**
+1. **Fact gate, before VO:** give it only the VO paragraph + the "Facts" section of script.md. It returns PASS or exact corrections (wrong mechanism, overclaim, missing hedge). Apply them before generating the VO.
+2. **Visual gate, after previews:** make ONE contact sheet (ffmpeg hstack of ~8 preview frames incl. cover `-1`) and give it only that PNG path + the VO. It returns PASS or a short fix list (caption showing wrong text, objects off-screen, text overlapping, Prof covering key objects). Fix, re-check once, then render.
+Never skip the gates. Do not send Opus whole files or transcripts.
+
 Buffer org "My organization" 6b0e43e058201de21e75cf8c · Instagram professor.pixell 6b0efb4d8541f09ecb0bc829 · YouTube Professor Pixel 6b0ea22e8541f09ecb072309
 
 ## 1. Check state
