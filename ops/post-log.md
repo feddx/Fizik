@@ -33,3 +33,8 @@ ffmpeg -i out/final.mp4 -i out/cover-tail.mp4 -filter_complex "[0:v]scale=1080:1
 - Verdict: premium+formula beats the baseline (887–1,246) → no format change. YT: every short since 12-02 sits at 0–2 views → flagged to Demir (check YT Studio).
 
 Note (2026-12-05): from the next posted video on, each row also records `mechanism | hook score | avg watch | completion` (see `.claude/skills/perf-review`).
+
+## 2026-12-05 (afternoon): Prof Pixel acts (Demir approved B, C, D, A + role)
+- New `tools/actor.js` (posable, lip-synced full-body Prof Pixel) + `tools/mixlib.py`.
+- Produced (not scheduled yet, waiting for Demir's OK after he watches): 017-key-chin (39.8 s), 018-store-alarm (44.2 s), 019-elevator-button (40.2 s), 020-gas-pump (39.6 s). Hooks via hook-craft; VO Higgsfield (4 VOs).
+- 014/015/016 re-rendered with the presenter mode (lip-sync + gestures instead of the static corner Prof). Buffer posts updated to the new URLs (015 127d3582…, 014 2ea3d5d0…, 016 7cdb1970…), same times and captions.

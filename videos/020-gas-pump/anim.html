@@ -1,0 +1,152 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:Fredoka;font-weight:700;src:url(../../tools/fonts/fredoka-latin-700-normal.woff2)}
+@font-face{font-family:Fredoka;font-weight:600;src:url(../../tools/fonts/fredoka-latin-600-normal.woff2)}
+html,body{margin:0;background:#000} canvas{display:block}
+</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="../../tools/pp.js"></script>
+<script src="../../tools/actor.js"></script>
+<script>
+// #020 Gas pump auto shutoff. Prof Pixel fills up; x-ray of the nozzle.
+const WORDS = window.WORDS || [];
+const END = 39.0;
+const KEYS = {full: 1, battery: 1, wires: 1, hole: 1, 'hole.': 1, straw: 1, venturi: 1, covers: 1, diaphragm: 1, latch: 1, spill: 1, fumes: 1, shutoff: 1, tip: 1, friend: 1, click: 1};
+for (const k in KEYS) KEYS[k] = C.yellow;
+const RED = '#ff4d4d', AIR = '#cfe9ff', S = .8, PX = -70, PUMP = -700, FILL = {x: 230, y: -330};
+const ACT = [[0, 'hold'], [1.8, 'shock'], [2.6, 'hold'], [4.6, 'explain'], [7.3, {base: 'pointUp', rA: 120}], [9.8, 'hold'], [15.5, 'think'], [17.6, 'hold'],
+  [23.1, 'shock'], [23.8, 'hold'], [24.1, {base: 'hold', brow: .5, mouth: 'smile'}], [26.3, 'shock'], [27.2, 'hips'], [31.6, 'thumb'], [33.0, {base: 'pointUp', rA: 110}],
+  [35.3, 'thumb'], [36.1, 'explain'], [37.6, 'wave']];
+const flowing = t => (t < 1.76) || (t > 9.8 && t < 23.0) || (t > 24.6 && t < 26.3);
+const clickAt = [1.76, 23.0];
+function pump(t) {
+  glowStroke(P.line, 5, 14); rr(PUMP - 150, -980, 300, 980, 20); g.stroke();
+  g.fillStyle = 'rgba(4,5,7,.9)'; rr(PUMP - 110, -900, 220, 170, 12); g.fill(); g.stroke();
+  const gal = t < 1.76 ? 9.1 + t * 1.2 : t < 24.6 ? 11.21 : t < 26.3 ? 11.21 + (t - 24.6) * .12 : 11.41;
+  text('GALLONS', PUMP, -860, 24, P.soft, {weight: 600, shadow: false}); text(gal.toFixed(2), PUMP, -790, 64, P.acc, {shadow: false});
+  rr(PUMP - 60, -640, 120, 70, 10); g.stroke(); text('87', PUMP, -603, 40, P.line, {shadow: false});
+  g.beginPath(); g.moveTo(PUMP + 150, -500); g.lineTo(PUMP + 200, -500); g.lineTo(PUMP + 200, -420); g.stroke();
+}
+function carRear(t) {
+  glowStroke(P.line, 5, 16); g.beginPath();
+  g.moveTo(150, -60); g.quadraticCurveTo(140, -260, 200, -300); g.lineTo(330, -330); g.quadraticCurveTo(420, -520, 560, -540); g.lineTo(1300, -540); g.lineTo(1300, -60); g.closePath(); g.stroke();
+  g.fillStyle = 'rgba(4,5,7,.85)'; g.fill();
+  for (const wx of [380]) { g.beginPath(); g.arc(wx, -60, 95, 0, 7); g.fillStyle = P.bg; g.fill(); g.stroke(); }
+  glowStroke(P.soft, 4, 0); rr(FILL.x - 30, FILL.y - 40, 70, 80, 14); g.stroke();
+}
+const nozzleFn = (t) => (ang) => {   // drawn at Prof's right hand (local units, scaled by S)
+  g.save(); g.rotate(-.05);
+  g.fillStyle = '#2a2e38'; glowStroke(P.line, 5, 8);
+  rr(-40, -40, 110, 70, 18); g.fill(); g.stroke();                     // body
+  g.beginPath(); g.moveTo(-30, 30); g.quadraticCurveTo(10, 80, 60, 30); g.stroke();   // trigger guard
+  const trig = flowing(t) ? 0 : 1;
+  g.save(); g.translate(0, 30 + trig * 10); glowStroke(P.acc, 6, 10); g.beginPath(); g.moveTo(-10, 0); g.lineTo(40, 0); g.stroke(); g.restore();
+  glowStroke(P.line, 12, 8); g.beginPath(); g.moveTo(70, -10); g.lineTo(200, 10); g.stroke();       // spout
+  g.restore();
+};
+function hose(h) {
+  glowStroke('#5c6372', 14, 0); g.beginPath(); g.moveTo(PUMP + 200, -420);
+  g.bezierCurveTo(PUMP + 220, -60, h.x - 260, 0, h.x - 30 * S, h.y + 10); g.stroke();
+}
+function nozzleInset(t) {
+  const a = easeOut(prog(t, 7.3, 7.8)) * (1 - prog(t, 23.6, 24.0));
+  if (a <= 0) return;
+  const x0 = 140, x1 = 940, cy = 545;
+  g.save(); g.globalAlpha *= a;
+  g.fillStyle = 'rgba(4,5,7,.93)'; glowStroke(P.line, 4, 16); rr(80, cy - 210, 920, 400, 30); g.fill(); g.stroke();
+  text('INSIDE THE NOZZLE', 540, cy - 176, 28, P.soft, {weight: 600, shadow: false});
+  g.save(); g.beginPath(); g.roundRect(84, cy - 206, 912, 392, 28); g.clip();
+  // tank fuel level (rises 15.6 -> 17.9)
+  const lvl = lerp(cy + 260, cy + 26, ease(prog(t, 15.6, 18.0)));
+  g.fillStyle = 'rgba(255,138,61,.28)'; g.beginPath(); g.moveTo(84, lvl); for (let x = 84; x <= 1000; x += 10) g.lineTo(x, lvl + Math.sin(x * .03 + t * 5) * 6); g.lineTo(1000, cy + 230); g.lineTo(84, cy + 230); g.closePath(); g.fill();
+  // spout pipe
+  glowStroke(P.line, 5, 10); g.beginPath(); g.moveTo(x0, cy - 50); g.lineTo(x1, cy - 50); g.moveTo(x0, cy + 50); g.lineTo(x1, cy + 50); g.stroke();
+  // fuel particles
+  const flow = flowing(t) && t < 23.0;
+  if (flow) for (let i = 0; i < 26; i++) { const px = x0 + ((t * 420 + i * 61) % (x1 - x0)), py = cy - 30 + (i * 37 % 60); g.fillStyle = P.acc; g.beginPath(); g.arc(px, py, 7, 0, 7); g.fill(); }
+  // sensing hole + thin air tube back to the diaphragm
+  const hx = x1 - 60, hy = cy + 50, covered = t > 17.6;
+  glowStroke(covered ? P.acc : AIR, 4, 12); g.beginPath(); g.moveTo(hx, hy); g.lineTo(hx, cy + 20); g.lineTo(300, cy + 20); g.lineTo(300, cy - 120); g.stroke();
+  g.fillStyle = covered ? P.acc : P.bg; glowStroke(AIR, 4, 16); g.beginPath(); g.arc(hx, hy, 14, 0, 7); g.fill(); g.stroke();
+  if (t > 7.6 && t < 9.8) { glowStroke(P.line, 3, 0); g.beginPath(); g.moveTo(hx, hy + 18); g.lineTo(hx - 80, hy + 110); g.stroke(); text('the small hole', hx - 160, hy + 135, 30, AIR, {weight: 600, shadow: false}); }
+  // air bubbles sucked in (only while the hole is open and gas flows)
+  if (flow && !covered) for (let i = 0; i < 10; i++) { const p = ((t * .9 + i / 10) % 1); let x, y;
+    if (p < .15) { x = hx; y = lerp(hy, cy + 20, p / .15); } else { x = lerp(hx, 300, (p - .15) / .85); y = cy + 20; }
+    g.fillStyle = AIR; g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill(); }
+  // diaphragm + latch
+  const pull = ease(prog(t, 19.5, 21.6)), rel = ease(prog(t, 22.6, 23.0));
+  glowStroke(P.line, 4, 8); rr(230, cy - 200, 140, 80, 14); g.stroke();
+  glowStroke('#ff8fb0', 7, 14); g.beginPath(); g.moveTo(240, cy - 160); g.quadraticCurveTo(300, cy - 160 + 46 * pull, 360, cy - 160); g.stroke();
+  text('diaphragm', 300, cy - 100 - 0, 26, '#ff8fb0', {weight: 600, shadow: false, alpha: t > 20 ? 1 : .5});
+  g.save(); g.translate(420, cy - 150); g.rotate(-rel * .8); glowStroke(P.line, 8, 10); g.beginPath(); g.moveTo(0, 0); g.lineTo(130, 0); g.stroke(); g.restore();
+  text(rel > .5 ? 'LATCH: RELEASED' : 'latch', 600, cy - 150, 28, rel > .5 ? RED : P.soft, {weight: 600, shadow: false});
+  // valve
+  glowStroke(rel > .5 ? RED : P.soft, 6, 10); g.beginPath(); g.moveTo(x0 + 40, cy - 50 + 100 * 0); g.lineTo(x0 + 40, lerp(cy - 50, cy + 50, rel)); g.stroke();
+  if (t > 14.2 && t < 17.0) { glowStroke(P.acc, 3, 0); text('VENTURI', 640, cy - 100, 54, P.acc, {shadow: false}); }
+  if (covered && t < 19.4) text('gas covers the hole', 640, cy + 150, 36, P.acc, {weight: 600, shadow: false});
+  if (t > 19.3 && t < 20.4) text('air stops', 640, cy + 150, 40, AIR, {weight: 600, shadow: false});
+  g.restore(); g.restore();
+}
+function canisterInset(t) {
+  const a = easeOut(prog(t, 27.2, 27.7)) * (1 - prog(t, 31.3, 31.6));
+  if (a <= 0) return;
+  const cx = 540, cy = 620;
+  g.save(); g.globalAlpha *= a;
+  g.fillStyle = 'rgba(4,5,7,.93)'; glowStroke(P.line, 4, 16); rr(cx - 320, cy - 200, 640, 400, 30); g.fill(); g.stroke();
+  text('THE FUME CATCHER (IN YOUR CAR)', cx, cy - 160, 28, P.soft, {weight: 600, shadow: false});
+  glowStroke(P.line, 4, 8); rr(cx - 150, cy - 110, 300, 230, 24); g.stroke();
+  for (let i = 0; i < 60; i++) { g.fillStyle = '#5c6372'; g.beginPath(); g.arc(cx - 130 + (i * 53 % 260), cy - 90 + (i * 29 % 200), 7, 0, 7); g.fill(); }
+  const f = ease(prog(t, 28.4, 30.2));
+  g.fillStyle = 'rgba(255,138,61,.5)'; rr(cx - 148, cy + 118 - 220 * f, 296, 220 * f, 20); g.fill();
+  if (t > 30.0) text('FLOODED', cx, cy + 165, 40, RED, {shadow: false});
+  g.restore();
+}
+function ui(t) {
+  const T = [[0, 4.5, 'THE AUTO SHUTOFF'], [4.56, 7.3, 'THE ANSWER IN 40 SEC'], [7.38, 15.5, 'THE HOLE'], [15.56, 24.0, 'WHEN THE TANK FILLS'],
+    [24.14, 31.6, 'THE TWIST'], [31.66, 33.0, 'THE FIX'], [33.06, 36.0, 'TRY IT'], [36.08, END + 1, 'SEND THIS']];
+  for (const [a, b, s] of T) if (t >= a && t < b) tag(s, 540, 330, {col: ['THE FIX', 'THE TWIST', 'TRY IT', 'THE AUTO SHUTOFF'].includes(s) ? P.acc : P.line});
+  const fin = (a, b) => easeOut(prog(t, a, a + .3)) * (1 - prog(t, b - .3, b));
+  if (t > 2.3 && t < 4.5) text('no battery · no wires', 540, 440, 66, P.acc, {shadow: false, alpha: fin(2.3, 4.5)});
+  if (t > 4.6 && t < 7.3) text('the tiny hole that does it', 540, 440, 54, P.line, {shadow: false, alpha: fin(4.6, 7.3)});
+  if (t > 24.1 && t < 27.2) text('one more squeeze?', 540, 440, 64, P.line, {shadow: false, alpha: fin(24.1, 27.2)});
+  if (t > 31.6 && t < 33.0) text('stop at the first shutoff', 540, 440, 56, P.acc, {shadow: false, alpha: fin(31.6, 33.0)});
+  if (t > 33.0 && t < 36.0) text('find the hole at the tip', 540, 440, 56, AIR, {shadow: false, alpha: fin(33.0, 36.0)});
+  if (t > 36.1) { text('send this to the friend', 540, 430, 54, P.line, {shadow: false, alpha: fin(36.2, END + 2)}); text('who tops off after the click', 540, 494, 42, P.acc, {shadow: false, alpha: fin(36.9, END + 2)}); }
+}
+function camera(t) {
+  let c = camAt(t, [{t: 0, x: -60, y: -420, z: .95}, {t: 4.5, x: -60, y: -420, z: .95}, {t: 6.6, x: 170, y: -380, z: 1.6}, {t: 7.3, x: 170, y: -380, z: 1.6},
+    {t: 8.0, x: 0, y: -280, z: .92}, {t: 24.0, x: 0, y: -280, z: .92}, {t: 33.0, x: 0, y: -280, z: .92}, {t: 33.8, x: 170, y: -380, z: 1.6}, {t: 35.8, x: 170, y: -380, z: 1.6}, {t: 36.6, x: -60, y: -420, z: .95}]);
+  for (const a of clickAt) c = shake(c, t, a, .3, 14);
+  return c;
+}
+window.draw = function (t) {
+  if (t < 0) return cover();
+  g.clearRect(0, 0, W, H); bgPremium(t);
+  const cam = camera(t), pose = poseAt(t, ACT), talk = talkAt(t, WORDS) * .9;
+  withCam(cam, () => { groundLine(0, -2600, 2600); pump(t); carRear(t); });
+  bloom(.5, 22);
+  withCam(cam, () => {
+    const jump = clickAt.reduce((j, a) => j + (t > a + .04 && t < a + .5 ? Math.sin(prog(t, a + .04, a + .5) * Math.PI) * 45 : 0), 0);
+    const holding = !(t > 31.9 && t < 33.0);
+    if (holding) hose(actor(PX, 0, S, t, pose, {jump, alpha: 0}).r);
+    const h = actor(PX, 0, S, t, pose, {talk, jump, hold: holding ? {r: nozzleFn(t)} : {}});
+    if ((t > 5.5 && t < 7.3) || (t > 33.2 && t < 35.8)) { const tip = {x: h.r.x + 195 * S, y: h.r.y + 5 * S}; g.save(); glowStroke(AIR, 4, 16); g.beginPath(); g.arc(tip.x - 10, tip.y + 8, 18 + Math.sin(t * 6) * 3, 0, 7); g.stroke(); g.restore(); }
+    if (t > 26.3 && t < 28.6) { for (let i = 0; i < 4; i++) { const d = ((t - 26.3) * 1.4 + i * .25) % 1; g.fillStyle = P.acc; g.beginPath(); g.arc(FILL.x - 10, FILL.y + 40 + d * 280, 8, 0, 7); g.fill(); } }
+  });
+  nozzleInset(t);
+  canisterInset(t);
+  ui(t);
+  kineticLow(t, WORDS, {}, KEYS);
+};
+function cover() {
+  g.clearRect(0, 0, W, H); bgPremium(1);
+  const cam = {x: 40, y: -400, z: 1.1};
+  withCam(cam, () => { groundLine(0, -2600, 2600); pump(1.76); carRear(1); }); bloom(.5, 22);
+  withCam(cam, () => { const h = actor(PX, 0, S, 1, POSE.shock, {hold: {r: nozzleFn(2)}, jump: 30}); hose(h.r); });
+  tag('PROF PIXEL · EVERYDAY SCIENCE', 540, 330);
+  text('IT KNOWS', 540, 470, 140, P.line, {shadow: false}); text("YOU'RE FULL", 540, 610, 120, P.acc, {shadow: false});
+  text('no battery, no wires, just one tiny hole', 540, 1480, 40, P.soft, {weight: 600, shadow: false});
+}
+window.ready = readyFonts;
+</script></body></html>

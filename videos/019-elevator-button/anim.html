@@ -1,0 +1,149 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:Fredoka;font-weight:700;src:url(../../tools/fonts/fredoka-latin-700-normal.woff2)}
+@font-face{font-family:Fredoka;font-weight:600;src:url(../../tools/fonts/fredoka-latin-600-normal.woff2)}
+html,body{margin:0;background:#000} canvas{display:block}
+</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="../../tools/pp.js"></script>
+<script src="../../tools/actor.js"></script>
+<script>
+// #019 Elevator close button. Inside the cab, looking at the doors. Prof Pixel jabs the button.
+const WORDS = window.WORDS || [];
+const END = 39.6;
+const KEYS = {close: 1, many: 1, '1990': 1, ada: 1, open: 1, wheelchair: 1, firefighters: 1, key: 1, instantly: 1, control: 1, harvard: 1, stress: 1, safety: 1, listen: 1, friend: 1, drum: 1};
+for (const k in KEYS) KEYS[k] = C.yellow;
+const RED = '#ff4d4d', GRN = '#4dff9a', S = .8, PX = 170, PANEL = {x: 400, y: -640, w: 110, h: 330};
+const BTN_OPEN = {x: 455, y: -380}, BTN_CLOSE = {x: 455, y: -460}, KEYSLOT = {x: 455, y: -560};
+const ACT = [[0, 'press'], [1.6, 'press'], [2.1, 'shrug'], [3.4, 'hips'], [4.6, 'explain'], [8.8, 'pointL'], [11.2, 'explain'], [13.5, 'pointL'], [15.8, 'explain'],
+  [16.1, 'press'], [17.6, 'hips'], [19.5, 'think'], [21.2, {base: 'press', rA: 95, rE: 40}], [22.9, 'shock'], [24.0, 'explain'], [25.0, 'press'], [26.2, 'thumb'],
+  [27.2, 'explain'], [29.4, 'thumb'], [30.9, 'think'], [32.4, {base: 'press', rA: 70, rE: 10}], [33.4, 'thumb'], [34.6, 'explain'], [36.3, 'press'], [38.5, 'cheer']];
+const jabbing = t => (t < 1.9) || (t > 16.2 && t < 17.5) || (t > 36.4 && t < 38.4);
+function doorOpen(t) {
+  let o = 1;
+  if (t > 22.85 && t < 24.4) o = 1 - easeOut(prog(t, 22.85, 23.1));
+  if (t >= 24.4 && t < 25.2) o = ease(prog(t, 24.4, 25.2));
+  if (t > 30.9 && t < 34) o = t < 32.5 ? 1 - .7 * ease(prog(t, 30.9, 32.5)) : .3 + .7 * ease(prog(t, 32.5, 33.3));
+  return o;
+}
+function hallway(t, o) {
+  g.save(); g.beginPath(); g.rect(-260, -880, 520, 880); g.clip();
+  const gr = g.createLinearGradient(0, -880, 0, 0); gr.addColorStop(0, '#161c2a'); gr.addColorStop(1, '#2a3245'); g.fillStyle = gr; g.fillRect(-260, -880, 520, 880);
+  glowStroke(P.faint, 3, 0); g.beginPath(); g.moveTo(-260, -260); g.lineTo(260, -260); g.stroke();
+  for (let x = -220; x < 260; x += 120) { g.beginPath(); g.moveTo(x, -880); g.lineTo(x + 40, -260); g.stroke(); }
+  // wheelchair visitor rolls in
+  const w = easeOut(prog(t, 13.6, 15.6));
+  if (t > 12.6 && t < 19.4) { const a = easeOut(prog(t, 12.6, 13.2)) * (1 - prog(t, 18.8, 19.4)); g.save(); g.globalAlpha *= a; wheelchair(lerp(-420, -40, w), lerp(-270, -150, w), lerp(.55, .85, w)); g.restore(); }
+  g.restore();
+  // doors
+  const dw = 260 * (1 - o);
+  g.fillStyle = '#1c2230'; glowStroke(P.soft, 4, 8);
+  rr(-260, -880, dw + 2, 880, 4); g.fill(); g.stroke(); rr(260 - dw - 2, -880, dw + 2, 880, 4); g.fill(); g.stroke();
+}
+function wheelchair(x, y, s) {
+  g.save(); g.translate(x, y); g.scale(s, s); glowStroke(P.line, 6, 14);
+  g.beginPath(); g.arc(0, 80, 75, 0, 7); g.stroke(); g.beginPath(); g.arc(0, 80, 10, 0, 7); g.stroke();
+  g.beginPath(); g.arc(-20, -210, 34, 0, 7); g.stroke();
+  g.beginPath(); g.moveTo(-20, -170); g.lineTo(-30, -40); g.lineTo(70, -40); g.lineTo(90, 60); g.moveTo(-30, -40); g.lineTo(-60, -30); g.moveTo(-30, -120); g.lineTo(40, -90); g.stroke();
+  g.restore();
+}
+function cab(t) {
+  // walls + frame (one-point perspective)
+  glowStroke(P.faint, 3, 0);
+  g.beginPath(); g.moveTo(-1200, 260); g.lineTo(-560, 0); g.lineTo(560, 0); g.lineTo(1200, 260); g.moveTo(-560, 0); g.lineTo(-560, -1120); g.lineTo(560, -1120); g.lineTo(560, 0); g.stroke();
+  g.beginPath(); g.moveTo(-560, -1120); g.lineTo(-1200, -1400); g.moveTo(560, -1120); g.lineTo(1200, -1400); g.stroke();
+  const o = doorOpen(t);
+  hallway(t, o);
+  glowStroke(P.line, 5, 16); rr(-280, -900, 560, 900, 6); g.stroke();
+  // floor indicator
+  g.fillStyle = 'rgba(4,5,7,.9)'; rr(-90, -1010, 180, 70, 12); g.fill(); g.stroke();
+  text(t > 24 && t < 25 ? '▲ 3' : '3', 0, -975, 44, P.acc, {shadow: false});
+  panel(t);
+}
+function btn(b, label, on, col) {
+  g.save(); g.fillStyle = on ? col : 'rgba(4,5,7,.9)'; g.shadowColor = col; g.shadowBlur = on ? 30 : 0; glowStroke(on ? col : P.soft, 4, on ? 20 : 0);
+  g.beginPath(); g.arc(b.x, b.y, 30, 0, 7); g.fill(); g.stroke(); g.restore();
+  text(label, b.x, b.y + 2, 26, on ? P.bg : P.line, {shadow: false});
+}
+function panel(t) {
+  g.fillStyle = '#121620'; glowStroke(P.line, 4, 12); rr(PANEL.x, PANEL.y, PANEL.w, PANEL.h, 14); g.fill(); g.stroke();
+  const jab = jabbing(t) && Math.sin(t * 18) > 0;
+  const fire = t > 22.0 && t < 24.0;
+  btn(BTN_CLOSE, '▶◀', jab || fire, fire ? RED : P.acc);
+  btn(BTN_OPEN, '◀▶', t > 32.4 && t < 33.6, GRN);
+  // key switch
+  g.save(); glowStroke(fire ? RED : P.soft, 4, fire ? 20 : 0); g.beginPath(); g.arc(KEYSLOT.x, KEYSLOT.y, 24, 0, 7); g.stroke();
+  g.beginPath(); g.moveTo(KEYSLOT.x, KEYSLOT.y - 12); g.lineTo(KEYSLOT.x, KEYSLOT.y + 12); g.stroke(); g.restore();
+  if (t > 21.1 && t < 24.3) fireKey(t);
+}
+function fireKey(t) {
+  const k = ease(prog(t, 21.1, 21.9)), turn = ease(prog(t, 22.2, 22.6)) * 1.57;
+  g.save(); g.translate(lerp(KEYSLOT.x + 220, KEYSLOT.x + 30, k), KEYSLOT.y); g.rotate(turn); glowStroke(RED, 6, 18);
+  g.beginPath(); g.arc(70, 0, 28, 0, 7); g.moveTo(42, 0); g.lineTo(0, 0); g.lineTo(0, 12); g.moveTo(16, 0); g.lineTo(16, 10); g.stroke(); g.restore();
+}
+const toScr = (cam, x, y) => ({x: 540 + (x - cam.x) * cam.z, y: 1080 + (y - cam.y) * cam.z});
+function wireInset(t, cam) {
+  const a = (easeOut(prog(t, 2.0, 2.4)) * (1 - prog(t, 4.3, 4.6))) + (easeOut(prog(t, 16.1, 16.5)) * (1 - prog(t, 19.2, 19.5)));
+  if (a <= 0) return;
+  const cx = 540, cy = 560, b = toScr(cam, BTN_CLOSE.x, BTN_CLOSE.y);
+  g.save(); g.globalAlpha *= a;
+  glowStroke(P.soft, 3, 0); g.setLineDash([10, 10]); g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(cx + 200, cy + 160); g.stroke(); g.setLineDash([]);
+  g.fillStyle = 'rgba(4,5,7,.93)'; glowStroke(P.line, 4, 16); rr(cx - 330, cy - 160, 660, 320, 30); g.fill(); g.stroke();
+  text('BEHIND THE PANEL', cx, cy - 122, 28, P.soft, {weight: 600, shadow: false});
+  // controller box
+  glowStroke(P.line, 4, 10); rr(cx - 280, cy - 70, 170, 140, 16); g.stroke(); text('DOOR', cx - 195, cy - 18, 28, P.line, {shadow: false}); text('BRAIN', cx - 195, cy + 18, 28, P.line, {shadow: false});
+  // close button
+  g.fillStyle = P.acc; g.beginPath(); g.arc(cx + 240, cy, 34, 0, 7); g.fill(); text('▶◀', cx + 240, cy + 2, 26, P.bg, {shadow: false});
+  // wire with a gap
+  glowStroke(P.acc, 6, 14); g.beginPath(); g.moveTo(cx + 206, cy); g.lineTo(cx + 70, cy); g.stroke();
+  glowStroke(P.soft, 6, 0); g.beginPath(); g.moveTo(cx - 110, cy); g.lineTo(cx - 10, cy); g.stroke();
+  const second = t > 15;
+  g.save(); g.translate(cx + 30, cy - 64); g.rotate(-.12); glowStroke(RED, 4, 12); rr(-140, -30, 280, 60, 10); g.stroke();
+  text(second ? (t > 18.2 ? 'OFF / DELAYED' : 'OFF') : 'NOT HOOKED UP', 0, 2, 34, RED, {shadow: false}); g.restore();
+  g.restore();
+}
+function ui(t, cam) {
+  const T = [[0, 4.5, 'THE CLOSE BUTTON'], [4.55, 8.7, 'THE ANSWER IN 40 SEC'], [8.8, 19.5, 'THE LAW'], [19.56, 23.9, 'THE TWIST'],
+    [24.0, 30.9, 'WHY IT\'S STILL THERE'], [30.96, 36.3, 'THE FIX'], [36.38, END + 1, 'SEND THIS']];
+  for (const [a, b, s] of T) if (t >= a && t < b) tag(s, 540, 330, {col: ['THE FIX', 'THE TWIST', 'THE CLOSE BUTTON'].includes(s) ? P.acc : P.line});
+  const fin = (a, b) => easeOut(prog(t, a, a + .3)) * (1 - prog(t, b - .3, b));
+  if (t < 2.0) text('PRESSED ' + Math.min(9, 1 + Math.floor(t * 2.9)) + 'x', 540, 440, 84, P.acc, {shadow: false});
+  if (t > 4.6 && t < 8.7) text('why · and which button listens', 540, 430, 46, P.line, {shadow: false, alpha: fin(4.6, 8.7)});
+  if (t > 8.8 && t < 15.9) { text('1990 · ADA', 540, 440, 92, P.acc, {shadow: false, alpha: fin(8.8, 15.9)}); if (t > 11.1) text('doors stay open long enough', 540, 530, 44, P.line, {weight: 600, shadow: false, alpha: fin(11.1, 15.9)}); }
+  if (t > 21.2 && t < 23.9) text('fire service key', 540, 440, 66, RED, {shadow: false, alpha: fin(21.2, 23.9)});
+  if (t > 25.0 && t < 30.9) { const a = fin(25.0, 30.9); text('it feels like control', 540, 440, 56, P.line, {shadow: false, alpha: a});
+    if (t > 27.2) { const k = ease(prog(t, 28.6, 30)); g.save(); g.globalAlpha *= a; text('STRESS', 300, 560, 36, P.soft, {weight: 600, shadow: false}); g.fillStyle = P.faint; rr(380, 540, 400, 36, 18); g.fill();
+      g.fillStyle = lerp(1, 0, k) > .5 ? RED : GRN; rr(380, 540, 400 * lerp(.9, .35, k), 36, 18); g.fill(); g.restore(); text('Harvard psychologist', 540, 640, 32, P.soft, {weight: 600, shadow: false, alpha: a}); } }
+  if (t > 32.4 && t < 36.3) { text('◀▶  DOOR OPEN', 540, 440, 76, GRN, {shadow: false, alpha: fin(32.4, 36.3)}); if (t > 33.4) text('a safety button, wired to work', 540, 530, 42, P.line, {weight: 600, shadow: false, alpha: fin(33.4, 36.3)}); }
+  if (t > 36.4) { text('send this to the friend', 540, 430, 54, P.line, {shadow: false, alpha: fin(36.5, END + 2)}); text('who jabs the close button like a drum', 540, 494, 40, P.acc, {shadow: false, alpha: fin(37.2, END + 2)}); }
+}
+function camera(t) {
+  return camAt(t, [{t: 0, x: 330, y: -420, z: 1.25}, {t: 1.8, x: 300, y: -420, z: 1.2}, {t: 4.5, x: 120, y: -380, z: .92}, {t: 8.6, x: 120, y: -380, z: .92},
+    {t: 9.6, x: 0, y: -360, z: .85}, {t: 19.4, x: 0, y: -360, z: .85}, {t: 20.6, x: 340, y: -430, z: 1.2}, {t: 23.9, x: 330, y: -430, z: 1.2},
+    {t: 24.8, x: 120, y: -380, z: .92}, {t: 30.8, x: 120, y: -380, z: .92}, {t: 31.8, x: 260, y: -400, z: 1.05}, {t: 36.2, x: 260, y: -400, z: 1.05}, {t: 37, x: 200, y: -380, z: .95}]);
+}
+window.draw = function (t) {
+  if (t < 0) return cover();
+  g.clearRect(0, 0, W, H); bgPremium(t);
+  let cam = camera(t); cam = shake(cam, t, 22.9, .35, 16);
+  const pose = poseAt(t, ACT), talk = talkAt(t, WORDS) * .9;
+  if (jabbing(t)) pose.rE = (pose.rE || 0) + 30 * Math.max(0, Math.sin(t * 18));
+  withCam(cam, () => cab(t));
+  bloom(.5, 22);
+  withCam(cam, () => actor(PX, 0, S, t, pose, {talk, jump: t > 22.9 && t < 23.4 ? Math.sin(prog(t, 22.9, 23.4) * Math.PI) * 50 : 0}));
+  wireInset(t, cam);
+  ui(t, cam);
+  kineticLow(t, WORDS, {}, KEYS);
+};
+function cover() {
+  g.clearRect(0, 0, W, H); bgPremium(1);
+  const cam = {x: 280, y: -420, z: 1.15};
+  withCam(cam, () => cab(0.3)); bloom(.5, 22);
+  withCam(cam, () => actor(PX, 0, S, 1, {...POSE.press, rE: 30, mouth: 'flat', brow: -.6}, {}));
+  tag('PROF PIXEL · EVERYDAY SCIENCE', 540, 330);
+  text('THIS BUTTON', 540, 470, 120, P.line, {shadow: false}); text('DOES NOTHING?', 540, 600, 110, P.acc, {shadow: false});
+  text('in many elevators, on purpose', 540, 1480, 44, P.soft, {weight: 600, shadow: false});
+}
+window.ready = readyFonts;
+</script></body></html>

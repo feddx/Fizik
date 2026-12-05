@@ -7,6 +7,7 @@ html,body{margin:0;background:#000} canvas{display:block}
 </style></head>
 <body><canvas id="c" width="1080" height="1920"></canvas>
 <script src="../../tools/pp.js"></script>
+<script src="../../tools/actor.js"></script>
 <script>
 // #016 Phantom traffic jam. Premium. Top view of one lane (traffic → right); the jam wave travels ← . Then the 2018 ring experiment.
 const WORDS = window.WORDS || [];
@@ -154,7 +155,7 @@ window.draw = function (t) {
   progress(t, [0, 5, 10.4, 23, 34.2, 44.3, 49.5], END);
   ui(t);
   kineticLow(t, WORDS, {}, KEYS);
-  prof(930, 1770, .3, t, {look: -.6, bounce: pulse(t, 42.0, .4)});
+  narrator(t, WORDS, 950, 1430, .3, {end: END, hops: [42.0]});
 };
 function cover() {
   g.clearRect(0, 0, W, H); bgPremium(1);

@@ -7,6 +7,7 @@ html,body{margin:0;background:#000} canvas{display:block}
 </style></head>
 <body><canvas id="c" width="1080" height="1920"></canvas>
 <script src="../../tools/pp.js"></script>
+<script src="../../tools/actor.js"></script>
 <script>
 // #014 Microwave: lava outside, ice inside. Premium + x-ray. One world: food slab (side x-ray) inside a microwave, then top view of the plate.
 const WORDS = window.WORDS || [];
@@ -202,7 +203,7 @@ window.draw = function (t) {
   progress(t, [0, 5, 11.9, 23.5, 25.7, 33, 39.7, 48.5], END);
   ui(t);
   kineticLow(t, WORDS, {}, KEYS);
-  prof(930, 1770, .3, t, {look: -.6, bounce: pulse(t, 47.9, .4)});
+  narrator(t, WORDS, 950, 1430, .3, {end: END, hops: [47.9]});
 };
 function cover() {
   g.clearRect(0, 0, W, H); bgPremium(1);

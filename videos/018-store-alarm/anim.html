@@ -1,0 +1,148 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:Fredoka;font-weight:700;src:url(../../tools/fonts/fredoka-latin-700-normal.woff2)}
+@font-face{font-family:Fredoka;font-weight:600;src:url(../../tools/fonts/fredoka-latin-600-normal.woff2)}
+html,body{margin:0;background:#000} canvas{display:block}
+</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="../../tools/pp.js"></script>
+<script src="../../tools/actor.js"></script>
+<script>
+// #018 Store gate beeps after you paid. Prof Pixel acts: walks out, gate goes off on him.
+const WORDS = (window.WORDS || []).map(w => w.w === '58000' ? {...w, w: '58,000'} : w);
+const END = 43.6;
+const KEYS = {paid: 1, gate: 1, pillars: 1, '58,000': 1, strip: 1, tag: 1, 'fork': 1, switches: 1, off: 1, skipped: 1, live: 1, nobody: 1, factories: 1, shoes: 1, books: 1, boxes: 1, ringing: 1, register: 1, clear: 1, friend: 1, exit: 1};
+for (const k in KEYS) KEYS[k] = C.yellow;
+const RED = '#ff3b3b', GRN = '#4dff9a', S = .74, GATE = 0, DESK = -820;
+// ---- Prof Pixel's path and acting ----
+const PATH = [[0, -380], [1.95, 0], [7.7, 0], [7.7, 0], [20.7, 0], [22.4, DESK + 250], [33.1, DESK + 250], [35.3, 0], [37.4, 0], [38.9, DESK + 250], [40.1, DESK + 250], [41.7, 330], [END, 330]];
+const ACT = [[0, 'carry'], [2.0, 'shock'], [3.1, 'hips'], [4.1, 'shrug'], [5.3, 'explain'], [7.7, 'pointL'], [10.0, 'explain'], [12.4, 'point'],
+  [15.2, 'explain'], [17.9, 'think'], [20.7, 'carry'], [22.4, 'hold'], [23.0, 'thumb'], [24.0, 'pointL'], [25.6, 'shrug'], [26.9, 'think'],
+  [28.8, 'pointL'], [30.2, {base: 'pointL', lA: 120}], [31.1, {base: 'pointL', lA: 75}], [32.0, 'explain'], [33.1, 'carry'], [35.5, 'shock'],
+  [36.4, 'hips'], [37.4, 'carry'], [38.9, 'hold'], [39.4, 'thumb'], [40.1, 'carry'], [41.8, 'wave'], [43.0, 'cheer']];
+function gateState(t) {  // 'red' alarm | 'green' clear | ''
+  if ((t > 1.95 && t < 7.6) || (t > 35.3 && t < 37.4)) return 'red';
+  if (t > 41.0 && t < 42.6) return 'green';
+  return '';
+}
+const stripLive = t => !(t > 23.0 && t < 24.0) && !(t > 39.4);
+function pillar(x, st, t) {
+  const col = st === 'red' ? RED : st === 'green' ? GRN : P.line;
+  const flash = st === 'red' ? .55 + .45 * Math.abs(Math.sin(t * 9)) : 1;
+  g.save(); g.globalAlpha *= flash; glowStroke(col, 6, st ? 34 : 16);
+  rr(x - 34, -560, 68, 560, 30); g.stroke();
+  g.beginPath(); for (let y = -500; y < -60; y += 70) { g.moveTo(x - 18, y); g.lineTo(x + 18, y + 35); } g.stroke();
+  g.fillStyle = col; rr(x - 26, -590, 52, 18, 9); g.fill(); g.restore(); g.shadowBlur = 0;
+}
+function waves(x, t, col, dir = 1, a = 1, n = 4) {
+  for (let i = 0; i < n; i++) { const ph = (t * 1.4 + i / n) % 1; g.save(); g.globalAlpha *= a * (1 - ph); glowStroke(col, 4, 14);
+    g.beginPath(); g.arc(x, -300, 60 + ph * 260, dir > 0 ? -.7 : Math.PI - .7, dir > 0 ? .7 : Math.PI + .7); g.stroke(); g.restore(); }
+}
+function desk(t) {
+  glowStroke(P.line, 5, 14); rr(DESK - 260, -300, 380, 300, 18); g.stroke();
+  g.beginPath(); g.moveTo(DESK - 260, -260); g.lineTo(DESK + 120, -260); g.stroke();
+  // register
+  rr(DESK - 230, -430, 120, 110, 12); g.stroke(); g.beginPath(); g.moveTo(DESK - 170, -320); g.lineTo(DESK - 170, -300); g.stroke();
+  // deactivation pad
+  const on = (t > 22.4 && t < 23.4) || (t > 38.9 && t < 39.8);
+  const ok = t > 39.3 && t < 39.8;
+  g.save(); glowStroke(on ? (ok ? GRN : P.acc) : P.soft, 5, on ? 30 : 8); g.fillStyle = on ? (ok ? 'rgba(77,255,154,.25)' : P.accSoft) : 'rgba(255,255,255,.04)';
+  rr(DESK - 70, -322, 150, 22, 8); g.fill(); g.stroke(); g.restore();
+  text('PAD', DESK + 5, -350, 26, P.soft, {weight: 600, shadow: false});
+}
+function item(kind, x, a) {   // hidden-tag items on the counter (x-ray look)
+  if (a <= 0) return; g.save(); g.globalAlpha *= a; glowStroke(P.line, 4, 10);
+  if (kind === 'shoe') { rr(x - 70, -360, 140, 60, 6); g.stroke(); g.beginPath(); g.moveTo(x - 70, -345); g.lineTo(x + 70, -345); g.stroke(); }
+  if (kind === 'book') { rr(x - 45, -390, 90, 90, 6); g.stroke(); g.beginPath(); g.moveTo(x - 32, -390); g.lineTo(x - 32, -300); g.stroke(); }
+  if (kind === 'box') { rr(x - 55, -380, 110, 80, 6); g.stroke(); g.beginPath(); g.moveTo(x - 55, -360); g.lineTo(x + 55, -360); g.stroke(); }
+  g.fillStyle = P.acc; g.shadowColor = P.acc; g.shadowBlur = 20; rr(x - 22, -336, 44, 9, 4); g.fill(); g.restore();
+}
+const bagFn = (live) => () => { glowStroke(P.line, 5, 10); g.beginPath(); g.moveTo(-30, 10); g.quadraticCurveTo(0, -40, 30, 10); g.stroke();
+  g.fillStyle = 'rgba(244,246,251,.10)'; rr(-75, 10, 150, 165, 14); g.fill(); g.stroke();
+  g.fillStyle = live ? P.acc : '#6c7080'; g.shadowColor = g.fillStyle; g.shadowBlur = live ? 22 : 0; rr(-30, 110, 60, 14, 5); g.fill(); g.shadowBlur = 0; };
+const shoeFn = () => { glowStroke(P.line, 5, 10); rr(-90, 0, 180, 80, 8); g.stroke(); g.fillStyle = P.acc; g.shadowColor = P.acc; g.shadowBlur = 22; rr(-25, 40, 50, 12, 5); g.fill(); g.shadowBlur = 0; };
+function profX(t) { return walkAt(t, PATH); }
+function camera(t, px) {
+  let c = {x: px * .9, y: -300, z: 1};
+  const zin = ease(prog(t, 7.6, 8.4)) * (1 - ease(prog(t, 11.9, 12.5)));
+  c = {x: lerp(c.x, -60, zin), y: lerp(c.y, -340, zin), z: lerp(1, 1.18, zin), r: 0};
+  return shake(shake(c, t, 1.98, .4, 16), t, 35.4, .35, 14);
+}
+const toScr = (cam, x, y) => ({x: 540 + (x - cam.x) * cam.z, y: 1080 + (y - cam.y) * cam.z});
+function tagInset(t, cam, hand) {
+  const a = easeOut(prog(t, 12.3, 12.8)) * (1 - prog(t, 25.6, 26.2));
+  if (a <= 0) return;
+  const live = stripLive(t), cx = 540, cy = 560;
+  g.save(); g.globalAlpha *= a;
+  const h = toScr(cam, hand.x, hand.y + 120 * S);
+  glowStroke(P.soft, 3, 0); g.setLineDash([10, 10]); g.beginPath(); g.moveTo(h.x, h.y); g.lineTo(cx, cy + 150); g.stroke(); g.setLineDash([]);
+  g.fillStyle = 'rgba(4,5,7,.92)'; glowStroke(P.line, 4, 18); rr(cx - 330, cy - 150, 660, 300, 30); g.fill(); g.stroke();
+  text('INSIDE THE TAG', cx, cy - 112, 28, P.soft, {weight: 600, shadow: false});
+  // the strip, ringing
+  const col = live ? P.acc : '#6c7080', amp = live ? 14 * (t < 20.7 ? 1 : .6) : 0;
+  g.save(); glowStroke(col, 10, live ? 26 : 0); g.beginPath();
+  for (let x = -240; x <= 240; x += 6) { const y = Math.sin(x / 480 * Math.PI + Math.PI / 2) * 0 + Math.sin(t * 40) * amp * Math.cos(x / 480 * Math.PI); x === -240 ? g.moveTo(cx + x, cy + y) : g.lineTo(cx + x, cy + y); }
+  g.stroke(); g.restore();
+  glowStroke(P.soft, 3, 0); rr(cx - 260, cy + 40, 520, 26, 8); g.stroke();
+  text(t > 15.2 && t < 17.9 ? 'rings like a tuning fork' : (live ? 'metal strip: LIVE' : 'metal strip: OFF'), cx, cy + 108, 34, live ? P.acc : P.line, {shadow: false});
+  if (t > 24.0 && t < 25.9) { g.save(); g.translate(cx + 200, cy - 40); g.rotate(-.18); g.globalAlpha *= easeOut(prog(t, 24.0, 24.25));
+    glowStroke(RED, 5, 12); rr(-120, -34, 240, 68, 10); g.stroke(); text('SKIPPED', 0, 2, 44, RED, {shadow: false}); g.restore(); }
+  g.restore();
+}
+function ui(t) {
+  const T = [[0, 3.9, 'YOU PAID. IT RANG.'], [4.0, 7.6, 'THE ANSWER IN 40 SEC'], [7.7, 17.8, 'WHAT THE GATE HEARS'], [17.9, 20.6, 'BUT YOU PAID'],
+    [20.7, 26.8, 'AT CHECKOUT'], [26.9, 37.4, 'THE TWIST'], [37.5, 40.1, 'THE FIX'], [40.2, END + 1, 'SEND THIS']];
+  for (const [a, b, s] of T) if (t >= a && t < b) tag(s, 540, 330, {col: ['THE FIX', 'THE TWIST', 'YOU PAID. IT RANG.'].includes(s) ? P.acc : P.line});
+  const fin = (a, b) => easeOut(prog(t, a, a + .3)) * (1 - prog(t, b - .3, b));
+  if (t > 8.2 && t < 12.3) { const a = fin(8.2, 12.3); text(t > 10.0 ? '58,000' : 'a silent tone', 540, 470, t > 10.0 ? 130 : 70, P.acc, {shadow: false, alpha: a}); text(t > 10.0 ? 'vibrations every second' : 'too high for you to hear', 540, 570, 40, P.line, {weight: 600, shadow: false, alpha: a}); }
+  if (t > 4.1 && t < 7.6) text('what it heard · what to do', 540, 420, 46, P.line, {shadow: false, alpha: fin(4.1, 7.6)});
+  if (t > 28.8 && t < 32.6) text('tags hidden at the factory', 540, 420, 46, P.acc, {shadow: false, alpha: fin(28.8, 32.6)});
+  if (t > 38.0 && t < 40.1) text('ask them to clear it', 540, 420, 52, GRN, {shadow: false, alpha: fin(38.0, 40.1)});
+  if (t > 40.2) { text('send this to the friend', 540, 420, 54, P.line, {shadow: false, alpha: fin(40.3, END + 2)}); text('who always gets stopped at the exit', 540, 484, 40, P.acc, {shadow: false, alpha: fin(41.0, END + 2)}); }
+}
+function scene(t, cam, pw, pose, talk) {
+  groundLine(0, -2600, 2600);
+  // exit sign + door frame
+  glowStroke(P.faint, 4, 0); rr(420, -720, 300, 720, 10); g.stroke(); text('EXIT', 570, -760, 34, P.soft, {weight: 600, shadow: false});
+  desk(t);
+  const items = easeOut(prog(t, 28.8, 29.4)) * (1 - prog(t, 33.0, 33.4));
+  item('shoe', DESK - 190 + 0, t < 33.1 ? easeOut(prog(t, 29.9, 30.4)) : 0); item('book', DESK - 40, items * easeOut(prog(t, 30.9, 31.3))); item('box', DESK + 60, items * easeOut(prog(t, 31.7, 32.1)));
+  const st = gateState(t);
+  pillar(GATE - 190, st, t);
+  if (st === 'red') { waves(GATE - 190, t, RED, 1, .8); waves(GATE + 190, t, RED, -1, .8); }
+  if (t > 7.7 && t < 17.9) { waves(GATE - 190, t, P.acc, 1, .9 * easeOut(prog(t, 7.7, 8.3))); if (t > 12.4) waves(GATE + 30, t * 1.3, P.acc, -1, .7); }
+  const carryShoe = t > 33.1 && t < 37.5;
+  const live = stripLive(t);
+  return {carryShoe, live, st};
+}
+function front(t, pw, pose, talk, {carryShoe, live, st}) {
+  const hold = {r: carryShoe ? shoeFn : (t < 37.5 || t > 38.0 ? bagFn(live) : null)};
+  const face = (pw.moving < 0 || (t > 22.3 && t < 24.0) || (t > 38.8 && t < 40.1)) ? -1 : 1;
+  const hands = actor(pw.x, 0, S, t, pose, {face, talk, walk: pw.phase, moving: pw.moving, hold, jump: (t > 2.0 && t < 2.6 ? Math.sin(prog(t, 2.0, 2.6) * Math.PI) * 60 : 0) + (t > 35.5 && t < 36.0 ? Math.sin(prog(t, 35.5, 36.0) * Math.PI) * 50 : 0)});
+  pillar(GATE + 190, st, t);
+  return hands;
+}
+window.draw = function (t) {
+  if (t < 0) return cover();
+  g.clearRect(0, 0, W, H); bgPremium(t);
+  const pw = profX(t), cam = camera(t, pw.x), pose = poseAt(t, ACT), talk = talkAt(t, WORDS) * .9;
+  let hands, sc; withCam(cam, () => { sc = scene(t, cam, pw, pose, talk); });
+  bloom(.5, 22);
+  withCam(cam, () => { hands = front(t, pw, pose, talk, sc); });
+  tagInset(t, cam, hands.r);
+  ui(t);
+  kineticLow(t, WORDS, {}, KEYS);
+};
+function cover() {
+  g.clearRect(0, 0, W, H); bgPremium(1);
+  const cam = {x: 0, y: -330, z: 1.12};
+  withCam(cam, () => { groundLine(0, -2600, 2600); pillar(-190, 'red', .1); waves(-190, .3, RED, 1, 1); waves(190, .3, RED, -1, 1);
+    actor(0, 0, S, 1, POSE.shock, {hold: {r: bagFn(true)}, jump: 40}); pillar(190, 'red', .1); });
+  bloom(.5, 22);
+  tag('PROF PIXEL · EVERYDAY SCIENCE', 540, 330);
+  text('YOU PAID.', 540, 470, 140, P.line, {shadow: false}); text('IT BEEPED.', 540, 610, 140, RED, {shadow: false});
+  text('here is what the gate heard', 540, 1480, 44, P.soft, {weight: 600, shadow: false});
+}
+window.ready = readyFonts;
+</script></body></html>

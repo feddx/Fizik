@@ -7,6 +7,7 @@ html,body{margin:0;background:#000} canvas{display:block}
 </style></head>
 <body><canvas id="c" width="1080" height="1920"></canvas>
 <script src="../../tools/pp.js"></script>
+<script src="../../tools/actor.js"></script>
 <script>
 // #015 Hot parked car. Premium. One world: line-art car (front = left) parked under the sun, study chart to the right.
 const WORDS = window.WORDS || [];
@@ -164,7 +165,7 @@ window.draw = function (t) {
   progress(t, [0, 3.7, 8.3, 20.6, 23.3, 31.3, 38, 44.5], END);
   ui(t);
   kineticLow(t, WORDS, {}, KEYS);
-  prof(930, 1770, .3, t, {look: -.6, bounce: pulse(t, 42.8, .4)});
+  narrator(t, WORDS, 950, 1430, .3, {end: END, hops: [42.8]});
 };
 function cover() {
   g.clearRect(0, 0, W, H); bgPremium(1);
