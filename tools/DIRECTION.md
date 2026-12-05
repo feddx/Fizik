@@ -64,7 +64,7 @@ Rules:
 - Each loop sits just before a natural drop-off point, so after the first explanation is "complete".
 - One CTA only. Prefer comment prompts tied to the content, or "follow for part 2" when a sequel exists. No DM-bait without a real DM deliverable.
 - On screen: show the beat as a small tag (e.g. "THE TWIST", "THE FIX") so the structure is visible on mute.
-- Captions: emphasis words big, connective words small (mixed-size kinetic), in the lower third.
+- Captions: emphasis words big, connective words small (mixed-size kinetic), at y=1300 (`CAP_Y` in pp.js; IG safe zone, Demir OK 12-05; was 1500) with a dark outline so they read over Prof.
 
 ## 5. X-ray / instrument language (from the "9G" reference, 2026-12-02)
 Use when the physics acts on a body or an object's insides. Keep the premium palette (black / white light / orange; red only for "danger" body parts).

@@ -233,14 +233,18 @@ function tag(label, x, y, {inverse = false, col = P.line} = {}) {
   text(label.toUpperCase(), x, y + 1, 26, inverse ? P.bg : col, {weight: 600, shadow: false});
 }
 // lower-third kinetic word (white, accent for keys)
+const CAP_Y = 1300; // IG safe zone (Demir OK 12-05); was 1500
 function kineticLow(t, words, num = {}, keys = {}) {
   if (!_TOK) kinetic(-1, words, num, keys);       // builds tokens
   let cur = null;
   for (let i = 0; i < _TOK.length; i++) { const nx = _TOK[i + 1] ? _TOK[i + 1].s : _TOK[i].e + .6; if (t >= _TOK[i].s && t < Math.min(nx, _TOK[i].e + .7)) cur = _TOK[i]; }
   if (!cur) return;
   const sc = .9 + .1 * back(prog(t, cur.s, cur.s + .14));
-  g.save(); g.translate(W / 2, 1500); g.scale(sc, sc);
-  text(cur.show, 0, 0, cur.show.length > 9 ? 84 : 100, cur.col === C.white ? P.line : P.acc, {shadow: false});
+  g.save(); g.translate(W / 2, CAP_Y); g.scale(sc, sc);
+  const fs = cur.show.length > 9 ? 84 : 100;   // dark outline: caption now sits over Prof's coat/legs
+  g.font = `700 ${fs}px Fredoka`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  g.strokeStyle = 'rgba(4,5,7,.92)'; g.lineWidth = fs * .16; g.strokeText(cur.show, 0, 0);
+  text(cur.show, 0, 0, fs, cur.col === C.white ? P.line : P.acc, {shadow: false});
   g.restore();
 }
 
@@ -301,7 +305,7 @@ function callout(label, px, py, tx, ty, col = P.line) {
 }
 // karaoke caption: chunk of ~3-4 words in a box, active word in accent
 let _CH = null;
-function captionChunk(t, words, y = 1500) {
+function captionChunk(t, words, y = CAP_Y) {
   if (!_CH) { _CH = []; let cur = [];
     for (let i = 0; i < words.length; i++) { const w = words[i]; if (w.w.startsWith('-') && cur.length) { cur[cur.length - 1].w += w.w; continue; }
       cur.push({...w}); const gapNext = words[i + 1] ? words[i + 1].s - w.e : 9;
