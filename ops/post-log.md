@@ -18,7 +18,7 @@
 
 ## Backlog (finished, not posted), in order
 1. #003 paper → Moon (old non-pp.js anim; needs a manual premium port; miles in caption)
-**Backlog is below 4. Produce 3 new videos for 12-06 on the next run (topics: ideas/ shortlist; Sonnet hooks).**
+**Backlog is below 4. Do NOT produce: send Demir topic + hook proposals and wait for his approval (rule 12-05).**
 Note: Buffer also holds another channel's posts (paintingsunfold IG). Count them toward the 10-scheduled limit.
 Not posting: #001/#002 brick (old format, same topics already posted).
 

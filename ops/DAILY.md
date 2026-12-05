@@ -1,8 +1,9 @@
 # Prof Pixel daily runbook (run by the scheduled task, every day)
 
-**Autonomy (Demir, 2026-12-02):** posting and production are fully mine. Do not wait for instructions or ask for approval on topics, scripts, hooks, captions, covers or posting times. Just do it and report.
-The only thing that still needs Demir's OK is changing the overall format/style (e.g. a new visual language or length policy) based on a performance review. Propose it, then wait.
-**Pipeline health:** keep at least 4 finished, unposted videos in the backlog. If it drops below 4, start a Sonnet 5.5 research agent for new everyday topics (US-relatable, verified science; see ideas/) and produce enough videos to refill it the same day. Use the tools/DIRECTION.md §1-5 rules: premium style, script formula, x-ray/instrument language where it fits, a share CTA.
+**APPROVAL GATE (Demir, 2026-12-05, overrides the 12-02 autonomy note): NEVER produce a video (VO, render, credits) without Demir's explicit OK.**
+Daily run = check state + 3-day review + post already-approved finished videos + PROPOSE new topics with hooks (use `.claude/skills/hook-craft`). Then stop and wait for his pick.
+Topic filter (from his 12-05 reference videos): an everyday moment the viewer has lived (airport swab, speed camera, self-checkout, new-tire hairs), told in everyday talk as if it were technical. Never "pure physics". See `ideas/reference-2026-12-05.md`.
+Format/style changes still need his OK too.
 
 Buffer org "My organization" 6b0e43e058201de21e75cf8c · Instagram professor.pixell 6b0efb4d8541f09ecb0bc829 · YouTube Professor Pixel 6b0ea22e8541f09ecb072309
 
@@ -22,9 +23,9 @@ Buffer org "My organization" 6b0e43e058201de21e75cf8c · Instagram professor.pix
 
 ## 3. Pick today's videos
 - Backlog order (finished, unposted): see `ops/post-log.md` "Backlog". Backlog videos predate the script formula and are posted as they are, in the premium style. All newly produced videos follow the formula.
-- If the backlog is empty, produce a new video (step 4).
+- If the backlog is empty, send topic+hook proposals and wait. Step 4 runs only after Demir approves a topic and hook.
 
-## 4. New video production
+## 4. New video production (only after Demir's approval)
 - Topic: `ideas/` shortlist (everyday, US-relatable).
 - Hooks: a **Sonnet 5.5 agent** writes at least 6 hook options. Each is grounded in a named psychological lever: curiosity gap, self-relevance, contradiction/myth, loss aversion, identity, prediction/participation. Then Opus picks and sharpens the best one. The agent must also draft the full **script formula** from tools/DIRECTION.md §4: hook, concrete promise, value 1, open loop 1, value 2, open loop 2, payoff, CTA. Opus edits it for truth and flow. Log both in `script.md`.
 - Follow `tools/DIRECTION.md` (hook checklist + camera plan) and the guardrails from the research.
