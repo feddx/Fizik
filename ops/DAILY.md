@@ -2,6 +2,7 @@
 
 **APPROVAL GATE (Demir, 2026-12-05, overrides the 12-02 autonomy note): NEVER produce a video (VO, render, credits) without Demir's explicit OK.**
 Daily run = check state + 3-day review + post already-approved finished videos + PROPOSE new topics with hooks (use `.claude/skills/hook-craft`). Then stop and wait for his pick.
+**Once Demir approves topics (12-05: "Olur üret. Bana sorma otomasyondasın"), run the whole pipeline for them end to end (script, VO, render, mix, schedule) without asking again.** New topics still need his pick.
 Topic filter (from his 12-05 reference videos): an everyday moment the viewer has lived (airport swab, speed camera, self-checkout, new-tire hairs), told in everyday talk as if it were technical. Never "pure physics". See `ideas/reference-2026-12-05.md`.
 Format/style changes still need his OK too.
 
