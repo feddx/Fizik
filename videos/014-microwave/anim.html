@@ -1,0 +1,217 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:Fredoka;font-weight:700;src:url(../../tools/fonts/fredoka-latin-700-normal.woff2)}
+@font-face{font-family:Fredoka;font-weight:600;src:url(../../tools/fonts/fredoka-latin-600-normal.woff2)}
+html,body{margin:0;background:#000} canvas{display:block}
+</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="../../tools/pp.js"></script>
+<script>
+// #014 Microwave: lava outside, ice inside. Premium + x-ray. One world: food slab (side x-ray) inside a microwave, then top view of the plate.
+const WORDS = window.WORDS || [];
+const END = 53.2;
+const KEYS = {microwaves: 1, inch: 1, outer: 1, middle: 1, lava: 1, ice: 1, fix: 1, 'fix.': 1, wave: 1, five: 1, peaks: 1, blasted: 1, cold: 1, 'cold.': 1,
+  one: 1, deeper: 1, 'deeper.': 1, turntable: 1, ring: 1, hole: 1, stir: 1, halfway: 1, minute: 1, center: 1, 'center.': 1, frozen: 1, slowly: 1, waits: 1, 'waits.': 1};
+for (const k in KEYS) KEYS[k] = C.yellow;
+
+const IN = 70;                       // 1 inch = 70 world px
+const SLAB = {x0: -280, x1: 280, y0: -260, y1: -50};   // 8 in x 3 in leftovers, side view
+const LAM = 4.8 * IN, KW = 2 * Math.PI / LAM;          // 2.45 GHz wavelength ≈ 4.8 in (12.2 cm)
+const COLD = [95, 180, 255], WARM = [255, 138, 61], HOT = [255, 226, 190];
+function tcol(v, a = 1) {
+  v = clamp(v); let c;
+  if (v < .7) { const p = v / .7; c = COLD.map((x, i) => x + (WARM[i] - x) * p); } else { const p = (v - .7) / .3; c = WARM.map((x, i) => x + (HOT[i] - x) * p); }
+  return `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
+}
+// microwave reach: strong in the outer inch, almost nothing past it
+const reach = d => clamp(1 - .42 * d) / (1 + Math.exp((d - 1.05) / .12));
+const spotMod = x => Math.pow(Math.sin(KW * (x - 84) + Math.PI / 2), 2);  // standing-wave intensity, peaks every 2.4 in
+
+// ---------- side-view slab ----------
+function slab(t, a = 1) {
+  if (a <= 0) return;
+  const on = easeOut(prog(t, 0, 1.3));
+  const mod = ease(prog(t, 18.0, 19.6)) * (1 - ease(prog(t, 22.6, 23.6)));
+  const crawl = ease(prog(t, 29.0, 32.6)) * (1 - prog(t, 33.0, 33.4));
+  const cs = IN / 4;
+  g.save(); g.globalAlpha *= a;
+  for (let y = SLAB.y0; y < SLAB.y1 - 1; y += cs) for (let x = SLAB.x0; x < SLAB.x1 - 1; x += cs) {
+    const cx = x + cs / 2, cy = y + cs / 2;
+    const d = Math.min(cx - SLAB.x0, SLAB.x1 - cx, cy - SLAB.y0, SLAB.y1 - cy) / IN;
+    let v = reach(d) * on;
+    if (mod > 0) v *= lerp(1, .15 + .85 * spotMod(cx), mod);
+    v += crawl * .22 * Math.exp(-Math.max(0, d - 1) / .35);
+    v *= .92 + .08 * Math.sin(t * 6 + cx * .05 + cy * .07);
+    g.fillStyle = tcol(v, .9); rr(x + 2, y + 2, cs - 4, cs - 4, 3); g.fill();
+  }
+  glowStroke(P.line, 4, 14); rr(SLAB.x0 - 6, SLAB.y0 - 6, SLAB.x1 - SLAB.x0 + 12, SLAB.y1 - SLAB.y0 + 12, 14); g.stroke();
+  // dish
+  glowStroke(P.soft, 4, 10); g.beginPath(); g.moveTo(SLAB.x0 - 40, SLAB.y0 + 40); g.lineTo(SLAB.x0 - 20, SLAB.y1 + 24); g.lineTo(SLAB.x1 + 20, SLAB.y1 + 24); g.lineTo(SLAB.x1 + 40, SLAB.y0 + 40); g.stroke();
+  g.shadowBlur = 0; g.restore();
+}
+function box(a) {
+  if (a <= 0) return; g.save(); g.globalAlpha *= a;
+  glowStroke(P.line, 5, 18); rr(-470, -640, 940, 720, 26); g.stroke();
+  glowStroke(P.faint, 3, 0); rr(-440, -610, 880, 660, 16); g.stroke();
+  groundLine(80, -700, 700); g.restore();
+}
+function waveLine(t, a) {
+  if (a <= 0) return;
+  const y0 = -470, x0 = -440, x1 = 440;
+  const stand = ease(prog(t, 17.6, 18.8));
+  g.save(); g.globalAlpha *= a; glowStroke(P.acc, 5, 22); g.beginPath();
+  for (let x = x0; x <= x1; x += 6) {
+    // bouncing packet (you, the wave) → standing wave
+    const c = x0 + (Math.abs(((t - 12.4) * 380) % (2 * (x1 - x0)) - (x1 - x0)));
+    const pk = Math.exp(-Math.pow((x - c) / (LAM * .7), 2)) * Math.sin(KW * (x - c) * 1 + t * 12);
+    const st = Math.sin(KW * (x - 84) + Math.PI / 2) * Math.cos(t * 9);
+    const y = y0 - 70 * lerp(pk, st, stand);
+    x === x0 ? g.moveTo(x, y) : g.lineTo(x, y);
+  }
+  g.stroke(); g.shadowBlur = 0;
+  // hot-spot beams
+  if (stand > 0) for (let x = 84 - 2 * LAM / 2 * 3; x <= 440; x += LAM / 2) if (x > -440) {
+    const k = stand * (.6 + .4 * pulse(t, 19.9, .6));
+    const gr = g.createLinearGradient(0, y0, 0, SLAB.y0); gr.addColorStop(0, 'rgba(255,138,61,0)'); gr.addColorStop(1, `rgba(255,138,61,${.35 * k})`);
+    g.fillStyle = gr; g.fillRect(x - 22, y0, 44, SLAB.y0 - y0);
+    g.fillStyle = P.acc; g.shadowColor = P.acc; g.shadowBlur = 20; g.beginPath(); g.arc(x, SLAB.y0 - 14, 9 * k, 0, 7); g.fill(); g.shadowBlur = 0;
+  }
+  // wavelength ruler
+  const ra = easeOut(prog(t, 14.2, 14.8)) * (1 - prog(t, 17.2, 17.6));
+  if (ra > 0) { g.globalAlpha = a * ra; glowStroke(P.line, 3, 8); const xa = -LAM / 2, xb = LAM / 2, yy = y0 - 120;
+    g.beginPath(); g.moveTo(xa, yy + 14); g.lineTo(xa, yy); g.lineTo(xb, yy); g.lineTo(xb, yy + 14); g.stroke(); g.shadowBlur = 0;
+    text('≈ 5 in', 0, yy - 34, 44, P.line, {shadow: false}); }
+  // spot spacing
+  const sa = easeOut(prog(t, 18.8, 19.3)) * (1 - prog(t, 22.8, 23.3));
+  if (sa > 0) { g.globalAlpha = a * sa; text('2.4 in', 84 + LAM / 4, SLAB.y0 - 60, 34, P.acc, {shadow: false});
+    glowStroke(P.acc, 3, 6); g.beginPath(); g.moveTo(90, SLAB.y0 - 34); g.lineTo(84 + LAM / 2 - 6, SLAB.y0 - 34); g.stroke(); }
+  g.restore();
+}
+// twist: penetration arrows + 1-inch boundary
+function reachOverlay(t) {
+  const a = easeOut(prog(t, 25.8, 26.6)) * (1 - prog(t, 32.8, 33.3));
+  if (a <= 0) return; g.save(); g.globalAlpha *= a;
+  g.setLineDash([12, 10]); glowStroke(P.line, 3, 10); rr(SLAB.x0 + IN, SLAB.y0 + IN, SLAB.x1 - SLAB.x0 - 2 * IN, SLAB.y1 - SLAB.y0 - 2 * IN, 8); g.stroke(); g.setLineDash([]); g.shadowBlur = 0;
+  const k = (t * 1.3) % 1;
+  for (let x = SLAB.x0 + 60; x < SLAB.x1 - 40; x += 90) { g.save(); g.globalAlpha *= 1 - k; arrow(x, SLAB.y0 - 110 + k * 90, x, SLAB.y0 - 20 + k * 90, P.acc, 7, 20); g.restore(); }
+  for (const s of [-1, 1]) { const xe = s < 0 ? SLAB.x0 : SLAB.x1; g.save(); g.globalAlpha *= 1 - k; arrow(xe + s * (110 - k * 90), -155, xe + s * (20 - k * 90), -155, P.acc, 7, 20); g.restore(); }
+  callout('1 inch', SLAB.x1 - IN / 2, SLAB.y1 - IN / 2, SLAB.x1 + 20, SLAB.y1 + 110, P.line);
+  // slow crawl inward
+  const c = prog(t, 29.0, 32.8);
+  if (c > 0) for (const [x, y, ang] of [[0, SLAB.y0 + IN + 10, Math.PI / 2], [SLAB.x0 + IN + 10, -155, 0], [SLAB.x1 - IN - 10, -155, Math.PI]])
+    chevrons(x + Math.cos(ang) * c * 30, y + Math.sin(ang) * c * 30, 2, ang, t, {size: 20, gap: 14, col: P.soft});
+  g.restore();
+}
+// ---------- top view: plate, mound → ring ----------
+function plate(t, a) {
+  if (a <= 0) return;
+  g.save(); g.globalAlpha *= a; g.translate(0, -155);
+  const spin = (t - 33.4) * .9 * (1 - ease(prog(t, 39.6, 40.2)));
+  glowStroke(P.line, 5, 18); g.beginPath(); g.arc(0, 0, 360, 0, 7); g.stroke();
+  glowStroke(P.faint, 3, 0); g.beginPath(); g.arc(0, 0, 330, 0, 7); g.stroke(); g.shadowBlur = 0;
+  // fixed hot spots (they don't move with the plate)
+  if (t < 40) for (let x = -252; x <= 252; x += 168) for (let y = -252; y <= 252; y += 168) if (x * x + y * y < 330 * 330) {
+    g.save(); g.globalAlpha *= .5 + .3 * Math.sin(t * 8 + x); glowStroke(P.acc, 3, 14); g.beginPath(); g.arc(x, y, 18, 0, 7); g.stroke(); g.restore(); }
+  const R = 3.2 * IN, kr = ease(prog(t, 40.3, 42.4)), ri = 1.5 * IN * kr, ro = Math.sqrt(R * R + ri * ri);
+  const heatOn = .55 + .45 * ease(prog(t, 42.3, 43.2));
+  const eq = ease(prog(t, 43.4, 47.9));
+  const cs = IN / 4;
+  g.rotate(spin);
+  for (let y = -ro; y < ro; y += cs) for (let x = -ro; x < ro; x += cs) {
+    const cx = x + cs / 2, cy = y + cs / 2, r = Math.hypot(cx, cy);
+    if (r > ro || r < ri) continue;
+    const d = Math.min(ro - r, ri > 2 ? r - ri : 99) / IN;
+    let v = reach(d) * heatOn * (.9 + .1 * Math.sin(3 * Math.atan2(cy, cx)));
+    v = lerp(v, .82, eq);
+    g.fillStyle = tcol(v, .9); rr(x + 2, y + 2, cs - 4, cs - 4, 3); g.fill();
+  }
+  // turntable spin marks
+  if (t < 40) { glowStroke(P.soft, 3, 6); g.beginPath(); g.arc(0, 0, 300, 0, .5); g.stroke(); g.beginPath(); g.arc(0, 0, 300, Math.PI, Math.PI + .5); g.stroke(); }
+  g.restore();
+  // stir + rest timer (screen-stable within the plate frame)
+  g.save(); g.globalAlpha *= a; g.translate(0, -155);
+  const st = easeOut(prog(t, 43.2, 43.6)) * (1 - prog(t, 44.4, 44.8));
+  if (st > 0) { g.save(); g.globalAlpha *= st; g.rotate(t * 5); glowStroke(P.line, 6, 18); g.beginPath(); g.arc(0, 0, 3.6 * IN, 0, 4.4); g.stroke(); arrow(Math.cos(4.4) * 3.6 * IN, Math.sin(4.4) * 3.6 * IN, Math.cos(4.7) * 3.6 * IN, Math.sin(4.7) * 3.6 * IN, P.line, 6, 26); g.restore(); }
+  const tm = prog(t, 44.6, 47.9);
+  if (t > 44.5 && t < 48.6) { glowStroke(P.faint, 8, 0); g.beginPath(); g.arc(0, 0, 70, 0, 7); g.stroke(); glowStroke(P.acc, 8, 18); g.beginPath(); g.arc(0, 0, 70, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * tm); g.stroke(); g.shadowBlur = 0;
+    text(`0:${String(Math.round(tm * 60)).padStart(2, '0')}`, 0, 4, 44, P.line, {shadow: false}); }
+  g.restore();
+}
+
+// ---------- timeline ----------
+const CAM = [
+  {t: 0, x: 0, y: -155, z: 1.42}, {t: 4.9, x: 0, y: -160, z: 1.52, e: 'lin'},
+  {t: 6.6, x: 0, y: -260, z: .95}, {t: 12.6, x: 0, y: -265, z: .97, e: 'lin'},
+  {t: 14.0, x: 0, y: -330, z: 1.02}, {t: 23.2, x: 0, y: -320, z: 1.04, e: 'lin'},
+  {t: 24.4, x: 0, y: -155, z: 1.95, r: .02}, {t: 25.6, x: 0, y: -155, z: 2.0, r: .02, e: 'lin'},
+  {t: 26.8, x: 20, y: -150, z: 1.3, r: 0}, {t: 32.9, x: 20, y: -150, z: 1.33, e: 'lin'},
+  {t: 34.0, x: 0, y: -160, z: 1.12}, {t: 39.6, x: 0, y: -160, z: 1.14, e: 'lin'},
+  {t: 40.6, x: 0, y: -160, z: 1.18}, {t: 48.3, x: 0, y: -160, z: 1.2, e: 'lin'},
+  {t: 49.6, x: 0, y: -170, z: .92}, {t: END, x: 0, y: -170, z: .94, e: 'lin'},
+];
+const camera = t => shake(camAt(t, CAM), t, 19.95, .3, 8);
+
+function ui(t) {
+  if (t < 11.8) hud('the middle', t < 1.2 ? '…' : 'ICE COLD', 70, 120, {valCol: '#5fb4ff'});
+  else if (t < 23.4) hud('hot spots', t > 18.8 ? 'every 2.4 in' : t > 17.5 ? 'stacking' : '?', 70, 120, {valCol: P.acc});
+  else if (t < 25.7) hud('the middle', 'STILL COLD', 70, 120, {valCol: '#5fb4ff'});
+  else if (t < 32.9) gauge2('microwave reach', '1', 'inch', .33, .2, 60, 90);
+  else if (t < 39.6) hud('the middle', 'STILL COLD', 70, 120, {valCol: '#5fb4ff'});
+  else if (t < 48.4) hud('the middle', t > 47.4 ? 'WARM' : t > 42.4 ? 'heating' : '…', 70, 120, {valCol: t > 47.4 ? P.acc : P.line});
+  const T = [[0, 4.9, 'LEFTOVERS, X-RAY'], [5.0, 11.8, 'THE ANSWER IN 40 SEC'], [11.9, 23.4, 'STEP 1 · YOU ARE THE WAVE'], [23.5, 25.6, 'NOT THE REAL PROBLEM'],
+    [25.7, 32.9, 'THE TWIST'], [33.0, 39.6, 'THE PART MOST MISS'], [39.7, 48.4, 'THE FIX'], [48.5, END, 'SEND THIS']];
+  for (const [a, b, s] of T) if (t >= a && t < b) tag(s, 540, 330, {col: ['THE FIX', 'THE TWIST', 'THE PART MOST MISS', 'NOT THE REAL PROBLEM'].includes(s) ? P.acc : P.line});
+  const fin = (a, b) => easeOut(prog(t, a, a + .35)) * (1 - prog(t, b - .3, b));
+  if (t < 4.9) { text('ONLY THE OUTER INCH', 540, 420, 76, P.line, {shadow: false, alpha: fin(0, 4.9)}); text('gets heated. the middle just waits.', 540, 492, 38, P.soft, {weight: 600, shadow: false, alpha: fin(0, 4.9)}); }
+  if (t > 5 && t < 11.8) text('lava outside · ice inside', 540, 420, 56, P.line, {shadow: false, alpha: fin(7.6, 11.8)});
+  if (t > 25.7 && t < 32.9) text('microwaves reach ≈ 1 in (2.5 cm)', 540, 420, 46, P.line, {shadow: false, alpha: fin(26.6, 32.9)});
+  if (t > 28.8 && t < 32.9) text('deeper = waits for slow heat', 540, 478, 36, P.soft, {weight: 600, shadow: false, alpha: fin(28.9, 32.9)});
+  if (t > 33 && t < 39.6) text('turntable: evens hot spots, not depth', 540, 420, 44, P.line, {shadow: false, alpha: fin(35.9, 39.6)});
+  if (t > 39.7 && t < 48.4) { const s = ['1 · ring, hole in the middle', '2 · stir halfway', '3 · rest 1 minute'], at = [40.2, 43.3, 44.6];
+    for (let i = 0; i < 3; i++) text(s[i], 540, 410 + i * 54, 42, i === 2 && t > 44.6 ? P.acc : P.line, {shadow: false, alpha: fin(at[i], 48.4)}); }
+  if (t > 48.5) { text('send this to the friend', 540, 420, 54, P.line, {shadow: false, alpha: fin(48.8, END + 1)});
+    text('who always gets the frozen bite', 540, 484, 40, P.acc, {shadow: false, alpha: fin(49.6, END + 1)}); }
+}
+function progress(t, scenes, end) {
+  const x0 = 640, x1 = 1010, y = 150, n = scenes.length - 1;
+  let p = 0; for (let i = 0; i < n; i++) if (t >= scenes[i]) p = i + clamp((t - scenes[i]) / ((scenes[i + 1] || end) - scenes[i]));
+  g.fillStyle = P.faint; rr(x0, y - 3, x1 - x0, 6, 3); g.fill();
+  g.save(); g.shadowColor = P.acc; g.shadowBlur = 14; g.fillStyle = P.acc; rr(x0, y - 3, (x1 - x0) * clamp(p / n), 6, 3); g.fill(); g.restore();
+}
+
+window.draw = function (t) {
+  if (t < 0) return cover();
+  g.clearRect(0, 0, W, H); bgPremium(t);
+  const topA = ease(prog(t, 33.0, 34.0)), sideA = 1 - topA;
+  const boxA = easeOut(prog(t, 5.2, 6.4)) * (1 - ease(prog(t, 23.2, 24.2)));
+  const waveA = easeOut(prog(t, 11.9, 12.6)) * (1 - prog(t, 23.0, 23.6));
+  withCam(camera(t), () => {
+    box(boxA * sideA);
+    waveLine(t, waveA);
+    slab(t, sideA);
+    // hook: microwave energy hitting the surface from frame 0
+    if (t < 5.2) { const k = (t * 1.6) % 1; g.save(); g.globalAlpha *= (1 - k) * (1 - prog(t, 4.6, 5.2));
+      glowStroke(P.acc, 5, 20); for (let i = 0; i < 3; i++) { g.beginPath(); g.rect(SLAB.x0 - 30 - 80 * (1 - k) - i * 40, SLAB.y0 - 30 - 80 * (1 - k) - i * 40, SLAB.x1 - SLAB.x0 + 60 + 160 * (1 - k) + i * 80, SLAB.y1 - SLAB.y0 + 60 + 160 * (1 - k) + i * 80); g.globalAlpha *= .6; g.stroke(); } g.restore(); }
+    if (t > 1.4 && t < 4.9) { callout('HOT', SLAB.x0 + 18, SLAB.y0 + 18, SLAB.x0 - 30, SLAB.y0 - 110, P.acc); callout('COLD', 0, -155, 170, 70, '#5fb4ff'); }
+    if (t > 23.5 && t < 25.6) { g.save(); g.globalAlpha *= .6 + .4 * Math.sin(t * 8); glowStroke('#5fb4ff', 4, 22); rr(SLAB.x0 + IN + 6, SLAB.y0 + IN + 6, SLAB.x1 - SLAB.x0 - 2 * IN - 12, SLAB.y1 - SLAB.y0 - 2 * IN - 12, 8); g.stroke(); g.restore(); }
+    reachOverlay(t);
+    plate(t, topA);
+  });
+  bloom(.5, 22);
+  progress(t, [0, 5, 11.9, 23.5, 25.7, 33, 39.7, 48.5], END);
+  ui(t);
+  kineticLow(t, WORDS, {}, KEYS);
+  prof(930, 1770, .3, t, {look: -.6, bounce: pulse(t, 47.9, .4)});
+};
+function cover() {
+  g.clearRect(0, 0, W, H); bgPremium(1);
+  withCam({x: 0, y: -155, z: 1.5, r: -.02}, () => { slab(3); callout('HOT', SLAB.x0 + 18, SLAB.y0 + 18, SLAB.x0 - 20, SLAB.y0 - 100, P.acc); callout('ICE', 0, -155, 200, -360, '#5fb4ff'); });
+  bloom(.5, 22);
+  tag('LEFTOVERS, X-RAY', 540, 330);
+  text('LAVA OUTSIDE.', 540, 430, 88, P.acc, {shadow: false}); text('ICE INSIDE.', 540, 530, 88, '#5fb4ff', {shadow: false});
+  text('why your microwave does this', 540, 1420, 44, P.line, {shadow: false});
+  text('PROF PIXEL · EVERYDAY PHYSICS', 540, 1690, 34, P.soft, {weight: 600, shadow: false});
+}
+window.ready = readyFonts;
+</script></body></html>

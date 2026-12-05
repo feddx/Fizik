@@ -1,0 +1,179 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:Fredoka;font-weight:700;src:url(../../tools/fonts/fredoka-latin-700-normal.woff2)}
+@font-face{font-family:Fredoka;font-weight:600;src:url(../../tools/fonts/fredoka-latin-600-normal.woff2)}
+html,body{margin:0;background:#000} canvas{display:block}
+</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="../../tools/pp.js"></script>
+<script>
+// #015 Hot parked car. Premium. One world: line-art car (front = left) parked under the sun, study chart to the right.
+const WORDS = window.WORDS || [];
+const END = 48.8;
+const KEYS = {parked: 1, '19': 1, '10': 1, habit: 1, sunlight: 1, windshield: 1, glass: 1, 'glass.': 1, cooking: 1, 'cooking.': 1, cracking: 1, 'barely.': 1,
+  stanford: 1, difference: 1, 'difference.': 1, '43': 1, hotter: 1, mild: 1, '72': 1, '117': 1, '117.': 1, back: 1, bag: 1, phone: 1, friend: 1};
+for (const k in KEYS) KEYS[k] = C.yellow;
+const SUN = {x: -900, y: -1150};
+const HOT = '#ff4d2e';
+
+function carPath() {
+  g.beginPath();
+  g.moveTo(-470, -70); g.quadraticCurveTo(-470, -140, -400, -150); g.lineTo(-270, -160);
+  g.quadraticCurveTo(-200, -290, -120, -300); g.lineTo(230, -300); g.quadraticCurveTo(330, -280, 380, -160);
+  g.lineTo(440, -150); g.quadraticCurveTo(470, -140, 470, -70); g.lineTo(470, -40); g.lineTo(-470, -40); g.closePath();
+}
+function windshield() { g.beginPath(); g.moveTo(-262, -168); g.quadraticCurveTo(-200, -280, -128, -290); }
+function seat(x) { glowStroke(P.soft, 5, 8); g.beginPath(); g.moveTo(x - 70, -95); g.lineTo(x + 20, -95); g.lineTo(x + 40, -230); g.stroke(); }
+function drawCar(t, heat, {winOpen = 0, backOpen = 0} = {}) {
+  if (heat > 0) { g.save(); g.globalAlpha *= .15 + .55 * heat; g.fillStyle = heat > .8 ? 'rgba(255,77,46,.55)' : P.accSoft; carPath(); g.fill(); g.restore(); }
+  glowStroke(P.line, 5, 20); carPath(); g.stroke();
+  glowStroke(P.line, 6, 22); windshield(); g.stroke();
+  // side windows
+  g.save(); g.fillStyle = 'rgba(244,246,251,.06)'; glowStroke(P.soft, 3, 8);
+  for (const [a, b] of [[-190, 30], [60, 250]]) { g.beginPath(); g.moveTo(a, -150); g.lineTo(a + 25, -262); g.lineTo(b - 20, -262); g.lineTo(b, -150); g.closePath(); g.fill(); g.stroke(); }
+  g.restore();
+  if (winOpen > 0) { g.save(); g.fillStyle = P.bg; g.fillRect(-160, -264, 160, 26 * winOpen); g.setLineDash([8, 8]); glowStroke(P.acc, 3, 12); g.beginPath(); g.moveTo(-162, -262 + 26 * winOpen); g.lineTo(-10, -262 + 26 * winOpen); g.stroke(); g.restore();
+    if (winOpen > .9) callout('1.5 in gap', -90, -255, -90, -420, P.acc); }
+  // dashboard + seats
+  glowStroke(P.line, 5, 12); g.beginPath(); g.moveTo(-262, -168); g.lineTo(-180, -150); g.lineTo(-170, -110); g.stroke();
+  seat(-40); seat(190);
+  // rear door outline (opens for the fix)
+  g.save(); glowStroke(backOpen > 0 ? P.acc : P.faint, 3, backOpen > 0 ? 14 : 0); g.translate(55, -40); g.rotate(-.5 * backOpen); g.beginPath(); g.rect(0, -230, 200 * (1 - .35 * backOpen), 230); g.stroke(); g.restore();
+  for (const x of [-300, 300]) { g.fillStyle = P.bg; g.beginPath(); g.arc(x, -40, 62, 0, 7); g.fill(); glowStroke(P.line, 5, 16); g.beginPath(); g.arc(x, -40, 62, 0, 7); g.stroke(); }
+  g.shadowBlur = 0;
+}
+function sun(t, a = 1) {
+  g.save(); g.globalAlpha *= a; glowStroke(P.line, 6, 40); g.beginPath(); g.arc(SUN.x, SUN.y, 90, 0, 7); g.stroke();
+  for (let i = 0; i < 12; i++) { const an = i / 12 * 6.283 + t * .2; g.beginPath(); g.moveTo(SUN.x + Math.cos(an) * 120, SUN.y + Math.sin(an) * 120); g.lineTo(SUN.x + Math.cos(an) * 160, SUN.y + Math.sin(an) * 160); g.stroke(); }
+  g.restore();
+}
+// sunlight ray (you) entering the windshield, hitting dash/seat
+function ray(t, x1, y1, t0, a = 1) {
+  const k = easeOut(prog(t, t0, t0 + .7)); if (k <= 0) return;
+  const x0 = SUN.x + 120, y0 = SUN.y + 120;
+  g.save(); g.globalAlpha *= a; g.setLineDash([40, 20]); g.lineDashOffset = -t * 300; glowStroke(P.line, 5, 22);
+  g.beginPath(); g.moveTo(x0, y0); g.lineTo(lerp(x0, x1, k), lerp(y0, y1, k)); g.stroke(); g.restore();
+}
+function heatWave(x0, y0, x1, y1, t, col = P.acc, a = 1) { // wavy infrared ray that bounces off the glass
+  g.save(); g.globalAlpha *= a; glowStroke(col, 4, 16); g.beginPath();
+  const n = 30; for (let i = 0; i <= n; i++) { const p = i / n, x = lerp(x0, x1, p), y = lerp(y0, y1, p), dx = y1 - y0, dy = x0 - x1, L = Math.hypot(dx, dy) || 1, w = Math.sin(p * 18 - t * 10) * 9;
+    i ? g.lineTo(x + dx / L * w, y + dy / L * w) : g.moveTo(x + dx / L * w, y + dy / L * w); } g.stroke(); g.restore();
+}
+// study chart (Pediatrics 2005, McLaren, Null, Quinn): rise above outside temp
+const BARS = [[10, 19, 24.0], [20, 29, 24.6], [30, 34, 25.2], [60, 43, 28.6]];
+function chart(t, a) {
+  if (a <= 0) return; g.save(); g.globalAlpha *= a; g.translate(1300, 0);
+  groundLine(0, -60, 560);
+  BARS.forEach(([m, v, at], i) => { const k = easeOut(prog(t, at, at + .7)), h = v * 11 * k, x = i * 135;
+    g.save(); g.shadowColor = i === 3 ? HOT : P.acc; g.shadowBlur = 20; g.fillStyle = i === 3 ? HOT : P.acc; rr(x, -h, 90, h, 8); g.fill(); g.restore();
+    if (k > .2) text(`+${Math.round(v * k)}°F`, x + 45, -h - 36, 40, P.line, {shadow: false});
+    text(`${m} min`, x + 45, 44, 30, P.soft, {weight: 600, shadow: false}); });
+  // cracked window line
+  const c = easeOut(prog(t, 25.2, 26.0));
+  if (c > 0) { g.save(); g.globalAlpha *= c; g.setLineDash([12, 10]); glowStroke(P.line, 3, 8); g.beginPath();
+    BARS.forEach(([m, v], i) => { const y = -(v - 1.5) * 11, x = i * 135 + 45; i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); g.restore();
+    text('window cracked: almost the same', 240, -560, 34, P.line, {shadow: false}); }
+  text('average rise above the outside temp', 240, -625, 32, P.soft, {weight: 600, shadow: false});
+  g.restore();
+}
+function thermo(x, y, val, frac, col, label, a = 1) {
+  if (a <= 0) return; g.save(); g.globalAlpha *= a;
+  glowStroke(P.line, 5, 14); rr(x - 28, y - 360, 56, 360, 28); g.stroke(); g.beginPath(); g.arc(x, y + 20, 48, 0, 7); g.stroke();
+  g.shadowColor = col; g.shadowBlur = 24; g.fillStyle = col; g.beginPath(); g.arc(x, y + 20, 34, 0, 7); g.fill(); rr(x - 14, y - 340 * frac, 28, 340 * frac + 10, 14); g.fill(); g.restore();
+  g.save(); g.globalAlpha *= a; text(val, x, y - 410, 72, col, {shadow: false}); text(label, x, y + 110, 34, P.soft, {weight: 600, shadow: false}); g.restore();
+}
+function bag(x, y, a = 1) { if (a <= 0) return; g.save(); g.globalAlpha *= a; glowStroke(P.acc, 5, 18); rr(x - 50, y - 70, 100, 70, 12); g.stroke(); g.beginPath(); g.arc(x, y - 70, 26, Math.PI, 0); g.stroke(); g.restore(); }
+
+// ---------- timeline ----------
+const heatOf = t => t < 3.6 ? .5 * easeOut(prog(t, 0, 2.8)) : t < 13.7 ? .5 : t < 20.4 ? lerp(.5, 1, ease(prog(t, 13.7, 20.0))) : t < 38 ? 1 : lerp(1, .3, ease(prog(t, 38, 40)));
+const CAM = [
+  {t: 0, x: -140, y: -200, z: 1.55}, {t: 3.6, x: -150, y: -200, z: 1.62, e: 'lin'},
+  {t: 5.0, x: -150, y: -330, z: .78}, {t: 8.2, x: -160, y: -340, z: .8, e: 'lin'},
+  {t: 9.6, x: -400, y: -500, z: .62}, {t: 12.6, x: -200, y: -260, z: 1.25}, {t: 18.0, x: -150, y: -230, z: 1.3, e: 'lin'},
+  {t: 19.4, x: 0, y: -200, z: 1.05}, {t: 20.6, x: 0, y: -200, z: 1.06, e: 'lin'},
+  {t: 21.4, x: -90, y: -260, z: 1.6}, {t: 23.0, x: -90, y: -260, z: 1.62, e: 'lin'},
+  {t: 24.0, x: 1540, y: -150, z: 1.12}, {t: 31.0, x: 1540, y: -150, z: 1.15, e: 'lin'},
+  {t: 32.4, x: -200, y: -300, z: .72}, {t: 37.8, x: -200, y: -300, z: .74, e: 'lin'},
+  {t: 39.2, x: 150, y: -180, z: 1.45}, {t: 44.3, x: 150, y: -180, z: 1.48, e: 'lin'},
+  {t: 45.4, x: 0, y: -250, z: .85}, {t: END, x: 0, y: -250, z: .87, e: 'lin'},
+];
+const camera = t => camAt(t, CAM);
+
+function ui(t) {
+  const rise = t < 3.6 ? Math.round(19 * easeOut(prog(t, 0, 2.8))) : 19;
+  if (t < 8.2) hud('cabin after 10 min', `+${rise}°F`, 70, 120, {valCol: P.acc});
+  else if (t < 20.6) hud('cabin', heatOf(t) > .95 ? 'COOKING' : 'heating', 70, 120, {valCol: P.acc});
+  else if (t < 23.3) hud('cracked window', t > 22.5 ? 'BARELY HELPS' : '?', 70, 120, {valCol: P.acc});
+  else if (t < 31.3) gauge2('after 1 hour', '+43', '°F', .86, .9, 60, 90);
+  else if (t < 37.9) hud('mild day', t > 35.7 ? '72°F → 117°F' : '72°F outside', 70, 120, {valCol: t > 35.7 ? HOT : P.line});
+  const T = [[0, 3.6, 'PARKED IN THE SUN'], [3.7, 8.2, 'THE ANSWER IN 40 SEC'], [8.3, 20.5, 'STEP 1 · YOU ARE SUNLIGHT'], [20.6, 23.2, 'THE MYTH'],
+    [23.3, 31.2, 'THE DATA'], [31.3, 37.9, 'THE PART THAT SURPRISES PEOPLE'], [38.0, 44.4, 'THE FIX'], [44.5, END, 'SEND THIS']];
+  for (const [a, b, s] of T) if (t >= a && t < b) tag(s, 540, 330, {col: ['THE FIX', 'THE MYTH', 'THE PART THAT SURPRISES PEOPLE'].includes(s) ? P.acc : P.line});
+  const fin = (a, b) => easeOut(prog(t, a, a + .35)) * (1 - prog(t, b - .3, b));
+  if (t < 3.6) { text('+19°F IN 10 MIN', 540, 420, 84, P.acc, {shadow: false}); text('your parked car, on a sunny day', 540, 494, 38, P.soft, {weight: 600, shadow: false}); }
+  if (t > 3.7 && t < 8.2) text('why · and 1 habit that matters', 540, 420, 52, P.line, {shadow: false, alpha: fin(4.8, 8.2)});
+  if (t > 13.7 && t < 20.5) text('light gets in · heat can\'t get out', 540, 420, 48, P.line, {shadow: false, alpha: fin(15.5, 20.5)});
+  if (t > 20.6 && t < 23.2) text(t > 22.5 ? 'BARELY.' : 'crack a window?', 540, 420, 64, t > 22.5 ? P.acc : P.line, {shadow: false});
+  if (t > 23.3 && t < 31.2) text('study: Pediatrics, 2005 (Stanford)', 540, 420, 40, P.soft, {weight: 600, shadow: false, alpha: fin(23.5, 31.2)});
+  if (t > 38 && t < 44.4) { text('bag or phone → back seat', 540, 420, 54, P.line, {shadow: false, alpha: fin(39.4, 44.4)}); text('so you always open the back door', 540, 484, 38, P.acc, {shadow: false, alpha: fin(41.6, 44.4)}); }
+  if (t > 44.5) { text('send this to the friend', 540, 420, 54, P.line, {shadow: false, alpha: fin(44.6, END + 1)}); text('who always says "I\'ll be right back"', 540, 484, 40, P.acc, {shadow: false, alpha: fin(45.6, END + 1)}); }
+}
+function progress(t, scenes, end) {
+  const x0 = 640, x1 = 1010, y = 150, n = scenes.length - 1;
+  let p = 0; for (let i = 0; i < n; i++) if (t >= scenes[i]) p = i + clamp((t - scenes[i]) / ((scenes[i + 1] || end) - scenes[i]));
+  g.fillStyle = P.faint; rr(x0, y - 3, x1 - x0, 6, 3); g.fill();
+  g.save(); g.shadowColor = P.acc; g.shadowBlur = 14; g.fillStyle = P.acc; rr(x0, y - 3, (x1 - x0) * clamp(p / n), 6, 3); g.fill(); g.restore();
+}
+
+window.draw = function (t) {
+  if (t < 0) return cover();
+  g.clearRect(0, 0, W, H); bgPremium(t);
+  const heat = heatOf(t), winOpen = ease(prog(t, 20.8, 21.8)) * (1 - prog(t, 31, 31.6));
+  const backOpen = ease(prog(t, 41.8, 42.8)) * (1 - ease(prog(t, 43.9, 44.6)));
+  withCam(camera(t), () => {
+    groundLine(0, -2500, 2500);
+    sun(t);
+    drawCar(t, heat, {winOpen, backOpen});
+    // sunlight in: you
+    const sa = t < 3.6 ? .6 : (t > 8.3 && t < 20.6) ? 1 : .35;
+    ray(t, -200, -158, t < 8 ? -.5 : 9.8, sa); ray(t, -40, -110, t < 8 ? -.3 : 11.8, sa);
+    if (t > 8.3 && t < 9.9) callout('YOU', SUN.x + 140, SUN.y + 140, SUN.x + 420, SUN.y + 40, P.line);
+    // surfaces glow, heat bounces off the glass
+    const gl = easeOut(prog(t, 13.7, 14.5)) * (t < 31.3 ? 1 : .5);
+    if (gl > 0) { g.save(); g.globalAlpha *= gl; glowStroke(P.acc, 8, 30); g.beginPath(); g.moveTo(-262, -168); g.lineTo(-180, -150); g.stroke(); g.beginPath(); g.moveTo(-110, -95); g.lineTo(-20, -95); g.stroke(); g.restore(); }
+    const hb = easeOut(prog(t, 15.5, 16.2)) * (1 - prog(t, 20.2, 20.8));
+    if (hb > 0) { heatWave(-200, -158, -205, -250, t, P.acc, hb); heatWave(-205, -250, -60, -200, t, P.acc, hb * .8); heatWave(-60, -110, 40, -255, t, P.acc, hb); heatWave(40, -255, 150, -150, t, P.acc, hb * .8);
+      if (t > 16.4) { g.save(); g.globalAlpha *= hb; glowStroke(HOT, 6, 20); for (const [x, y] of [[-205, -250], [40, -262]]) { g.beginPath(); g.moveTo(x - 18, y - 18); g.lineTo(x + 18, y + 18); g.moveTo(x + 18, y - 18); g.lineTo(x - 18, y + 18); g.stroke(); } g.restore(); } }
+    // hot air under the roof
+    if (heat > .55 && t < 38) for (let i = 0; i < 5; i++) { const ph = (t * .4 + i / 5) % 1; g.save(); g.globalAlpha *= (heat - .5) * 1.6 * Math.sin(ph * Math.PI); glowStroke(P.acc, 3, 10);
+      g.beginPath(); for (let x = -150; x <= 300; x += 10) { const y = -120 - ph * 150 + Math.sin(x * .04 + t * 3 + i) * 8; x === -150 ? g.moveTo(x, y) : g.lineTo(x, y); } g.stroke(); g.restore(); }
+    chart(t, easeOut(prog(t, 23.2, 24.0)) * (1 - prog(t, 31.2, 31.8)));
+    // outside vs inside
+    const th = easeOut(prog(t, 32.2, 32.9)) * (1 - prog(t, 37.6, 38.1));
+    thermo(-750, -150, '72°F', .35, P.line, 'outside', th);
+    const hot = ease(prog(t, 35.6, 36.6));
+    if (th > 0) { g.save(); g.globalAlpha *= th; text(hot > .5 ? '117°F' : '…', 80, -420, 92, HOT, {shadow: false}); text('inside, after 1 hour', 80, -350, 32, P.soft, {weight: 600, shadow: false}); g.restore(); }
+    // fix: bag goes to the back seat
+    const bk = ease(prog(t, 39.4, 40.8));
+    if (t > 38.6 && t < 44.5) bag(lerp(-30, 180, bk), lerp(-95, -95, bk) - Math.sin(bk * Math.PI) * 90, easeOut(prog(t, 38.6, 39.2)));
+    if (t > 42.8 && t < 44.4) { g.save(); g.globalAlpha *= easeOut(prog(t, 42.8, 43.2)); glowStroke(P.acc, 8, 24); g.beginPath(); g.moveTo(140, -330); g.lineTo(175, -295); g.lineTo(240, -370); g.stroke(); g.restore(); }
+    if (t > 44.5) bag(180, -95, 1);
+  });
+  bloom(.5, 22);
+  progress(t, [0, 3.7, 8.3, 20.6, 23.3, 31.3, 38, 44.5], END);
+  ui(t);
+  kineticLow(t, WORDS, {}, KEYS);
+  prof(930, 1770, .3, t, {look: -.6, bounce: pulse(t, 42.8, .4)});
+};
+function cover() {
+  g.clearRect(0, 0, W, H); bgPremium(1);
+  withCam({x: -150, y: -260, z: 1.05, r: -.02}, () => { groundLine(0, -2500, 2500); drawCar(1, 1); ray(30, -200, -158, -1, .8); ray(30, -40, -110, -1, .8); heatWave(-60, -110, 40, -255, 1, P.acc, 1); });
+  bloom(.5, 22);
+  tag('PARKED IN THE SUN', 540, 330);
+  text('+19°F', 540, 450, 150, P.acc, {shadow: false}); text('IN 10 MINUTES', 540, 560, 70, P.line, {shadow: false});
+  text('and cracking the window barely helps', 540, 1420, 40, P.line, {shadow: false});
+  text('PROF PIXEL · EVERYDAY PHYSICS', 540, 1690, 34, P.soft, {weight: 600, shadow: false});
+}
+window.ready = readyFonts;
+</script></body></html>

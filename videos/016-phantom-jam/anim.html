@@ -1,0 +1,169 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:Fredoka;font-weight:700;src:url(../../tools/fonts/fredoka-latin-700-normal.woff2)}
+@font-face{font-family:Fredoka;font-weight:600;src:url(../../tools/fonts/fredoka-latin-600-normal.woff2)}
+html,body{margin:0;background:#000} canvas{display:block}
+</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="../../tools/pp.js"></script>
+<script>
+// #016 Phantom traffic jam. Premium. Top view of one lane (traffic → right); the jam wave travels ← . Then the 2018 ring experiment.
+const WORDS = window.WORDS || [];
+const END = 51.6;
+const KEYS = {traffic: 1, crash: 1, tap: 1, yours: 1, 'yours.': 1, stop: 1, dissolve: 1, fifth: 1, taps: 1, second: 1, harder: 1, 'harder.': 1, '20th': 1, completely: 1, 'completely.': 1,
+  strange: 1, backward: 1, '12': 1, behind: 1, front: 1, 'front.': 1, erase: 1, '2018': 1, smooth: 1, '40%.': 1, gap: 1, ease: 1, gas: 1, tailgates: 1, 'tailgates.': 1};
+for (const k in KEYS) KEYS[k] = C.yellow;
+const RED = '#ff4d2e';
+
+// ---------- lane simulation (precomputed) ----------
+const N = 100, V = 120, GAP = 100, CJ = 72, WJ = 130, DT = 1 / 120, SIM_END = 34.5, STEP = 1 / 30;
+const amp = t => t < .2 ? 0 : .32 + .63 * ease(prog(t, 2.5, 21.5));
+const xJ = t => 600 - CJ * Math.max(0, t - .2);
+const X = [], VEL = [];
+(function sim() {
+  let x = Array.from({length: N}, (_, i) => 640 - i * GAP), v = x.map(() => V);
+  let t = 0, next = 0;
+  while (t <= SIM_END + STEP) {
+    if (t >= next - 1e-9) { X.push(x.slice()); VEL.push(v.slice()); next += STEP; }
+    const a = amp(t), c = xJ(t);
+    v = x.map(xi => V * (1 - a * Math.exp(-Math.pow((xi - c) / WJ, 2))));
+    x = x.map((xi, i) => xi + v[i] * DT); t += DT;
+  }
+})();
+const fr = t => clamp(Math.round(t / STEP), 0, X.length - 1);
+const posAt = (t, i) => X[fr(t)][i];
+const brakeAt = (t, i) => { const f = fr(t), f0 = Math.max(0, f - 3); return clamp((VEL[f0][i] - VEL[f][i]) / (3 * STEP) / 140); };
+const speedAt = (t, i) => VEL[fr(t)][i] / V;
+// "you": the car entering the wave around t ≈ 16 s
+const YOU = (() => { let best = 0, bd = 1e9; for (let i = 0; i < N; i++) { const d = Math.abs(posAt(16.1, i) - (xJ(16.1) - WJ * .7)); if (d < bd) { bd = d; best = i; } } return best; })();
+const AHEAD = YOU - 1;
+
+function car(x, y, ang, brake, {col = P.line, a = 1, glow = 12} = {}) {
+  g.save(); g.globalAlpha *= a; g.translate(x, y); g.rotate(ang);
+  glowStroke(col, 4, glow); rr(-28, -16, 56, 32, 9); g.stroke(); g.beginPath(); g.moveTo(4, -12); g.lineTo(4, 12); g.stroke();
+  if (brake > .04) { g.shadowColor = RED; g.shadowBlur = 26 * brake; g.fillStyle = RED; g.globalAlpha *= clamp(.25 + brake);
+    rr(-32, -14, 8, 9, 2); g.fill(); rr(-32, 5, 8, 9, 2); g.fill(); }
+  g.restore();
+}
+function lane(x0, x1) { groundLine(-42, x0, x1); groundLine(42, x0, x1); }
+function jamBand(t, a) {
+  if (a <= 0) return; const c = xJ(t), am = amp(t);
+  const gr = g.createLinearGradient(c - WJ * 1.8, 0, c + WJ * 1.8, 0);
+  gr.addColorStop(0, 'rgba(255,77,46,0)'); gr.addColorStop(.5, `rgba(255,77,46,${.28 * am * a})`); gr.addColorStop(1, 'rgba(255,77,46,0)');
+  g.fillStyle = gr; g.fillRect(c - WJ * 1.8, -120, WJ * 3.6, 240);
+}
+// ---------- ring experiment ----------
+const RN = 21, RR = 330;
+function ring(t, a) {
+  if (a <= 0) return; g.save(); g.globalAlpha *= a;
+  glowStroke(P.faint, 3, 0); g.beginPath(); g.arc(0, 0, RR - 42, 0, 7); g.stroke(); g.beginPath(); g.arc(0, 0, RR + 42, 0, 7); g.stroke();
+  const am = .55 * (1 - ease(prog(t, 38.3, 42.0))), om = .55, be = .18;
+  for (let i = 0; i < RN; i++) {
+    const u = 2 * Math.PI * i / RN + om * t, th = u + am * Math.sin(u - be * t), comp = 1 + am * Math.cos(u - be * t);
+    const brake = clamp((1 - comp) * 1.6);
+    car(Math.cos(th) * RR, Math.sin(th) * RR, th + Math.PI / 2, i === 0 ? 0 : brake, {col: i === 0 ? P.acc : P.line, glow: i === 0 ? 24 : 10});
+  }
+  const u0 = om * t, th0 = u0 + am * Math.sin(u0 - be * t);
+  if (t > 36.4 && t < 43.6) callout('SMOOTH CAR', Math.cos(th0) * RR, Math.sin(th0) * RR, 0, -RR - 170, P.acc);
+  g.restore();
+}
+
+// ---------- timeline ----------
+const follow = t => xJ(t) + 120;
+const CAM = t => {
+  if (t < 34.2) {
+    const k = [
+      {t: 0, x: 560, y: 0, z: 1.25}, {t: 4.9, x: 470, y: 0, z: 1.15, e: 'lin'},
+      {t: 6.4, x: 260, y: 0, z: .55}, {t: 10.3, x: 120, y: 0, z: .57, e: 'lin'},
+      {t: 11.8, x: 0, y: 0, z: 1.5}, {t: 19.6, x: 0, y: 0, z: 1.55, e: 'lin'},
+      {t: 21.0, x: 0, y: 0, z: 1.0}, {t: 23.0, x: 0, y: 0, z: 1.02, e: 'lin'},
+      {t: 24.4, x: 0, y: 0, z: .78}, {t: 34.2, x: 0, y: 0, z: .74, e: 'lin'}];
+    const c = camAt(t, k);
+    // after 10.3 track the region of the wave (subject moves)
+    const tr = t < 10.3 ? 0 : 1;
+    return tr ? {...c, x: c.x + follow(t) - (t < 21 ? 40 : 120)} : c;
+  }
+  return camAt(t, [{t: 34.2, x: 0, y: 0, z: .55}, {t: 35.4, x: 0, y: -40, z: 1.05}, {t: 44.0, x: 0, y: -40, z: 1.08, e: 'lin'},
+    {t: 45.0, x: 0, y: 0, z: 1.5}, {t: 49.3, x: 0, y: 0, z: 1.52, e: 'lin'}, {t: 50.2, x: 0, y: 0, z: 1.1}, {t: END, x: 0, y: 0, z: 1.12, e: 'lin'}]);
+};
+
+function ui(t) {
+  if (t < 10.3) hud('the cause', t > 1 ? '1 brake tap' : '?', 70, 120, {valCol: P.acc});
+  else if (t < 23) { const s = Math.round(speedAt(t, YOU) * 55); hud('your speed', `${s} mph`, 70, 120, {valCol: s < 30 ? RED : P.line}); }
+  else if (t < 34.1) hud('the jam moves', t > 28.9 ? '← 12 mph' : 'backward?', 70, 120, {valCol: P.acc});
+  else if (t < 44.2) { if (t > 41.9) gauge2('fuel use', '-40', '%', .4, .1, 60, 90); else hud('the 2018 test', '20 cars + 1', 70, 120, {valCol: P.acc}); }
+  const T = [[0, 4.9, 'NO CRASH. NO REASON?'], [5.0, 10.3, 'THE ANSWER IN 40 SEC'], [10.4, 22.9, 'STEP 1 · YOU ARE CAR #5'], [23.0, 34.1, 'THE STRANGE PART'],
+    [34.2, 44.2, 'THE EXPERIMENT'], [44.3, 49.4, 'THE FIX'], [49.5, END, 'SEND THIS']];
+  for (const [a, b, s] of T) if (t >= a && t < b) tag(s, 540, 330, {col: ['THE FIX', 'THE STRANGE PART'].includes(s) ? P.acc : P.line});
+  const fin = (a, b) => easeOut(prog(t, a, a + .35)) * (1 - prog(t, b - .3, b));
+  if (t < 4.9) { text('ONE TAP OF THE BRAKES', 540, 420, 70, P.line, {shadow: false}); text('maybe yours', 540, 490, 42, P.acc, {shadow: false, alpha: fin(4.1, 4.9)}); }
+  if (t > 5 && t < 10.3) text('1 tap → full stop', 540, 420, 64, P.line, {shadow: false, alpha: fin(6.6, 10.3)});
+  if (t > 14.5 && t < 22.9) text('each driver reacts ~1 s late', 540, 420, 48, P.line, {shadow: false, alpha: fin(14.5, 22.9)});
+  if (t > 24.5 && t < 34.1) text(t > 30.9 ? 'cars pass through it' : 'cars go → · the jam goes ←', 540, 420, 50, P.line, {shadow: false, alpha: fin(t > 30.9 ? 30.9 : 24.6, t > 30.9 ? 34.1 : 30.9)});
+  if (t > 35.9 && t < 44.2) text('1 smooth car among 20', 540, 420, 52, P.line, {shadow: false, alpha: fin(36.2, 44.2)});
+  if (t > 44.3 && t < 49.4) { text('leave a bigger gap', 540, 420, 58, P.line, {shadow: false, alpha: fin(44.5, 49.4)}); text('ease off the gas, not the brake', 540, 486, 40, P.acc, {shadow: false, alpha: fin(46.0, 49.4)}); }
+  if (t > 49.5) { text('send this to the friend', 540, 420, 54, P.line, {shadow: false, alpha: fin(49.5, END + 1)}); text('who tailgates', 540, 484, 46, P.acc, {shadow: false, alpha: fin(50.2, END + 1)}); }
+}
+function progress(t, scenes, end) {
+  const x0 = 640, x1 = 1010, y = 150, n = scenes.length - 1;
+  let p = 0; for (let i = 0; i < n; i++) if (t >= scenes[i]) p = i + clamp((t - scenes[i]) / ((scenes[i + 1] || end) - scenes[i]));
+  g.fillStyle = P.faint; rr(x0, y - 3, x1 - x0, 6, 3); g.fill();
+  g.save(); g.shadowColor = P.acc; g.shadowBlur = 14; g.fillStyle = P.acc; rr(x0, y - 3, (x1 - x0) * clamp(p / n), 6, 3); g.fill(); g.restore();
+}
+function laneScene(t, a) {
+  if (a <= 0) return; g.save(); g.globalAlpha *= a;
+  const tt = Math.min(t, SIM_END);
+  lane(xJ(tt) - 3000, xJ(tt) + 3000);
+  jamBand(tt, 1);
+  for (let i = 0; i < N; i++) {
+    const isYou = i === YOU && tt > 10.4 && tt < 23, isAhead = i === AHEAD && tt > 12.0 && tt < 17;
+    car(posAt(tt, i), 0, 0, brakeAt(tt, i), {col: isYou ? P.acc : P.line, glow: isYou ? 24 : 10});
+  }
+  if (tt > 10.6 && tt < 22.9) callout('YOU', posAt(tt, YOU), -20, posAt(tt, YOU), -200, P.acc);
+  if (tt > 12.4 && tt < 16.8) callout('CAR AHEAD', posAt(tt, AHEAD), 20, posAt(tt, AHEAD) + 40, 190, P.line);
+  if (tt > 14.5 && tt < 18.6) { const b = Math.round(brakeAt(tt, YOU) * 100); if (b > 3) text(`brake ${Math.min(99, b)}%`, posAt(tt, YOU), 110, 30, RED, {shadow: false}); }
+  // the 20th car stops
+  if (tt > 19.8 && tt < 23) { let k = 0, ks = 1e9; for (let i = 0; i < N; i++) { const s = speedAt(tt, i); if (s < ks) { ks = s; k = i; } } callout(ks < .12 ? 'STOPPED' : 'slowing', posAt(tt, k), 20, posAt(tt, k) - 60, 220, RED); }
+  // backward arrow
+  const ba = easeOut(prog(tt, 26.6, 27.2));
+  if (ba > 0) { g.save(); g.globalAlpha *= ba; arrow(xJ(tt) + 200, -230, xJ(tt) - 260, -230, RED, 12, 34); text('JAM ≈ 12 mph', xJ(tt) - 30, -320, 58, RED, {shadow: false}); arrow(xJ(tt) - 600, 230, xJ(tt) - 200, 230, P.line, 10, 30); text('traffic', xJ(tt) - 400, 310, 44, P.soft, {shadow: false}); g.restore(); }
+  g.restore();
+}
+function fixScene(t, a) {
+  if (a <= 0) return; g.save(); g.globalAlpha *= a;
+  lane(-900, 900);
+  const gap = lerp(90, 300, ease(prog(t, 44.6, 45.6))), slow = ease(prog(t, 46.0, 47.5));
+  const xa = 220 + Math.sin(t * 2) * 4, xy = xa - 56 - gap;
+  car(xa, 0, 0, pulse(t, 46.2, 1.4), {});
+  car(xy, 0, 0, 0, {col: P.acc, glow: 24});
+  g.save(); glowStroke(P.acc, 3, 10); g.beginPath(); g.moveTo(xy + 34, -70); g.lineTo(xy + 34, -56); g.lineTo(xa - 34, -56); g.lineTo(xa - 34, -70); g.stroke(); g.restore();
+  text('bigger gap', (xy + xa) / 2, -110, 38, P.acc, {shadow: false});
+  if (slow > 0) { g.save(); g.globalAlpha *= slow; text('no brake light', xy, 100, 30, P.line, {shadow: false}); g.restore(); }
+  g.restore();
+}
+
+window.draw = function (t) {
+  if (t < 0) return cover();
+  g.clearRect(0, 0, W, H); bgPremium(t);
+  const ringA = ease(prog(t, 34.1, 35.0)) * (1 - ease(prog(t, 44.0, 44.6)));
+  const laneA = 1 - ease(prog(t, 33.9, 34.6)), fixA = ease(prog(t, 44.2, 44.8));
+  const cam = CAM(t);
+  withCam(cam, () => { laneScene(t, laneA); ring(t, ringA); fixScene(t, fixA); });
+  bloom(.5, 22);
+  progress(t, [0, 5, 10.4, 23, 34.2, 44.3, 49.5], END);
+  ui(t);
+  kineticLow(t, WORDS, {}, KEYS);
+  prof(930, 1770, .3, t, {look: -.6, bounce: pulse(t, 42.0, .4)});
+};
+function cover() {
+  g.clearRect(0, 0, W, H); bgPremium(1);
+  withCam({x: follow(22) - 40, y: 0, z: 1.0, r: -.03}, () => laneScene(22, 1));
+  bloom(.5, 22);
+  tag('NO CRASH. NO REASON?', 540, 330);
+  text('THIS JAM HAS', 540, 450, 84, P.line, {shadow: false}); text('NO CAUSE', 540, 550, 100, RED, {shadow: false});
+  text('except one tap of the brakes', 540, 1420, 44, P.line, {shadow: false});
+  text('PROF PIXEL · EVERYDAY PHYSICS', 540, 1690, 34, P.soft, {weight: 600, shadow: false});
+}
+window.ready = readyFonts;
+</script></body></html>

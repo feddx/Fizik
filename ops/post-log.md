@@ -12,13 +12,22 @@
 | 2026-12-03 | 19:30 | #011 tea leaves (premium, AI label) | 6b10e80ff0f85dd52c51b316 | 6b10e813f0f85dd52c51b3be | review on 12-06 |
 | 2026-12-04 | 12:30 | #007 seatbelt (premium + x-ray + formula, AI label) | 6b10e9baf2ff418fa8a9452d | 6b10ea6ef0f85dd52c52f696 | review on 12-07 |
 | 2026-12-04 | 19:30 | #006 butter toast (premium, AI label) | 6b10ea726393f7b525da3cfe | 6b10ea75f2ff418fa8a9afa5 | review on 12-07 |
+| 2026-12-05 | 08:00 | #015 hot parked car (premium + formula, AI label) | 6b13f456c85efce53b00a97b | 6b13f45a1761efaf0026eff8 | review on 12-08 |
+| 2026-12-05 | 12:30 | #014 microwave (premium + x-ray + formula, AI label) | 6b13f2141a3bc28f858e70a3 | 6b13f2188376aa575d3cb536 | review on 12-08 |
+| 2026-12-05 | 19:30 | #016 phantom traffic jam (premium + formula, AI label) | 6b13f699c85efce53b01bfdb | 6b13f6c21761efaf00280755 | review on 12-08 |
 
 ## Backlog (finished, not posted), in order
 1. #003 paper → Moon (old non-pp.js anim; needs a manual premium port; miles in caption)
-**Backlog is below 4. Produce new videos (DAILY.md §4) on the 12-04 run, for the 12-05 slots (3/day from 12-05).**
+**Backlog is below 4. Produce 3 new videos for 12-06 on the next run (topics: ideas/ shortlist; Sonnet hooks).**
 Note: Buffer also holds another channel's posts (paintingsunfold IG). Count them toward the 10-scheduled limit.
 Not posting: #001/#002 brick (old format, same topics already posted).
 
 ## Cover-tail command
 ffmpeg -loop 1 -t 0.6 -i out/cover.png -f lavfi -t 0.6 -i anullsrc=r=48000:cl=stereo -vf "scale=1080:1920,fps=30,format=yuv420p" -c:v libx264 -crf 18 -c:a aac -shortest out/cover-tail.mp4
 ffmpeg -i out/final.mp4 -i out/cover-tail.mp4 -filter_complex "[0:v]scale=1080:1920,fps=30,format=yuv420p[v0];[1:v]fps=30,format=yuv420p[v1];[0:a]aresample=48000[a0];[1:a]aresample=48000[a1];[v0][a0][v1][a1]concat=n=2:v=1:a=1[v][a]" -map "[v]" -map "[a]" -c:v libx264 -crf 19 -c:a aac -b:a 192k -movflags +faststart out/post.mp4
+
+## 12-05 review (IG, ~3 days; YT in brackets)
+- coffee 1,246 views, avg watch 12.6 s [YT 96] · ketchup 448, avg 46.8 s [YT 1,102]
+- spaghetti (premium) 1,698, avg 19.8 s [YT 2] · window wub (premium+formula) 1,827, avg 23 s, 3 shares, 4 saves [YT 1]
+- early: cord 554, avg 7.0 s (abstract hook failed) · tea 150, avg 11 s
+- Verdict: premium+formula beats the baseline (887–1,246) → no format change. YT: every short since 12-02 sits at 0–2 views → flagged to Demir (check YT Studio).
