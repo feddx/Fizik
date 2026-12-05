@@ -44,3 +44,4 @@ Note (2026-12-05): from the next posted video on, each row also records `mechani
 - 08:00 ET slot dropped. 015 moved to 12-06 12:30 ET; 018 scheduled 12-06 19:30 ET. Buffer now at 10/10 (incl. paintingsunfold).
 - Queue, approved and ready, schedule as slots free: 12-07 12:30 #017 key-chin, 12-07 19:30 #019 elevator, 12-08 12:30 #020 gas pump. Then backlog is empty → propose topics to Demir.
 - 12-05: Demir OK'd caption move → `CAP_Y = 1300` in pp.js + dark outline on kineticLow (readable over Prof's coat). Applies to all renders from now on. Already-rendered 014–020 still have y=1500.
+- 12-05 evening run: Buffer 10/10 (nothing to add; 017/019/020 queued). Review of 12-02 posts already done this morning. Higgsfield 88.27 credits. New proposals (Sonnet draft + Opus review): `ideas/proposals-2026-12-05-evening.md`. Waiting for Demir's pick.
