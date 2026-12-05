@@ -6,6 +6,7 @@ Everyday-science Shorts/Reels for a US audience. Owner: Demir.
 - Topic ideas and references: `ideas/`. Post history: `ops/post-log.md`.
 
 Hard rules:
+- HOOKS FIRST (Demir 12-05): every hook gets its own Opus review (hook-craft, DAILY §0 gate 0) before a script, VO or proposal moves on. Never let a hook through unchecked.
 - APPROVAL GATE: never produce a video (VO, render, credits) without Demir's explicit OK. Propose topics + hooks, then wait.
 - US audience: imperial units (mph, ft, °F, oz); metric only in brackets.
 - AI label always on: `metadata.instagram.isAiGenerated` and `metadata.youtube.isAiGenerated` = true.

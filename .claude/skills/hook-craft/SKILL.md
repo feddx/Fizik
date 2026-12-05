@@ -31,6 +31,9 @@ viewer test (do it now) · "you" story (put them in a scene, then the twist) · 
 - First word starts <= 0.5 s (check with `python3 tools/beatcheck.py`).
 - Hook's last frame continues into scene 1 (DIRECTION.md §1).
 
+## 3b. Opus hook gate (mandatory)
+When a Sonnet session wrote the hooks, an Opus agent must review the table (gates above, may rewrite) and give PASS before the script or proposal continues. See ops/DAILY.md §0.
+
 ## 4. Output block (paste into script.md)
 ```
 ## Hook
