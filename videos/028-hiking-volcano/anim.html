@@ -29,10 +29,10 @@ function kfe(t, k) {
   return k[k.length - 1].slice(1);
 }
 // ---------------- camera + projection ----------------
-let CM = {K: 1, ox: 540, oy: 1000};
-const PX = (n, e, z) => ({x: CM.ox + 1.2247 * CM.K * n, y: CM.oy + .7071 * CM.K * e - CM.K * z});
-const CAMK = [[0, 1.5, 560, 1100], [2.3, 1.5, 560, 1100], [3.9, .95, 360, 1000], [6.1, .95, 360, 1000], [11.3, .95, 450, 1010], [26.0, .95, 450, 1010], [27.2, .95, 360, 1000], [30.3, .95, 360, 1000],
-  [31.2, .74, 320, 930], [35.6, .74, 320, 930], [38.0, .5, 330, 1010], [43.4, .5, 330, 1010], [43.5, 1.5, 560, 1100], [46.4, 1.36, 560, 1085]];
+let CM = {K: 1, ox: 540, oy: 1000, zs: 1.5};
+const PX = (n, e, z) => ({x: CM.ox + 1.2247 * CM.K * n, y: CM.oy + .7071 * CM.K * e - CM.K * z * CM.zs});
+const CAMK = [[0, 1.25, 560, 1170], [2.3, 1.25, 560, 1170], [3.9, .95, 340, 1130], [6.1, .95, 340, 1130], [11.3, .95, 450, 1010], [26.0, .95, 450, 1010], [27.2, .95, 340, 1130], [30.3, .95, 340, 1130],
+  [31.2, .85, 320, 1040], [35.6, .85, 320, 1040], [38.0, .5, 330, 1010], [43.4, .5, 330, 1010], [43.5, 1.25, 560, 1170], [46.4, 1.15, 560, 1150]];
 function shakeAmp(t) {
   let a = 0;
   if (t >= 2.2 && t < 3.2) a += 18 * (1 - (t - 2.2) / 1.0);
@@ -44,7 +44,7 @@ function shakeAmp(t) {
 let SHK = 0;
 function camera(t) {
   const [K, ox, oy] = kfe(t, CAMK); const a = shakeAmp(t); SHK = a;
-  CM = {K, ox: ox + Math.sin(t * 93) * a, oy: oy + Math.cos(t * 77) * a * .8}; return CM;
+  CM = {K, ox: ox + Math.sin(t * 93) * a, oy: oy + Math.cos(t * 77) * a * .8, zs: 1 + .5 * (1 - sectA(t))}; return CM;
 }
 // ---------------- state of the mountain ----------------
 const HM = 300, RB = 310;
@@ -155,7 +155,7 @@ for (let i = -14; i <= 14; i++) for (let j = -14; j <= 14; j++) {
   if (Hb(rho, Math.atan2(e, n)) > 150 + hs(i * 3 + j) * 24 || hs(i * 9.1 + j * 2.2) > .8) continue;
   let near = false; for (let k = 0; k < TP.pts.length; k += 2) if (Math.hypot(TP.pts[k][0] - n, TP.pts[k][1] - e) < 16) { near = true; break; } if (near) continue;
   TREES.push({n, e, s: .7 + .3 * hs(i * 5 + j * 13), rho, th: Math.atan2(e, n), id: 5000 + i * 100 + j, g: hs(i + j * 7.7)}); }
-const FAN = 1.48, RFAN = 640;
+const FAN = 1.48, RFAN = 520;
 const fanR = th => RFAN * (1 - .16 * Math.pow(th / FAN, 2));
 const frontR = t => 40 + 205 * (t - 30.9);
 function treeFall(tr, t) { // returns phi 0..1.0 (fall progress), only in the blast window
@@ -171,16 +171,15 @@ function pine(b, sc, al, g_, K) {
 function treeItem(tr, t, al) {
   const z = Hh(tr.n, tr.e), ph = treeFall(tr, t), K = CM.K; if (ph <= .001) { pine(PX(tr.n, tr.e, z), tr.s * .85, al, tr.g, K); return; }
   // tipping: tip moves outward along the radial direction; long, narrow triangle
-  const L = 44 * tr.s * .85, dn = Math.cos(tr.th), de = Math.sin(tr.th), a = ph * Math.PI / 2, b = PX(tr.n, tr.e, z), tip = PX(tr.n + dn * L * Math.sin(a), tr.e + de * L * Math.sin(a), z + L * Math.cos(a));
-  const px_ = -de, py_ = dn, wd = 10 * tr.s * (1 - .3 * ph), l1 = PX(tr.n + px_ * wd * .6, tr.e + py_ * wd * .6, z + 1), l2 = PX(tr.n - px_ * wd * .6, tr.e - py_ * wd * .6, z + 1);
-  g.globalAlpha = al; const burnt = ph; g.fillStyle = `rgb(${lerp(12, 62, burnt) | 0},${lerp(44, 44, burnt) | 0},${lerp(38, 36, burnt) | 0})`; g.strokeStyle = `rgba(${lerp(130, 235, burnt) | 0},${lerp(235, 160, burnt) | 0},${lerp(170, 110, burnt) | 0},.9)`; g.lineWidth = 1.7;
-  g.beginPath(); g.moveTo(l1.x, l1.y); g.lineTo(tip.x, tip.y); g.lineTo(l2.x, l2.y); g.closePath(); g.fill(); g.stroke();
+  const L = 40 * tr.s * .85, dn = Math.cos(tr.th), de = Math.sin(tr.th), a = ph * Math.PI / 2, b = PX(tr.n, tr.e, z), tip = PX(tr.n + dn * L * Math.sin(a), tr.e + de * L * Math.sin(a), z + L * Math.cos(a));
+  g.globalAlpha = al; g.lineCap = 'round'; g.strokeStyle = `rgb(${lerp(60, 232, ph) | 0},${lerp(150, 196, ph) | 0},${lerp(110, 150, ph) | 0})`; g.lineWidth = 4.2 * Math.max(.8, CM.K); g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(tip.x, tip.y); g.stroke();
+  g.strokeStyle = `rgba(70,52,40,${.7 * ph})`; g.lineWidth = 1.2; g.stroke();
 }
 // ---------------- terrain mesh ----------------
 const RINGS = [0, 14, 32, 55, 82, 112, 146, 184, 226, 270, 312, 345], NSEC = 64;
 const LD = (() => { const v = [.3, .5, .8], m = Math.hypot(...v); return v.map(x => x / m); })();
 function terrColor(z, sc, I) {
-  const f = 1 - sm(105, 175, z), sn = sm(196, 226, z); let r = lerp(78, 22, f), gc = lerp(76, 54, f), b = lerp(92, 46, f);
+  const f = 1 - sm(105, 175, z), sn = sm(168, 205, z); let r = lerp(78, 22, f), gc = lerp(76, 54, f), b = lerp(92, 46, f);
   r = lerp(r, 205, sn); gc = lerp(gc, 220, sn); b = lerp(b, 240, sn); r = lerp(r, 104, sc); gc = lerp(gc, 90, sc); b = lerp(b, 86, sc);
   const k = Math.min(.95, .34 + .7 * I), m = v => Math.max(0, Math.min(255, Math.round(v * k))); return `rgb(${m(r)},${m(gc)},${m(b)})`;
 }
@@ -324,11 +323,11 @@ function debrisFront(t) {
 const CP = Array.from({length: 340}, (_, k) => ({a: -FAN + 2 * FAN * (k + hs(k)) / 340, v: 40 + 205 * Math.pow(hs(k * 3.1), .7), d: hs(k * 5.3) * .55, r: 30 + 34 * hs(k * 7.7), z: hs(k * 9.1)}));
 function blastCloud(t, force) {
   const items = []; for (const p of CP) { const tau = t - 30.8 - p.d; if (tau < 0) continue;
-    const rho = 50 + p.v * tau * (1 - .05 * tau), n = rho * Math.cos(p.a), e = rho * Math.sin(p.a), z = Math.max(26, 20 + 180 * Math.exp(-tau * 2.2) + 26 * p.z + 2.5 * tau * p.z * 8);
+    const rho = 50 + p.v * tau * (1 - .05 * tau), n = rho * Math.cos(p.a), e = rho * Math.sin(p.a), z = 14 + 50 * Math.exp(-tau * 2.5) + 14 * p.z;
     items.push({k: e, tau, p, n, e, z}); } if (!items.length) return; items.sort((a, b) => a.k - b.k); const K = CM.K; g.save();
-  for (const o of items) { const {tau, p} = o, q = PX(o.n, o.e, o.z), r = (o.p.r * .6 + 7 * tau) * K, al = clamp(tau * 5) * (1 - prog(tau, 2.4, 4.6)) * .4, hot = 1 - prog(tau, .1, 2.4);
-    const col = [lerp(150, 255, hot), lerp(142, 150, hot), lerp(150, 70, hot)].map(Math.round);
-    const gr = g.createRadialGradient(q.x - r * .2, q.y - r * .25, 0, q.x, q.y, r); gr.addColorStop(0, `rgba(${col[0]},${col[1]},${col[2]},${al})`); gr.addColorStop(.6, `rgba(${col[0] - 40},${col[1] - 30},${col[2] - 20},${al * .75})`); gr.addColorStop(1, 'rgba(90,84,90,0)');
+  for (const o of items) { const {tau, p} = o, q = PX(o.n, o.e, o.z), r = (o.p.r * .5 + 5 * tau) * K, al = clamp(tau * 5) * (1 - prog(tau, 1.0, 2.4)) * .24, hot = 1 - prog(tau, .05, .8);
+    const col = [lerp(150, 215, hot), lerp(132, 150, hot), lerp(120, 100, hot)].map(Math.round);
+    const gr = g.createRadialGradient(q.x - r * .2, q.y - r * .25, 0, q.x, q.y, r); gr.addColorStop(0, `rgba(${col[0]},${col[1]},${col[2]},${al})`); gr.addColorStop(.6, `rgba(${col[0] - 40},${col[1] - 30},${col[2] - 20},${al * .75})`); gr.addColorStop(.92, `rgba(255,150,80,${al * .22})`); gr.addColorStop(1, 'rgba(90,84,90,0)');
     g.fillStyle = gr; g.beginPath(); g.arc(q.x, q.y, r, 0, 7); g.fill(); } g.restore();
   // shock front line along the fan
   const R = frontR(t), a = clamp((t - 30.9) * 6) * (1 - prog(t, 33.8, 34.8)); if (a > 0 && R > 60) { g.save(); glowStroke(`rgba(255,200,130,${.9 * a})`, 5, 18); g.beginPath(); for (let m = 0; m <= 40; m++) { const th = -FAN + 2 * FAN * m / 40, r = Math.min(R, fanR(th)), q = PX(r * Math.cos(th), r * Math.sin(th), 3); m ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y); } g.stroke(); g.restore(); }
@@ -336,12 +335,12 @@ function blastCloud(t, force) {
 function blastGround(t) { // flattened zone tint + dashed outline
   if (t < 30.9 || ST.T < 0) return; const R = Math.min(frontR(t), 9999); g.save(); g.beginPath(); const pts = [];
   for (let m = 0; m <= 40; m++) { const th = -FAN + 2 * FAN * m / 40, r = Math.min(R, fanR(th)); pts.push(PX(r * Math.cos(th), r * Math.sin(th), 1)); } const o = PX(30, 0, 1);
-  g.moveTo(o.x, o.y); pts.forEach(q => g.lineTo(q.x, q.y)); g.closePath(); g.fillStyle = 'rgba(150,110,80,.13)'; g.fill();
+  g.moveTo(o.x, o.y); pts.forEach(q => g.lineTo(q.x, q.y)); g.closePath(); g.fillStyle = 'rgba(118,108,100,.4)'; g.fill();
   const oa = ease(prog(t, 33.0, 34.2)); if (oa > 0) { g.setLineDash([16, 11]); glowStroke(`rgba(255,138,61,${.95 * oa})`, 4.5, 16); g.stroke(); g.setLineDash([]); } g.restore();
 }
 function ashColumn(t, override) {
   if (ST.T < 0) return; const u = override !== undefined ? override : ease(prog(t, 33.0, 36.5)); if (u <= 0.01) return; const K = CM.K, base = Hh(34, 0), drift = Math.sin(t * .6) * 6;
-  const L = []; for (let j = 0; j < 22; j++) { const f = j / 21, z = base + u * (f * 420 + 10), spread = (46 + f * 56 + (f > .78 ? (f - .78) * 320 : 0)) * u, n = 34 + 18 * u * f + Math.sin(t * .8 + j) * 6 + drift * f, e = Math.sin(j * 2.1 + t * .3) * 8 * f; L.push({z, spread, n, e, j, f}); }
+  const L = []; for (let j = 0; j < 22; j++) { const f = j / 21, z = base + u * (f * 330 + 10), spread = (46 + f * 56 + (f > .78 ? (f - .78) * 320 : 0)) * u, n = 34 + 18 * u * f + Math.sin(t * .8 + j) * 6 + drift * f, e = Math.sin(j * 2.1 + t * .3) * 8 * f; L.push({z, spread, n, e, j, f}); }
   g.save(); for (const o of L) for (let k = 0; k < 3; k++) { const an = k * 2.1 + o.j, dn = Math.cos(an) * o.spread * .45, de = Math.sin(an) * o.spread * .3, q = PX(o.n + dn, o.e + de, o.z + k * 4), r = (o.spread * .8 + 14 * u) * K;
     const gr = g.createRadialGradient(q.x + r * .25, q.y - r * .25, 0, q.x, q.y, r), dk = 55 + 55 * o.f; gr.addColorStop(0, `rgba(${dk + 40},${dk + 34},${dk + 34},.85)`); gr.addColorStop(.7, `rgba(${dk},${dk - 8},${dk - 6},.82)`); gr.addColorStop(1, `rgba(${dk - 20},${dk - 24},${dk - 20},0)`); g.fillStyle = gr; g.beginPath(); g.arc(q.x, q.y, r, 0, 7); g.fill(); } g.restore();
 }
@@ -496,7 +495,7 @@ window.draw = function (t) {
   kineticLow(t, WORDS, {}, KEYS);
 };
 function cover() {
-  g.clearRect(0, 0, W, H_); CM = {K: 1.0, ox: 270, oy: 930}; SHK = 0; sceneT(33.0, {sect: 0, ash: .55}); bloom(.5, 22); vignette(.42); skyTint();
+  g.clearRect(0, 0, W, H_); CM = {K: .85, ox: 370, oy: 905, zs: 1.5}; SHK = 0; sceneT(33.5, {sect: 0, ash: .3}); bloom(.5, 22); vignette(.42); skyTint();
   hookText(0, true); actor(190, 1760, .6, 1, POSE.shock, {}); tag('PROF PIXEL · EVERYDAY SCIENCE', 540, 330);
 }
 window.ready = readyFonts;
