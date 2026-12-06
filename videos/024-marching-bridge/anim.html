@@ -15,23 +15,23 @@ const END = 56.8;
 const KEYS = {soldiers: 1, step: 1, bridges: 1, bridge: 1, sway: 1, swing: 1, beat: 1, higher: 1, '1831': 1, '74': 1, fell: 1, bolt: 1, 'break': 1, crowd: 1,
   london: 1, closed: 1, noticing: 1, dampers: 1, friend: 1, feet: 1, nobody: 1, died: 1, '2000': 1};
 for (const k in KEYS) KEYS[k] = C.yellow;
-const RED = '#ff3b3b', GRN = '#4dff9a', S = .74, SO = .42, SW_ = .30;
-const DECK = -200, X0 = -330, X1 = 420, TXL = -290, TXR = 380, TOPY = DECK - 470, F = .9, F2 = .8;
-const SERG_X = -440, WATER = -120;
-const AL = {x: -470, y: DECK + 24}, AR = {x: 520, y: DECK + 24};
+const RED = '#ff3b3b', GRN = '#4dff9a', S = .6, SO = .3;
+const DECK = 20, X0 = -450, X1 = 450, TXL = -400, TXR = 400, TOPY = DECK - 410, F = .9, F2 = .8, SWPH = .9;
+const SERG_X = -340, SERG_Y = 670, WATER = 170;
+const AL = {x: -505, y: DECK + 30}, AR = {x: 505, y: DECK + 30};
 const mod = (a, b) => ((a % b) + b) % b;
 const kf = (t, k) => { if (t <= k[0][0]) return k[0][1]; for (let i = 1; i < k.length; i++) if (t < k[i][0]) return lerp(k[i - 1][1], k[i][1], (t - k[i - 1][0]) / (k[i][0] - k[i - 1][0])); return k[k.length - 1][1]; };
 let COV = false;
 // ---- sway amplitudes (world units) ----
-const AMPA = [[0, 5], [3.4, 16], [6.3, 32], [11.2, 34], [11.9, 16], [15.5, 16], [18.6, 30], [22.5, 66], [23.0, 66], [24.5, 36], [24.7, 32], [29.2, 86], [29.3, 86], [30.1, 4],
-  [35.9, 3], [36.0, 3], [36.05, 50], [38.4, 34], [38.5, 28], [41.0, 3], [END, 3]];
-const AMPL = [[0, 0], [43.0, 0], [43.1, 8], [48.8, 15], [51.9, 46], [52.5, 46], [53.4, 3], [END, 2]];
-const ampA = t => COV ? 64 : kf(t, AMPA);
+const AMPA = [[0, 30], [3.4, 46], [6.3, 72], [11.2, 76], [11.9, 40], [15.5, 40], [18.6, 70], [22.5, 112], [23.0, 112], [24.5, 70], [24.7, 64],
+  [29.2, 120], [29.3, 120], [30.1, 6], [35.9, 5], [36.0, 5], [36.05, 90], [38.4, 64], [38.5, 52], [41.0, 5], [END, 5]];
+const AMPL = [[0, 0], [43.0, 0], [43.1, 12], [48.8, 26], [51.9, 80], [52.5, 80], [53.4, 4], [END, 3]];
+const ampA = t => COV ? 100 : kf(t, AMPA);
 const ampL = t => kf(t, AMPL);
-const SW = t => Math.sin(2 * Math.PI * F * t);
+const SW = t => Math.sin(2 * Math.PI * F * t + SWPH);
 const SWL = t => Math.sin(2 * Math.PI * F2 * t);
 const brk = t => t >= 29.3 && t < 36.05;
-const DROP = t => brk(t) ? 112 * easeOut(prog(t, 29.3, 29.8)) : 0;
+const DROP = t => brk(t) ? 140 * easeOut(prog(t, 29.3, 29.8)) : 0;
 function shape(x) { return (x <= X0 || x >= X1) ? 0 : Math.sin(Math.PI * (x - X0) / (X1 - X0)); }
 function dropShape(x) { if (x <= X0) return 0; if (x >= X1) return 1; const u = (x - X0) / (X1 - X0); return u * u; }
 const dyA = (x, t) => ampA(t) * shape(x) * SW(t) + DROP(t) * dropShape(x);
@@ -39,35 +39,36 @@ const dxL = (x, t) => ampL(t) * shape(x) * SWL(t);
 const aA = t => t < 35.75 ? 1 : t < 36.0 ? 1 - prog(t, 35.75, 36.0) : t < 36.3 ? prog(t, 36.0, 36.3) : t < 42.9 ? 1 : t < 43.2 ? 1 - prog(t, 42.9, 43.2) : t < 53.6 ? 0 : t < 53.9 ? prog(t, 53.6, 53.9) : 1;
 const aB = t => t < 42.9 ? 0 : t < 43.2 ? prog(t, 42.9, 43.2) : t < 53.6 ? 1 : t < 53.9 ? 1 - prog(t, 53.6, 53.9) : 0;
 // ---- the army ----
-const NS = 7, OFFS = [0, 1.9, 3.7, .8, 2.6, 5.1, 4.2], V = 60, LOOP = 800;
+const NS = 6, OFFS = [0, 1.9, 3.7, .8, 2.6, 5.1], V = 42, LOOP = 1000;
 const offFrac = t => ease(prog(t, 36.3, 37.8));
-const phi = (i, t) => Math.PI * F * t + Math.PI / 4 + OFFS[i] * offFrac(t);
+const phi = (i, t) => Math.PI * F * t + Math.PI / 4 + SWPH / 2 + OFFS[i] * offFrac(t);
 const frozen = t => t >= 29.3 && t < 36.05;
-const sxRaw = (i, t) => -390 + mod(792 + 100 * i + V * t, LOOP);
+const sxRaw = (i, t) => -500 + mod(100 + 110 * i + V * t, LOOP);
 const sx = (i, t) => sxRaw(i, frozen(t) ? 29.3 : t);
-const edgeA = x => Math.min(prog(x, -390, -330), 1 - prog(x, 380, 410));
+const edgeA = x => Math.min(prog(x, -500, -440), 1 - prog(x, 440, 500));
 const SACT = [[0, 'carry'], [29.3, 'shock'], [31.1, 'thumb'], [35.9, 'carry']];
 // ---- the London crowd ----
-const NC = 18, CO = Array.from({length: NC}, (_, i) => mod(i * 2.399 + 1.1, 6.283));
+const NC = 24, CO = Array.from({length: NC}, (_, i) => mod(i * 2.399 + 1.1, 6.283));
 const syncF = t => ease(prog(t, 48.9, 51.6));
 const psi = (i, t) => Math.PI * F2 * t + Math.PI / 4 + CO[i] * (1 - syncF(t));
-const cx_ = (i, t) => -300 + mod(i * 39 + 38 * t, 700);
+const cx_ = (i, t) => -442 + mod(i * 37 + 30 * t, 888);
 // ---- sergeant acting ----
-const ACT = [[0, 'pointUp'], [1.2, 'point'], [3.3, 'hips'], [4.1, 'explain'], [5.4, 'point'], [6.4, 'explain'], [8.0, 'think'], [9.4, 'explain'], [11.7, 'pointUp'], [13.2, 'point'],
+const ACT = [[0, 'explain'], [1.2, 'pointUp'], [3.3, 'hips'], [4.1, 'explain'], [5.4, 'point'], [6.4, 'explain'], [8.0, 'think'], [9.4, 'explain'], [11.7, 'pointUp'], [13.2, 'point'],
   [15.6, 'explain'], [18.6, 'press'], [20.5, 'point'], [22.5, 'hold'], [23.0, 'shrug'], [24.6, 'explain'], [26.0, 'point'], [29.3, 'shock'], [31.1, 'thumb'], [32.1, 'point'],
   [35.9, 'hips'], [38.4, 'explain'], [41.3, 'chin'], [43.1, 'think'], [45.0, 'explain'], [48.9, 'shrug'], [52.5, 'thumb'], [53.8, 'cheer'], [55.3, 'wave']];
 // ---- scene: banks, water ----
 function banks(t) {
-  g.save(); glowStroke(P.faint, 4, 0); g.fillStyle = 'rgba(10,12,18,.92)';
-  g.beginPath(); g.moveTo(-760, DECK); g.lineTo(X0, DECK); g.lineTo(X0, -40); g.lineTo(-760, -40); g.closePath(); g.fill(); g.stroke();
-  g.beginPath(); g.moveTo(760, DECK); g.lineTo(X1, DECK); g.lineTo(X1, -40); g.lineTo(760, -40); g.closePath(); g.fill(); g.stroke();
+  // river ripples fill the lower half
+  g.save(); for (let k = 0; k < 7; k++) { glowStroke(P.soft, 3, 0); g.globalAlpha = (.75 - k * .08); g.beginPath();
+    for (let x = -540; x <= 540; x += 18) { const y = WATER + 10 + k * 84 + Math.sin(x / (46 + k * 9) + t * 1.5 + k * 1.3) * (5 + k); x === -540 ? g.moveTo(x, y) : g.lineTo(x, y); } g.stroke(); } g.restore();
+  // shores at deck level
+  g.save(); glowStroke(P.faint, 4, 0); g.fillStyle = 'rgba(10,12,18,.94)';
+  g.beginPath(); g.moveTo(-560, DECK); g.lineTo(X0, DECK); g.lineTo(X0, WATER); g.lineTo(-560, WATER); g.closePath(); g.fill(); g.stroke();
+  g.beginPath(); g.moveTo(560, DECK); g.lineTo(X1, DECK); g.lineTo(X1, WATER); g.lineTo(560, WATER); g.closePath(); g.fill(); g.stroke();
   g.globalAlpha *= .6; glowStroke(P.faint, 2, 0); g.beginPath();
-  for (let x = -740; x < X0; x += 46) { g.moveTo(x, DECK + 14); g.lineTo(x - 18, DECK + 50); }
-  for (let x = 450; x < 760; x += 46) { g.moveTo(x, DECK + 14); g.lineTo(x - 18, DECK + 50); }
-  g.stroke(); g.restore();
-  g.save(); glowStroke(P.soft, 3, 0); g.globalAlpha *= .7;
-  for (let k = 0; k < 3; k++) { g.beginPath(); for (let x = X0 + 4; x <= X1 - 4; x += 16) { const y = WATER + k * 26 + Math.sin(x / 38 + t * 1.6 + k) * 4; x === X0 + 4 ? g.moveTo(x, y) : g.lineTo(x, y); } g.stroke(); }
-  g.restore();
+  for (let y = DECK + 30; y < WATER; y += 34) { g.moveTo(-556, y); g.lineTo(X0 - 6, y); g.moveTo(556, y); g.lineTo(X1 + 6, y); } g.stroke(); g.restore();
+  // near bank (sergeant stands here)
+  g.save(); glowStroke(P.soft, 4, 0); g.fillStyle = 'rgba(10,12,18,.96)'; g.beginPath(); g.moveTo(-560, SERG_Y); g.lineTo(-150, SERG_Y); g.lineTo(-90, SERG_Y + 44); g.lineTo(-90, 880); g.lineTo(-560, 880); g.closePath(); g.fill(); g.stroke(); g.restore();
 }
 function anchorBlock(p, bad, t) {
   g.save(); glowStroke(P.soft, 4, 0); g.fillStyle = 'rgba(10,12,18,.95)'; rr(p.x - 30, DECK + 6, 60, 40, 8); g.fill(); g.stroke(); g.restore();
@@ -88,21 +89,21 @@ function bolt(t, hl) {  // the bolt at the right anchor
   g.restore();
   if (hl) { g.save(); glowStroke(RED, 4, 24); g.globalAlpha *= hl * (.6 + .4 * Math.sin(t * 8)); g.beginPath(); g.arc(AR.x, AR.y + 6, 34 + 4 * Math.sin(t * 8), 0, 7); g.stroke(); g.restore(); }
 }
-const yc = x => { const u = (x - TXL) / (TXR - TXL); return TOPY + (DECK - 345 - TOPY) * 4 * u * (1 - u); };
+const yc = x => { const u = (x - TXL) / (TXR - TXL); return TOPY + (DECK - 300 - TOPY) * 4 * u * (1 - u); };
 function bridgeA(t) {
   const A = ampA(t), br = brk(t), SWt = SW(t);
   anchorBlock(AL, 0, t); anchorBlock(AR, 0, t);
   // towers
   g.save(); glowStroke(P.line, 5, 14); g.fillStyle = 'rgba(10,12,18,.92)';
-  for (const tx of [TXL, TXR]) { rr(tx - 15, TOPY - 8, 30, DECK + 36 - TOPY, 8); g.fill(); g.stroke(); g.save(); g.globalAlpha *= .5; glowStroke(P.soft, 3, 0); g.beginPath();
-    for (let y = TOPY + 30; y < DECK - 20; y += 60) { g.moveTo(tx - 15, y); g.lineTo(tx + 15, y + 30); } g.stroke(); g.restore(); }
+  for (const tx of [TXL, TXR]) { rr(tx - 14, DECK + 16, 28, WATER - DECK - 16 + 40, 6); g.fill(); g.stroke(); rr(tx - 15, TOPY - 8, 30, DECK + 36 - TOPY, 8); g.fill(); g.stroke(); g.save(); g.globalAlpha *= .5; glowStroke(P.soft, 3, 0); g.beginPath();
+    for (let y = TOPY + 30; y < DECK - 20; y += 70) { g.moveTo(tx - 15, y); g.lineTo(tx + 15, y + 30); } g.stroke(); g.restore(); }
   g.restore();
   // main cable + hangers
   const cdy = x => A * SWt * Math.sin(Math.PI * (x - TXL) / (TXR - TXL)) * .9;
   g.save(); glowStroke(P.line, 4, 12); g.beginPath();
   for (let x = TXL; x <= TXR; x += 15) { const y = yc(x) + cdy(x); x === TXL ? g.moveTo(x, y) : g.lineTo(x, y); } g.stroke();
   g.globalAlpha *= .7; glowStroke(P.soft, 2, 0); g.beginPath();
-  for (let x = TXL + 45; x < TXR - 20; x += 45) { if (br && x > 120) continue; g.moveTo(x, yc(x) + cdy(x)); g.lineTo(x, DECK + dyA(x, t)); } g.stroke(); g.restore();
+  for (let x = TXL + 45; x < TXR - 20; x += 45) { if (br && x > 100) continue; g.moveTo(x, yc(x) + cdy(x)); g.lineTo(x, DECK + dyA(x, t)); } g.stroke(); g.restore();
   // stays
   g.save(); glowStroke(P.line, 4, 8); g.beginPath(); g.moveTo(TXL, TOPY); g.lineTo(AL.x, AL.y); g.stroke();
   g.beginPath(); g.moveTo(TXR, TOPY);
@@ -119,40 +120,43 @@ function bridgeA(t) {
   bolt(t, (t >= 32.1 && t < 35.7) ? easeOut(prog(t, 32.1, 32.5)) : 0);
 }
 function bridgeB(t) {
-  const L = ampL(t), pxs = [TXL, TXR];
-  const dx = x => dxL(x, t);
-  g.save(); glowStroke(P.line, 5, 14); g.fillStyle = 'rgba(10,12,18,.92)';
-  for (const px of pxs) { rr(px - 16, DECK + 14, 32, 160, 8); g.fill(); g.stroke(); }
-  g.restore();
-  // cable below deck
-  g.save(); glowStroke(P.line, 4, 12); g.beginPath();
-  for (let x = X0; x <= X1; x += 15) { const u = (x - X0) / (X1 - X0), y = DECK + 16 + 62 * 4 * u * (1 - u); x === X0 ? g.moveTo(x + dx(x), y) : g.lineTo(x + dx(x), y); } g.stroke();
-  g.globalAlpha *= .6; glowStroke(P.soft, 2, 0); g.beginPath();
-  for (let x = X0 + 40; x < X1; x += 50) { const u = (x - X0) / (X1 - X0); g.moveTo(x + dx(x), DECK + 16); g.lineTo(x + dx(x), DECK + 16 + 62 * 4 * u * (1 - u)); } g.stroke(); g.restore();
-  // handrail
-  g.save(); glowStroke(P.soft, 3, 4); g.beginPath();
-  for (let x = X0; x <= X1; x += 15) { x === X0 ? g.moveTo(x + dx(x), DECK - 62) : g.lineTo(x + dx(x), DECK - 62); } g.stroke();
-  g.globalAlpha *= .5; g.beginPath(); for (let x = X0; x <= X1; x += 50) { g.moveTo(x + dx(x), DECK - 62); g.lineTo(x + dx(x), DECK); } g.stroke(); g.restore();
-  // deck
-  g.save(); glowStroke(P.line, 6, 18); g.fillStyle = 'rgba(8,10,14,.95)'; g.beginPath();
+  const L = ampL(t), dx = x => dxL(x, t), PX = [-260, 260];
+  g.save(); glowStroke(P.line, 4, 12); g.fillStyle = 'rgba(10,12,18,.92)';
+  for (const px of PX) { rr(px - 8, DECK + 10, 16, WATER + 120 - DECK - 10, 5); g.fill(); g.stroke(); } g.restore();
+  // shallow arch under the deck
+  g.save(); glowStroke(P.line, 3, 10); g.beginPath();
+  for (let x = X0; x <= X1; x += 15) { const u = (x - X0) / (X1 - X0), y = DECK + 10 + 46 * 4 * u * (1 - u); x === X0 ? g.moveTo(x + dx(x), y) : g.lineTo(x + dx(x), y); } g.stroke();
+  g.globalAlpha *= .55; glowStroke(P.soft, 2, 0); g.beginPath();
+  for (let x = X0 + 45; x < X1; x += 45) { const u = (x - X0) / (X1 - X0); g.moveTo(x + dx(x), DECK + 10); g.lineTo(x + dx(x), DECK + 10 + 46 * 4 * u * (1 - u)); } g.stroke(); g.restore();
+  // thin railing
+  g.save(); glowStroke(P.soft, 2, 0); g.beginPath();
+  for (let x = X0; x <= X1; x += 15) { x === X0 ? g.moveTo(x + dx(x), DECK - 42) : g.lineTo(x + dx(x), DECK - 42); } g.stroke(); g.restore();
+  // thin flat deck
+  g.save(); glowStroke(P.line, 5, 16); g.fillStyle = 'rgba(8,10,14,.95)'; g.beginPath();
   for (let x = X0; x <= X1; x += 10) { x === X0 ? g.moveTo(x + dx(x), DECK) : g.lineTo(x + dx(x), DECK); }
-  for (let x = X1; x >= X0; x -= 10) g.lineTo(x + dx(x), DECK + 14);
+  for (let x = X1; x >= X0; x -= 10) g.lineTo(x + dx(x), DECK + 9);
   g.closePath(); g.fill(); g.stroke(); g.restore();
-  // dampers
   const da = i => back(prog(t, 52.5 + i * .14, 52.9 + i * .14));
-  [-200, -60, 80, 220, 340].forEach((x, i) => { const a = da(i); if (t < 52.5 || a <= 0) return; g.save(); g.translate(x + dx(x), DECK + 38); g.scale(a, a);
-    glowStroke(GRN, 4, 22); g.fillStyle = 'rgba(77,255,154,.28)'; rr(-24, -14, 48, 28, 7); g.fill(); g.stroke(); g.beginPath(); g.moveTo(-9, -14); g.lineTo(-9, 14); g.moveTo(9, -14); g.lineTo(9, 14); g.stroke(); g.restore(); });
-  // sideways sway arrow
-  const dm = Math.abs(dx(X0 + (X1 - X0) / 2)), half = 46 + dm * 2.2, ay = DECK - 300, ax = (X0 + X1) / 2;
-  if (t > 43.4) { const col = t > 52.5 ? GRN : (L > 20 ? RED : P.acc);
-    g.save(); g.globalAlpha *= easeOut(prog(t, 43.4, 43.9)); glowStroke(col, 5, 14);
-    g.beginPath(); g.moveTo(ax - half, ay); g.lineTo(ax + half, ay);
-    g.moveTo(ax - half + 22, ay - 16); g.lineTo(ax - half, ay); g.lineTo(ax - half + 22, ay + 16);
-    g.moveTo(ax + half - 22, ay - 16); g.lineTo(ax + half, ay); g.lineTo(ax + half - 22, ay + 16); g.stroke(); g.restore();
-    text('sideways sway', ax, ay - 34, 30, P.soft, {weight: 600, shadow: false, alpha: easeOut(prog(t, 43.4, 43.9))}); }
+  [-300, -150, 0, 150, 300].forEach((x, i) => { const a = da(i); if (t < 52.5 || a <= 0) return; g.save(); g.translate(x + dx(x), DECK + 32); g.scale(a, a);
+    glowStroke(GRN, 4, 22); g.fillStyle = 'rgba(77,255,154,.28)'; rr(-26, -14, 52, 28, 7); g.fill(); g.stroke(); g.beginPath(); g.moveTo(-9, -14); g.lineTo(-9, 14); g.moveTo(9, -14); g.lineTo(9, 14); g.stroke(); g.restore(); });
+  const dm = Math.abs(dx(0)), half = 60 + dm * 1.6, ay = DECK - 160;
+  if (t > 43.4) { const col = t > 52.5 ? GRN : (L > 30 ? RED : P.acc), al = easeOut(prog(t, 43.4, 43.9));
+    g.save(); g.globalAlpha *= al; glowStroke(col, 5, 14);
+    g.beginPath(); g.moveTo(-half, ay); g.lineTo(half, ay);
+    g.moveTo(-half + 22, ay - 16); g.lineTo(-half, ay); g.lineTo(-half + 22, ay + 16);
+    g.moveTo(half - 22, ay - 16); g.lineTo(half, ay); g.lineTo(half - 22, ay + 16); g.stroke(); g.restore();
+    text('sideways sway', 0, ay - 34, 30, P.soft, {weight: 600, shadow: false, alpha: al}); }
+}
+function walker(x, y, ph, al) {
+  const st = Math.sin(ph), bob = Math.abs(Math.cos(ph)) * 3;
+  g.save(); g.globalAlpha *= al; g.strokeStyle = P.line; g.fillStyle = P.line; g.lineCap = 'round';
+  g.lineWidth = 6; g.beginPath(); for (const sd of [-1, 1]) { g.moveTo(x, y - 46 - bob); g.lineTo(x + st * sd * 13, y); } g.stroke();
+  g.lineWidth = 12; g.beginPath(); g.moveTo(x, y - 48 - bob); g.lineTo(x, y - 80 - bob); g.stroke();
+  g.lineWidth = 5; g.beginPath(); g.moveTo(x, y - 74 - bob); g.lineTo(x - st * 12, y - 50 - bob); g.moveTo(x, y - 74 - bob); g.lineTo(x + st * 12, y - 50 - bob); g.stroke();
+  g.beginPath(); g.arc(x, y - 94 - bob, 10, 0, 7); g.fill(); g.restore();
 }
 function scene(t) {
-  groundLine(0, -2600, 2600);
+  groundLine(SERG_Y, -2600, 2600);
   banks(t);
   const a = aA(t), b = aB(t);
   if (a > 0) { g.save(); g.globalAlpha *= a; bridgeA(t); g.restore(); }
@@ -160,24 +164,22 @@ function scene(t) {
 }
 function front(t, talk, pose) {
   const a = aA(t), b = aB(t);
-  if (a > 0) for (const i of [0, 2, 4, 6, 1, 3, 5]) {
-    const x = sx(i, t); if (x < -380 || x > 415) continue;
-    const jump = (t > 29.3 && t < 29.9) ? Math.sin(prog(t, 29.3, 29.9) * Math.PI) * 55 : 0;
-    const fz = frozen(t);
-    actor(x, DECK + dyA(x, t) + (i % 2) * 12, SO + (i % 2) * .02, t, poseAt(t, SACT), {face: 1, walk: phi(i, t), moving: fz ? 0 : 1, jump, alpha: a * edgeA(x)});
+  if (a > 0) for (let i = 0; i < NS; i++) {
+    const x = sx(i, t); if (x < -500 || x > 500) continue;
+    const jump = (t > 29.3 && t < 29.9) ? Math.sin(prog(t, 29.3, 29.9) * Math.PI) * 40 : 0;
+    actor(x, DECK + dyA(x, t), SO, t, poseAt(t, SACT), {face: 1, walk: phi(i, t), moving: frozen(t) ? 0 : 1, jump, alpha: a * edgeA(x)});
   }
   if (b > 0) for (let i = 0; i < NC; i++) {
-    const x0 = cx_(i, t), al = Math.min(prog(x0, -300, -270), 1 - prog(x0, 370, 400));
-    actor(x0 + dxL(x0, t), DECK + 4, SW_, t, POSE.carry, {face: 1, walk: psi(i, t), moving: 1, alpha: b * al});
+    const x0 = cx_(i, t), al = Math.min(prog(x0, -442, -400), 1 - prog(x0, 400, 442));
+    walker(x0 + dxL(x0, t), DECK, psi(i, t), b * al);
   }
-  return actor(SERG_X, 0, S, t, pose, {face: 1, talk, jump: (t > 29.3 && t < 29.8 ? Math.sin(prog(t, 29.3, 29.8) * Math.PI) * 50 : 0)});
+  return actor(SERG_X, SERG_Y, S, t, pose, {face: 1, talk, jump: (t > 29.3 && t < 29.8 ? Math.sin(prog(t, 29.3, 29.8) * Math.PI) * 40 : 0)});
 }
 // ---- camera ----
 function camera(t) {
-  const zin = .06 * ease(prog(t, 0, 3.3)) * (1 - ease(prog(t, 3.3, 4.6)));
+  const zin = .05 * ease(prog(t, 0, 3.3)) * (1 - ease(prog(t, 3.3, 4.6)));
   const zf = ease(prog(t, 29.3, 29.8)) * (1 - ease(prog(t, 30.6, 31.8)));
-  const c = {x: 30, y: -150, z: .92 + zin + .02 * zf, r: 0};
-  return shake(c, t, 29.3, .4, 16);
+  return shake({x: 0, y: 0, z: 1 + zin + .025 * zf, r: 0}, t, 29.3, .4, 16);
 }
 const toScr = (cam, x, y) => ({x: 540 + (x - cam.x) * cam.z, y: 1080 + (y - cam.y) * cam.z});
 // ---- screen-space insets ----
@@ -190,19 +192,19 @@ function panel(cx, cy, w, h, paper = false) {
 }
 function swingInset(t) {
   const a = easeOut(prog(t, 11.9, 12.3)) * (1 - prog(t, 18.1, 18.5)); if (a <= 0) return;
-  const cx = 540, cy = 585, px = cx - 150, py = cy - 85;
+  const cx = 540, cy = 565, px = cx - 150, py = cy - 85;
   g.save(); g.globalAlpha *= a; panel(cx, cy, 640, 230);
-  const amp = .2 + .62 * prog(t, 15.6, 18.0), th = amp * Math.sin(2 * Math.PI * F * t);
+  const amp = .2 + .62 * prog(t, 15.6, 18.0), th = amp * Math.sin(2 * Math.PI * F * t + SWPH);
   glowStroke(P.line, 5, 12); g.beginPath(); g.moveTo(px - 80, cy + 85); g.lineTo(px - 12, py); g.lineTo(px + 12, py); g.lineTo(px + 80, cy + 85); g.stroke();
   const sx_ = px + 125 * Math.sin(th), sy_ = py + 125 * Math.cos(th);
   glowStroke(P.soft, 3, 0); g.beginPath(); g.moveTo(px - 8, py); g.lineTo(sx_ - 22, sy_); g.moveTo(px + 8, py); g.lineTo(sx_ + 22, sy_); g.stroke();
   g.save(); g.translate(sx_, sy_); g.rotate(-th); glowStroke(P.acc, 6, 14); g.beginPath(); g.moveTo(-28, 0); g.lineTo(28, 0); g.stroke();
   g.fillStyle = P.acc; g.beginPath(); g.arc(0, -36, 13, 0, 7); g.fill(); g.beginPath(); g.moveTo(0, -22); g.lineTo(0, -4); g.stroke(); g.restore();
-  if (t > 15.6) { const u = mod(2 * Math.PI * F * t, 2 * Math.PI), w = Math.max(0, 1 - Math.abs(mod(u - 1.5 * Math.PI + Math.PI, 2 * Math.PI) - Math.PI) / .8);
+  if (t > 15.6) { const u = mod(2 * Math.PI * F * t + SWPH, 2 * Math.PI), w = Math.max(0, 1 - Math.abs(mod(u - 1.5 * Math.PI + Math.PI, 2 * Math.PI) - Math.PI) / .8);
     g.save(); g.globalAlpha *= w; glowStroke(GRN, 6, 16); g.beginPath(); g.moveTo(sx_ - 90, sy_ - 20); g.lineTo(sx_ - 44, sy_ - 20); g.moveTo(sx_ - 58, sy_ - 36); g.lineTo(sx_ - 44, sy_ - 20); g.lineTo(sx_ - 58, sy_ - 4); g.stroke(); g.restore(); }
   // mini bridge on the right
   const bx0 = cx + 40, bx1 = cx + 290, by = cy + 5; g.save(); glowStroke(P.line, 5, 12); g.beginPath();
-  for (let x = 0; x <= 1.001; x += .05) { const yy = by + amp * 46 * Math.sin(Math.PI * x) * Math.sin(2 * Math.PI * F * t); x === 0 ? g.moveTo(bx0, yy) : g.lineTo(lerp(bx0, bx1, x), yy); } g.stroke();
+  for (let x = 0; x <= 1.001; x += .05) { const yy = by + amp * 46 * Math.sin(Math.PI * x) * Math.sin(2 * Math.PI * F * t + SWPH); x === 0 ? g.moveTo(bx0, yy) : g.lineTo(lerp(bx0, bx1, x), yy); } g.stroke();
   glowStroke(P.soft, 4, 0); g.beginPath(); g.moveTo(bx0, by); g.lineTo(bx0, by - 60); g.moveTo(bx1, by); g.lineTo(bx1, by - 60); g.stroke(); g.restore();
   text('swing', px, cy + 100, 26, P.soft, {weight: 600, shadow: false}); text('bridge', (bx0 + bx1) / 2, cy + 100, 26, P.soft, {weight: 600, shadow: false});
   g.restore();
@@ -214,32 +216,29 @@ function footTimes(i, t0, t1) {
 }
 function meterInset(t, a0, a1, title) {
   const a = easeOut(prog(t, a0, a0 + .35)) * (1 - prog(t, a1 - .35, a1)); if (a <= 0) return;
-  const cx = 540, cy = 585, X = 330, WD = 470, WIN = 3.2, tt0 = t - 2.6;
+  const cx = 540, cy = 565, X = 330, WD = 470, WIN = 3.2, tt0 = t - 2.6, PHs = SWPH / (2 * Math.PI * F);
   const px = tau => X + (tau - tt0) / WIN * WD;
   g.save(); g.globalAlpha *= a; panel(cx, cy, 660, 230);
-  text(title, cx, 490, 24, P.soft, {weight: 600, shadow: false});
-  // guides at sway peaks
+  text(title, cx, cy - 95, 24, P.soft, {weight: 600, shadow: false});
   g.save(); g.setLineDash([6, 8]); glowStroke(P.faint, 2, 0); g.beginPath();
-  for (let k = Math.ceil((tt0 - .25) * F); k <= (t + .6) * F; k++) { const tau = (k + .25) / F; if (tau < tt0 || tau > t + .6) continue; g.moveTo(px(tau), 512); g.lineTo(px(tau), 690); } g.stroke(); g.restore();
-  // sway wave
+  for (let k = 0; k < 80; k++) { const tau = (k + .25) / F - PHs; if (tau < tt0 || tau > t + .6) continue; g.moveTo(px(tau), cy - 72); g.lineTo(px(tau), cy + 104); } g.stroke(); g.restore();
   g.save(); glowStroke(P.acc, 5, 12); g.beginPath(); let first = true;
-  for (let tau = tt0; tau <= t + .6; tau += .03) { const y = 540 + 24 * Math.sin(2 * Math.PI * F * tau) * Math.max(.12, Math.min(1, ampA(tau) / 66)); const x = px(tau); first ? g.moveTo(x, y) : g.lineTo(x, y); first = false; } g.stroke(); g.restore();
-  text('bridge', 270, 540, 26, P.acc, {weight: 600, shadow: false}); text('feet', 270, 628, 26, P.line, {weight: 600, shadow: false});
-  // feet dots
+  for (let tau = tt0; tau <= t + .6; tau += .03) { const y = cy - 45 + 24 * Math.sin(2 * Math.PI * F * tau + SWPH) * Math.max(.12, Math.min(1, ampA(tau) / 100)); const x = px(tau); first ? g.moveTo(x, y) : g.lineTo(x, y); first = false; } g.stroke(); g.restore();
+  text('bridge', 270, cy - 45, 26, P.acc, {weight: 600, shadow: false}); text('feet', 270, cy + 42, 26, P.line, {weight: 600, shadow: false});
   for (let i = 0; i < NS; i++) for (const ft of footTimes(i, tt0, t + .6)) { const fl = Math.abs(ft - t) < .12;
-    g.save(); g.fillStyle = fl ? GRN : P.line; g.shadowColor = fl ? GRN : P.line; g.shadowBlur = fl ? 14 : 4; g.beginPath(); g.arc(px(ft), 582 + i * 14, fl ? 6 : 4.5, 0, 7); g.fill(); g.restore(); }
-  g.save(); glowStroke(P.soft, 3, 0); g.beginPath(); g.moveTo(px(t), 508); g.lineTo(px(t), 692); g.stroke(); g.restore();
+    g.save(); g.fillStyle = fl ? GRN : P.line; g.shadowColor = fl ? GRN : P.line; g.shadowBlur = fl ? 14 : 4; g.beginPath(); g.arc(px(ft), cy - 2 + i * 15, fl ? 6 : 4.5, 0, 7); g.fill(); g.restore(); }
+  g.save(); glowStroke(P.soft, 3, 0); g.beginPath(); g.moveTo(px(t), cy - 77); g.lineTo(px(t), cy + 107); g.stroke(); g.restore();
   g.restore();
 }
 function card(t) {
-  const sep = '#3b2a17';
+  const sep = '#3b2a17', cx = 540, cy = 565;
   const a1 = easeOut(prog(t, 24.7, 25.1)) * (1 - prog(t, 35.4, 35.8));
-  if (a1 > 0) { g.save(); g.globalAlpha *= a1; const cx = 540, cy = 585; panel(cx, cy, 620, 220, true);
-    text('1831', cx, 530, 84, sep, {shadow: false}); text('near Manchester · 74 soldiers', cx, 592, 38, '#6b4a24', {weight: 600, shadow: false});
-    g.save(); g.fillStyle = '#6b4a24'; for (let k = 0; k < 74; k++) { const r = k < 37 ? 0 : 1, c = k % 37; g.beginPath(); g.arc(cx - 252 + c * 14, 636 + r * 17, 4.6, 0, 7); g.fill(); } g.restore(); g.restore(); }
+  if (a1 > 0) { g.save(); g.globalAlpha *= a1; panel(cx, cy, 620, 220, true);
+    text('1831', cx, 510, 84, sep, {shadow: false}); text('near Manchester · 74 soldiers', cx, 572, 38, '#6b4a24', {weight: 600, shadow: false});
+    g.save(); g.fillStyle = '#6b4a24'; for (let k = 0; k < 74; k++) { const r = k < 37 ? 0 : 1, c = k % 37; g.beginPath(); g.arc(cx - 252 + c * 14, 616 + r * 17, 4.6, 0, 7); g.fill(); } g.restore(); g.restore(); }
   const a2 = easeOut(prog(t, 43.1, 43.5)) * (1 - prog(t, 48.6, 49.0));
-  if (a2 > 0) { g.save(); g.globalAlpha *= a2; const cx = 540, cy = 585; panel(cx, cy, 620, 220, true);
-    text('2000', cx, 530, 84, sep, {shadow: false}); text('London footbridge', cx, 596, 42, '#6b4a24', {weight: 600, shadow: false}); text('closed after 2 days', cx, 648, 40, '#b0261c', {weight: 700, shadow: false}); g.restore(); }
+  if (a2 > 0) { g.save(); g.globalAlpha *= a2; panel(cx, cy, 620, 220, true);
+    text('2000', cx, 510, 84, sep, {shadow: false}); text('London footbridge', cx, 576, 42, '#6b4a24', {weight: 600, shadow: false}); text('closed after 2 days', cx, 628, 40, '#b0261c', {weight: 700, shadow: false}); g.restore(); }
 }
 function ui(t, cam) {
   const T = [[0, 6.35, 'BREAK STEP. WHY?', 1], [6.4, 11.65, 'THE ANSWER IN 40 SEC'], [11.7, 22.95, 'EVERY BRIDGE SWAYS'], [23.0, 24.65, 'BUT DOES IT HAPPEN?'], [24.7, 35.95, 'THE TWIST', 1],
@@ -251,11 +250,11 @@ function ui(t, cam) {
     [24.7, 29.2, 'the sway builds', P.line, 46], [29.3, 31.0, 'IT FELL', RED, 84], [31.1, 32.0, 'NOBODY DIED', GRN, 76], [32.1, 35.7, 'steps + one badly made bolt', RED, 46],
     [36.0, 38.4, 'armies break step', P.line, 52], [38.5, 41.2, "out of step: pushes don't add up", GRN, 44], [41.3, 42.9, 'a crowd can do it too', P.line, 50],
     [43.1, 48.9, 'swayed so much it closed', P.line, 46], [49.0, 52.4, 'walkers fall into step with the sway', P.acc, 40], [52.5, 53.7, 'dampers: sway gone', GRN, 52]];
-  for (const [a, b, s, c, sz] of L) if (t > a && t < b) text(s, 540, 420, sz, c, {shadow: false, alpha: fin(a, b)});
+  for (const [a, b, s, c, sz] of L) if (t > a && t < b) text(s, 540, sz > 60 ? 408 : 420, sz, c, {shadow: false, alpha: fin(a, b)});
   if (t > 53.8) { text('send this to the friend', 540, 410, 56, P.line, {shadow: false, alpha: fin(53.9, END + 2)}); text('who always walks in step', 540, 474, 44, P.acc, {shadow: false, alpha: fin(54.6, END + 2)}); }
   // bolt callout
   if (t >= 32.3 && t < 35.5) { const p = toScr(cam, AR.x, AR.y); g.save(); g.globalAlpha *= fin(32.3, 35.5);
-    callout('BAD BOLT', p.x - 6, p.y + 16, 800, 1150, RED); g.restore(); }
+    callout('BAD BOLT', p.x - 4, p.y + 14, 940, 1285, RED); g.restore(); }
 }
 window.draw = function (t) {
   if (t < 0) return cover();
@@ -269,14 +268,14 @@ window.draw = function (t) {
   kineticLow(t, WORDS, {}, KEYS);
 };
 function cover() {
-  COV = true; const t = 10.278;
+  COV = true; const t = 10.119;
   g.clearRect(0, 0, W, H); bgPremium(1);
-  const cam = {x: 30, y: -150, z: .92};
+  const cam = {x: 0, y: 0, z: 1};
   withCam(cam, () => scene(t));
   bloom(.5, 22);
   withCam(cam, () => {
-    for (let i = 0; i < NS; i++) { const x = -260 + i * 100; actor(x, DECK + dyA(x, t) + (i % 2) * 12, SO + (i % 2) * .02, t, POSE.carry, {face: 1, walk: phi(i, t) * 0 + Math.PI / 4, moving: 1}); }
-    actor(SERG_X, 0, S, 1, POSE.shock, {jump: 30});
+    for (let i = 0; i < NS; i++) { const x = -250 + i * 110; actor(x, DECK + dyA(x, t), SO, t, POSE.carry, {face: 1, walk: phi(i, t), moving: 1}); }
+    actor(SERG_X, SERG_Y, S, 1, POSE.shock, {jump: 25});
   });
   tag('PROF PIXEL · EVERYDAY SCIENCE', 540, 330);
   text('BREAK STEP.', 540, 440, 110, P.line, {shadow: false}); text('WHY?', 540, 545, 110, P.acc, {shadow: false});

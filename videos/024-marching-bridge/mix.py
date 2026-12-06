@@ -1,13 +1,14 @@
 import sys, os, math; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../tools'))
 from mixlib import *
 F, F2 = 0.9, 0.8
-OFFS = [0, 1.9, 3.7, .8, 2.6, 5.1, 4.2]
+OFFS = [0, 1.9, 3.7, .8, 2.6, 5.1]
+SWPH = .9
 bed(57)
 def stomp(sec, v=.5):
     tap(sec, v); at(sec, f"sine=f=80:d=0.12,afade=out:d=0.12,volume={v * .6:.2f}")
 def ease(p): p = max(0, min(1, p)); return 4*p*p*p if p < .5 else 1 - (-2*p + 2)**3 / 2
 def off_frac(t): return ease((t - 36.3) / 1.5)
-def phi(i, t): return math.pi * F * t + math.pi / 4 + OFFS[i] * off_frac(t)
+def phi(i, t): return math.pi * F * t + math.pi / 4 + SWPH / 2 + OFFS[i] * off_frac(t)
 def foots(i, a, b):  # per-soldier footfall times (same maths as anim.html)
     out = []; t = a; prev = math.floor((phi(i, a) - math.pi / 2) / math.pi)
     while t <= b:
@@ -17,17 +18,17 @@ def foots(i, a, b):  # per-soldier footfall times (same maths as anim.html)
     return out
 # in step: all feet land together on each sway peak (one loud stomp per beat)
 k = 0
-while (k + .25) / F < 29.3:
-    t = (k + .25) / F
+while (k + .25) / F - SWPH / (2 * math.pi * F) < 29.3:
+    t = (k + .25) / F - SWPH / (2 * math.pi * F)
     if t > .2: stomp(t, .5)
     k += 1
 k = 0
-while (k + .25) / F < 36.3:
-    t = (k + .25) / F
+while (k + .25) / F < 36.5:
+    t = (k + .25) / F - SWPH / (2 * math.pi * F)
     if t > 36.0: stomp(t, .45)
     k += 1
 # break step: footfalls scatter, one light tap per soldier
-for i in range(7):
+for i in range(6):
     for ft in foots(i, 36.5, 43.0): tap(ft, .13)
     for ft in foots(i, 53.9, 56.8): tap(ft, .11)
 # London: random crowd murmur of steps, then in step on the beat
