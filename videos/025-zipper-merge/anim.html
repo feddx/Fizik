@@ -113,7 +113,8 @@ const ACT = [[0, 'explain'], [4.55, 'point'], [6.0, 'explain'], [8.4, 'hold'], [
   [25.4, 'pointUp'], [27.2, 'point'], [30.5, 'press'], [32.1, 'pointL'], [33.4, 'point'], [35.1, 'explain'], [38.4, 'hips'], [41.8, 'thumb'], [44.1, 'think'], [46.1, 'explain'], [48.5, 'thumb'],
   [51.0, 'shrug'], [52.0, 'point'], [55.0, 'explain'], [57.4, 'wave']];
 // ---- overhead 3/4 projection (same as #024): w across the road, p along it (p+ = up-right), y up ----
-let CM = {K: .82, fw: 0, fp: -20, cy: 840, ox: 0, oy: 0};
+const KW = 1.06, FPW = 60, CYW = 790;
+let CM = {K: KW, fw: 0, fp: FPW, cy: CYW, ox: 0, oy: 0};
 const P3 = (w, p, y) => ({x: 540 + CM.ox + ((w - CM.fw) + (p - CM.fp)) * .866 * CM.K, y: CM.cy + CM.oy + ((w - CM.fw) - (p - CM.fp)) * .5 * CM.K - y * CM.K});
 function path(pts, close) { pts.forEach((q, i) => i ? g.lineTo(q.x, q.y) : (g.beginPath(), g.moveTo(q.x, q.y))); if (close) g.closePath(); }
 function line3(a, b) { const u = P3(...a), v = P3(...b); g.moveTo(u.x, u.y); g.lineTo(v.x, v.y); }
@@ -129,13 +130,22 @@ const GRASS = 'rgba(40,62,50,.5)', ASPH = 'rgba(26,30,40,.98)';
 // ---- ground, road, cones, sign ----
 const SL = {w0: -210, w1: 140, p0: -810, p1: 790};
 function ground(t) {
-  g.save(); const bot = []; 
-  g.fillStyle = 'rgba(14,20,26,.98)'; glowStroke(P.soft, 2, 0); path([P3(SL.w1, SL.p0, 0), P3(SL.w1, SL.p1, 0), P3(SL.w1, SL.p1, -16), P3(SL.w1, SL.p0, -16)], 1); g.fill(); g.stroke();
-  path([P3(SL.w1, SL.p0, 0), P3(SL.w0, SL.p0, 0), P3(SL.w0, SL.p0, -16), P3(SL.w1, SL.p0, -16)], 1); g.fill(); g.stroke();
-  g.fillStyle = GRASS; glowStroke('rgba(77,255,154,.55)', 3, 8); path([P3(SL.w0, SL.p0, 0), P3(SL.w1, SL.p0, 0), P3(SL.w1, SL.p1, 0), P3(SL.w0, SL.p1, 0)], 1); g.fill(); g.stroke();
-  glowStroke(GRN, 3, 0); g.globalAlpha = .5; g.beginPath();
-  for (let p = SL.p0 + 40; p < SL.p1; p += 70) for (const w of [-150 - (p % 3) * 6, 112 + (p % 5) * 5]) { const q = P3(w, p, 0); g.moveTo(q.x, q.y); g.lineTo(q.x - 2, q.y - 9); g.moveTo(q.x + 6, q.y); g.lineTo(q.x + 9, q.y - 7); }
-  g.stroke(); g.restore();
+  g.save(); g.fillStyle = 'rgb(19,31,25)'; g.fillRect(0, 0, W, H);
+  // field rows parallel to the road (subtle bands), extending far past the frame
+  for (let w = -1500, i = 0; w < 1500; w += 110, i++) { if (w > -200 && w < 130) continue; g.fillStyle = i % 2 ? 'rgba(60,96,70,.10)' : 'rgba(10,18,14,.18)'; path([P3(w, -2600, 0), P3(w + 110, -2600, 0), P3(w + 110, 2600, 0), P3(w, 2600, 0)], 1); g.fill(); }
+  glowStroke(GRN, 3, 0); g.globalAlpha = .45; g.beginPath();
+  for (let w = -1200; w < 1200; w += 70) for (let p = -1500; p < 1500; p += 70) { const ww = w + ((p * 7) % 41), pp = p + ((w * 5) % 37); if (ww > -110 && ww < 100) continue; const q = P3(ww, pp, 0); if (q.x < -20 || q.x > W + 20 || q.y < -20 || q.y > H + 20) continue; g.moveTo(q.x, q.y); g.lineTo(q.x - 2, q.y - 9); g.moveTo(q.x + 6, q.y); g.lineTo(q.x + 9, q.y - 7); }
+  g.stroke(); g.globalAlpha = 1;
+  // fences
+  for (const fw_ of [-190, 215]) { glowStroke('rgba(244,246,251,.45)', 2, 0); g.beginPath(); line3([fw_, -2000, 9], [fw_, 2000, 9]); line3([fw_, -2000, 17], [fw_, 2000, 17]); for (let p = -1500; p < 1500; p += 60) line3([fw_, p, 0], [fw_, p, 19]); g.stroke(); }
+  // light poles on the far shoulder
+  for (let p = -600; p < 700; p += 250) { if (p > 360 && p < 520) continue; glowStroke(P.soft, 3, 6); g.beginPath(); line3([-84, p, 0], [-84, p, 78]); line3([-84, p, 78], [-66, p, 78]); g.stroke();
+    const q = P3(-66, p, 78); g.save(); g.shadowColor = '#fff6c8'; g.shadowBlur = 18; g.fillStyle = '#fff6c8'; g.beginPath(); g.arc(q.x, q.y, 4 * CM.K, 0, 7); g.fill(); g.restore(); }
+  // small trees (glow-line style)
+  const trees = [[-270, -500], [-320, -150], [-260, 200], [-330, 520], [-390, -820], [260, -650], [300, -250], [270, 150], [330, 480], [260, 800], [-280, 800], [340, -950]];
+  for (const [w, p] of trees) { const b = P3(w, p, 0), k = CM.K; const cyy = b.y - 48 * k; if ((cyy > 220 && cyy < 540) || (b.y > 1080 && b.x < 460) || b.x < -30 || b.x > W + 30) continue; glowStroke('rgba(200,170,120,.8)', 3, 0); g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(b.x, b.y - 30 * k); g.stroke();
+    g.fillStyle = 'rgba(28,58,40,.95)'; glowStroke(GRN, 3, 10); g.beginPath(); g.arc(b.x, b.y - 48 * k, 24 * k, 0, 7); g.fill(); g.stroke(); }
+  g.restore();
 }
 function road(t) {
   g.save();
@@ -233,10 +243,10 @@ function camera(t) {
   const open = 1 - ease(prog(t, 2.4, 4.9));
   const z1 = ease(prog(t, 10.9, 11.6)) * (1 - ease(prog(t, 12.5, 13.5)));
   const z2 = ease(prog(t, 28.6, 29.8)) * (1 - ease(prog(t, 35.3, 36.4)));
-  let K = lerp(.82, 1.5, open), fp = lerp(-20, cs.p + 90, open), fw = lerp(0, cs.w, open);
-  if (t > 5) { K = .82; fp = -20; fw = 0; }
-  K = lerp(K, 1.25, z1); fp = lerp(fp, 330, z1); K = lerp(K, 1.2, z2); fp = lerp(fp, 310, z2);
-  const cyv = lerp(840, 790, clampv((K - .82) / .6, 0, 1)); CM = {K, fw, fp, cy: cyv, ox: 0, oy: 0}; return CM;
+  let K = lerp(KW, 1.7, open), fp = lerp(FPW, cs.p + 90, open), fw = lerp(0, cs.w, open);
+  if (t > 5) { K = KW; fp = FPW; fw = 0; }
+  K = lerp(K, 1.45, z1); fp = lerp(fp, 330, z1); K = lerp(K, 1.4, z2); fp = lerp(fp, 310, z2);
+  const cyv = lerp(CYW, 750, clampv((K - KW) / .6, 0, 1)); CM = {K, fw, fp, cy: cyv, ox: 0, oy: 0}; return CM;
 }
 // ---- brackets (line length) ----
 function bracket(w, p0, p1, col, al, dashed) {
@@ -263,11 +273,11 @@ function brackets(t) {
 // ---- insets ----
 function panel(cx, cy, w, h) { g.save(); g.fillStyle = 'rgba(4,5,7,.92)'; glowStroke(P.line, 4, 18); rr(cx - w / 2, cy - h / 2, w, h, 28); g.fill(); g.stroke(); g.restore(); }
 function mdotCard(t) {
-  const a = easeOut(prog(t, 39.3, 39.7)) * (1 - prog(t, 43.8, 44.1)); if (a <= 0) return; const cx = 540, cy = 565;
+  const a = easeOut(prog(t, 39.3, 39.7)) * (1 - prog(t, 44.3, 44.6)); if (a <= 0) return; const cx = 540, cy = 565;
   g.save(); g.globalAlpha *= a; panel(cx, cy, 720, 230);
   text('MINNESOTA DOT', cx, cy - 84, 26, P.soft, {weight: 600, shadow: false});
   text('backup up to 40% shorter', cx, cy - 36, 46, P.line, {shadow: false});
-  const x0 = cx - 300, bw = 600, by = cy + 40, f = 1 - .4 * ease(prog(t, 41.4, 43.2));
+  const x0 = cx - 300, bw = 600, by = cy + 40, f = 1 - .4 * ease(prog(t, 42.2, 43.2));
   g.save(); glowStroke(P.faint, 3, 0); g.setLineDash([8, 8]); rr(x0, by - 24, bw, 48, 16); g.stroke(); g.restore();
   g.save(); g.shadowColor = P.acc; g.shadowBlur = 16; g.fillStyle = P.acc; rr(x0, by - 24, bw * f, 48, 16); g.fill(); g.restore();
   text('100%', x0 + 6, by + 46, 24, P.soft, {align: 'left', weight: 600, shadow: false}); const pc = Math.round(f * 100);
@@ -314,8 +324,9 @@ function ui(t) {
   // hook callout on the cutter
   if (t < 4.7) { const cs = samp(EP.e1, EP.e1.cars[0], t); if (cs) { const q = P3(cs.w, cs.p, 40); g.save(); g.globalAlpha *= (1 - prog(t, 4.1, 4.6)) * easeOut(prog(t, 0.1, .4)); callout('LINE-CUTTER', q.x, q.y, q.x - (CM.K > 1.2 ? 190 : 0), q.y - 70 - (CM.K > 1.2 ? 20 : 0), P.acc); g.restore(); } }
   // exit car stuck
-  if (t > 22.7 && t < 25.3) { const ec = EP.e2.cars.find(c => c.exit), s = ec && samp(EP.e2, ec, t); if (s) { const a = fin(22.7, 25.3), pu = .5 + .5 * Math.abs(Math.sin(t * 7)); ring(s.w, s.p, 1, 40 + 8 * pu, RED, a);
-      const q = P3(s.w, s.p, 36); g.save(); g.globalAlpha *= a; callout('EXIT CAR STUCK', q.x, q.y + 4, Math.max(q.x + 170, 300), q.y + 92, RED); g.restore(); } }
+  if (t > 22.7 && t < 25.3) { const ec = EP.e2.cars.find(c => c.exit), s = ec && samp(EP.e2, ec, t), a = fin(22.7, 25.3), pu = .5 + .5 * Math.abs(Math.sin(t * 7));
+    if (s && P3(s.w, s.p, 0).x > 70) { ring(s.w, s.p, 1, 40 + 8 * pu, RED, a); const q = P3(s.w, s.p, 36); g.save(); g.globalAlpha *= a; callout('EXIT CAR STUCK', q.x, q.y, q.x + 20, q.y - 90, RED); g.restore(); }
+    else { ring(100, -245, 1, 46 + 8 * pu, RED, a); const q = P3(100, -245, 4); g.save(); g.globalAlpha *= a; callout('EXIT BLOCKED', q.x, q.y, q.x + 60, q.y + 70, RED); g.restore(); } }
 }
 function front(t, talk, pose) { return actor(190, 1760, S, t, pose, {face: 1, talk}); }
 function sceneT(t) {
@@ -337,7 +348,7 @@ window.draw = function (t) {
   if (t < 0) return cover();
   g.clearRect(0, 0, W, H); bgPremium(t);
   camera(t); const pose = poseAt(t, ACT), talk = talkAt(t, WORDS) * .9;
-  sceneT(t); bloom(.5, 22);
+  sceneT(t); bloom(.5, 22); vignette(.5);
   front(t, talk, pose);
   speedChips(t); mdotCard(t); catchCard(t);
   ui(t);
@@ -345,14 +356,14 @@ window.draw = function (t) {
 };
 function cover() {
   g.clearRect(0, 0, W, H); bgPremium(1);
-  const t = 35.95; CM = {K: 1.25, fw: 0, fp: 360, cy: 800, ox: 0, oy: 0};
+  const t = 35.95; CM = {K: 1.4, fw: 0, fp: 360, cy: 780, ox: 0, oy: 0};
   ground(t); road(t); teeth(t, 1, .55); const items = [];
   const ep = EP.e3; let hot = null, hb = -1e9; for (const c of ep.cars) { const s = samp(ep, c, t); if (s && s.w < 20 && s.w > -26 && s.p > 340 && s.p < 480 && s.p > hb) { hb = s.p; hot = c; } }
   for (const c of ep.cars) { const s = samp(ep, c, t); if (!s) continue; items.push({k: s.w - s.p, f: () => drawCar(c, s, t, 1, {nod: 0, cutA: c === hot ? 1 : 0})}); }
   if (hot) hot.cut = true;
   for (const [w, p] of CONES) items.push({k: w - p, f: () => cone(w, p, t)}); items.push({k: 104 - 395, f: () => signBoard(t, 1)});
   items.sort((u, v) => u.k - v.k); items.forEach(o => o.f()); if (hot) hot.cut = false;
-  bloom(.5, 22);
+  bloom(.5, 22); vignette(.5);
   actor(190, 1760, S, 1, POSE.shrug, {});
   tag('PROF PIXEL · EVERYDAY SCIENCE', 540, 330);
   for (const [s, y, col] of [['THE LINE-CUTTER', 440, P.line], ['IS RIGHT?', 545, P.acc]]) { g.save(); g.font = '700 110px Fredoka'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.strokeStyle = 'rgba(4,5,7,.9)'; g.lineWidth = 16; g.strokeText(s, 540, y); g.restore(); text(s, 540, y, 110, col, {shadow: false}); }
