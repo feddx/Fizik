@@ -42,21 +42,21 @@ function fillet(ctrl, r) { const out = [ctrl[0]]; for (let i = 1; i < ctrl.lengt
     for (let k = 0; k <= 8; k++) { const u = k / 8, w = 1 - u; out.push([w * w * p1[0] + 2 * w * u * B[0] + u * u * p2[0], w * w * p1[1] + 2 * w * u * B[1] + u * u * p2[1]]); } }
   out.push(ctrl[ctrl.length - 1]); return out; }
 // the snake (tail -> head): R1 right, U-turn, R2 left, U-turn, R3 right, down the head column
-const XR = 170, ZR = 120, Z3 = 450, Z2 = Z3 + ZR, Z1 = Z2 + ZR, HZ = 380;
-const SN = mkPath([[-270, Z1], [XR, Z1], ...arcPts(XR, Z1 - ZR / 2, ZR / 2, 90, -90), [-XR, Z2], ...arcPts(-XR, Z2 - ZR / 2, ZR / 2, 90, 270), [-45, Z3], ...arcPts(-45, Z3 - 45, 45, 90, 0, 8), [0, HZ]]);
+const XR = 70, XL = -230, ZR = 100, Z3 = 440, Z2 = Z3 + ZR, Z1 = Z2 + ZR, HZ = 380;
+const SN = mkPath([[-300, Z1], [XR, Z1], ...arcPts(XR, Z1 - ZR / 2, ZR / 2, 90, -90), [XL, Z2], ...arcPts(XL, Z2 - ZR / 2, ZR / 2, 90, 270), [-45, Z3], ...arcPts(-45, Z3 - 45, 45, 90, 0, 8), [0, HZ]]);
 const HL = SN.len;
 const GT = LX.map(x => mkPath(fillet([[0, HZ], [0, 360], [x, 360], [x, ZS]], 30)));
 const EX = LX.map((x, k) => mkPath(fillet([[x, ZS], [EXX[k], ZS], [EXX[k], ZEND]], 40)));
 const CHAINS = [
-  mkPath([[-260, Z1 + ZR / 2], [XR, Z1 + ZR / 2], ...arcPts(XR, Z1 - ZR / 2, ZR, 90, -90), [-XR, Z3 + ZR / 2]]),
-  mkPath([[-270, Z1 - ZR / 2], [XR, Z1 - ZR / 2]]),
-  mkPath([...arcPts(-XR, Z3 + ZR / 2, ZR, 90, 270), [-45, Z3 - ZR / 2], [-45, 330]]),
+  mkPath([[-290, Z1 + ZR / 2], [XR, Z1 + ZR / 2], ...arcPts(XR, Z1 - ZR / 2, ZR, 90, -90), [XL, Z3 + ZR / 2]]),
+  mkPath([[-300, Z1 - ZR / 2], [XR, Z1 - ZR / 2]]),
+  mkPath([...arcPts(XL, Z3 + ZR / 2, ZR, 90, 270), [-45, Z3 - ZR / 2], [-45, 330]]),
   mkPath([[45, Z3 + ZR / 2], [45, 330]])];
 const POSTS = []; CHAINS.forEach((ch, ci) => { const n = Math.max(1, Math.round(ch.len / 58)); for (let i = 0; i <= n; i++) { const p = pathAt(ch, ch.len * i / n); POSTS.push({x: p.x, z: p.z, ci, i, n}); } });
 // ---- simulation (deterministic): 3 lines until TF, then ONE snake line feeding all registers ----
 //SIM-START
 const DT = 1 / 60, T1 = 36.3, NS = Math.round(T1 / DT) + 2;
-const VQ = 110, VS = 200, VG = 170, VX = 150, TRD = (window.__CFG && window.__CFG.TRD) || 0.7;
+const VQ = 110, VS = 200, VG = 170, VX = 150, TRD = (window.__CFG && window.__CFG.TRD) || 0.7000;
 const ENDS = {0: 22.9, 2: 24.3};
 const SH = []; let nid = 0;
 function newSh(o) { const id = nid++; const sh = Object.assign({id, giant: false, hero: false, items: 2 + Math.floor(rnd(id * 7 + 1) * 3), icol: Math.floor(rnd(id * 5 + 2) * 6), dur: 1.2 + .7 * rnd(id * 3 + 1),
@@ -64,11 +64,11 @@ function newSh(o) { const id = nid++; const sh = Object.assign({id, giant: false
   sh.tr = {x: new Float32Array(NS), z: new Float32Array(NS), hx: new Float32Array(NS), hz: new Float32Array(NS), al: new Float32Array(NS), act: new Uint8Array(NS)}; SH.push(sh); return sh; }
 const lane = [[], [], []], regs = [{free: false, freeAt: 0, res: false}, {free: false, freeAt: 0, res: false}, {free: false, freeAt: 0, res: false}];
 const LAMP = [[], [], []], EV = [], DISP = [];
-let tfDone = false, lastSp = [-9, -9, -9], snIdx = 0, nextSn = 18.7;
+let tfDone = false, lastSp = [-9, -9, -9], snIdx = 0, nextSn = 19.2;
 function addLane(k, i, o) { const sh = newSh(Object.assign({mode: 'lane', reg: k, x: LX[k], z: ZS + GAP * i}, o)); if (k === 2 && !o.giant && sh.dur < 50) sh.dur *= 1.3; lane[k].push(sh); return sh; }
-[0, 1, 2, 3].forEach(i => addLane(0, i, i === 0 ? {serving: true, st: -1, en: .9} : {}));
+[0, 1, 2].forEach(i => addLane(0, i, i === 0 ? {serving: true, st: -1, en: .9} : {}));
 addLane(1, 0, {giant: true, serving: true, st: -1, en: 1e9, items: 9, dur: 99}); addLane(1, 1, {hero: true, items: 3, icol: 1}); addLane(1, 2, {}); addLane(1, 3, {});
-[0, 1, 2, 3].forEach(i => addLane(2, i, i === 0 ? {serving: true, st: -1, en: 1.6} : {}));
+[0, 1, 2].forEach(i => addLane(2, i, i === 0 ? {serving: true, st: -1, en: 1.6} : {}));
 for (let k = 0; k < 3; k++) LAMP[k].push({t: -9, s: 'busy'});
 function turn(sh, tx, tz, rate = 12) { const n = hyp(tx, tz) || 1; tx /= n; tz /= n; const a = 1 - Math.exp(-rate * DT); let nx = sh.hx + (tx - sh.hx) * a, nz = sh.hz + (tz - sh.hz) * a; const m = hyp(nx, nz) || 1; sh.hx = nx / m; sh.hz = nz / m; }
 function release(sh, t) { const k = sh.reg; sh.serving = false; sh.mode = 'exit'; sh.rd = 0; const i = lane[k].indexOf(sh); if (i >= 0) lane[k].splice(i, 1);
@@ -77,13 +77,13 @@ function startServe(sh, t, k) { sh.serving = true; sh.st = t; if (sh.en > 1e8 ||
 function doTransition(t) {
   tfDone = true;
   for (const k of [0, 1, 2]) { const a = lane[k][0]; if (a && a.serving) { lane[k].shift(); a.mode = 'serve'; if (ENDS[k] !== undefined) a.en = ENDS[k]; } }
-  const CFG = Object.assign({ORD: [[1, 0], [1, 1], [0, 0], [0, 1], [0, 2], [2, 0], [1, 2], [2, 1], [2, 2]], TDEL: [0.38, 0.07, 0.34, 0.32, 0.05, 0.07, 0.36, 0.44, 0.42]}, window.__CFG || {}); const wait = []; if (CFG.ORD) { for (const [k, j] of CFG.ORD) if (lane[k][j]) wait.push(lane[k][j]); } else for (let j = 0; j < 4; j++) for (const k of [1, 0, 2]) if (lane[k][j]) wait.push(lane[k][j]);
+  const CFG = Object.assign({ORD: [[1, 0], [0, 0], [1, 2], [2, 2], [1, 1], [0, 2], [0, 1], [2, 1], [2, 0]], TDEL: [0, 0.027, 0.0627, 0, 0, 0.0546, 0.0778, 0, 0]}, window.__CFG || {}); const wait = []; if (CFG.ORD) { for (const [k, j] of CFG.ORD) if (lane[k][j]) wait.push(lane[k][j]); } else for (let j = 0; j < 4; j++) for (const k of [1, 0, 2]) if (lane[k][j]) wait.push(lane[k][j]);
   wait.forEach((sh, r) => { sh.mode = 'trans'; sh.s = HL - GAP * r; sh.x0 = sh.x; sh.z0 = sh.z; const p = pathAt(SN, sh.s); sh.xT = p.x; sh.zT = p.z; sh.t0 = TF + .3 + (CFG.TDEL[r] || 0); });
   lane[0].length = lane[1].length = lane[2].length = 0;
 }
 function stepSim(t) {
   // spawns in lanes 0 and 2 (A phase)
-  if (t < 16.6) for (const k of [0, 2]) if (lane[k].length < 4 && t >= lastSp[k] + .9) { lastSp[k] = t; addLane(k, 3, {z: ZS + GAP * 3 + 100, spawnT: t}); }
+  if (t < 16.6) for (const k of [0, 2]) if (lane[k].length < 3 && t >= lastSp[k] + .9) { lastSp[k] = t; addLane(k, 3, {z: ZS + GAP * 2 + 100, spawnT: t}); }
   if (!tfDone && t >= TF) doTransition(t);
   // lanes
   if (!tfDone) for (const k of [0, 1, 2]) { const arr = lane[k];
@@ -95,11 +95,11 @@ function stepSim(t) {
   const sn = SH.filter(s => s.mode === 'snake' || s.mode === 'trans').sort((a, b) => b.s - a.s);
   for (let i = 0; i < sn.length; i++) { const s = sn[i];
     if (s.mode === 'trans') { const u = prog(t, s.t0, s.t0 + TRD), e = ease(u); s.x = lerp(s.x0, s.xT, e); s.z = lerp(s.z0, s.zT, e);
-      if (u < .55) { if (hyp(s.xT - s.x0, s.zT - s.z0) > 2) turn(s, s.xT - s.x0, s.zT - s.z0, 9); } else { const p = pathAt(SN, s.s); turn(s, p.dx, p.dz, 9); } if (u >= 1) s.mode = 'snake'; continue; }
+      if (u < .55) { if (hyp(s.xT - s.x0, s.zT - s.z0) > 2) turn(s, s.xT - s.x0, s.zT - s.z0, 7); } else { const p = pathAt(SN, s.s); turn(s, p.dx, p.dz, 9); } if (u >= 1) s.mode = 'snake'; continue; }
     const lead = i > 0 ? sn[i - 1] : null, gl = SH.find(q => q.mode === 'goto' && q.rd < GAP + 50); let lim = lead ? lead.s - GAP : HL; if (gl) lim = Math.min(lim, HL + gl.rd - GAP - 50); s.s = Math.max(s.s, Math.min(s.s + VS * DT, lim)); const p = pathAt(SN, s.s); s.x = p.x; s.z = p.z; turn(s, p.dx, p.dz, 14); }
   // snake spawns
-  if (tfDone && t >= nextSn) { const SP_ = [18.7, 19.5, 20.3, 21.1, 21.9, 22.9]; const minS = sn.length ? Math.min(...sn.map(s => s.s)) : 1e9;
-    if (minS >= GAP) { const sh = newSh({mode: 'snake', s: 0, x: -270, z: Z1, hx: 1, hz: 0, spawnT: t}); snIdx++; nextSn = snIdx < SP_.length ? SP_[snIdx] : t + 1.9; } else nextSn = t + .1; }
+  if (tfDone && t >= nextSn) { const SP_ = [19.2, 19.9, 20.6, 21.3, 22.0, 22.9]; const minS = sn.length ? Math.min(...sn.map(s => s.s)) : 1e9;
+    if (minS >= GAP) { const sh = newSh({mode: 'snake', s: 0, x: -300, z: Z1, hx: 1, hz: 0, spawnT: t}); snIdx++; nextSn = snIdx < SP_.length ? SP_[snIdx] : t + 1.9; } else nextSn = t + .1; }
   // head dispatch
   if (tfDone) { const head = sn.find(s => s.mode === 'snake' && s.s >= HL - 1);
     if (head) { let best = -1; for (const k of [0, 2]) if (regs[k].free && !regs[k].res && t >= regs[k].freeAt + .35 && (best < 0 || regs[k].freeAt < regs[best].freeAt)) best = k;
@@ -246,9 +246,9 @@ function popLabel(s, x, y, size, col, a, pop) { if (a <= 0) return; g.save(); g.
 function panel(cx, cy, w, h) { g.save(); g.fillStyle = 'rgba(4,5,7,.92)'; glowStroke(P.line, 4, 18); rr(cx - w / 2, cy - h / 2, w, h, 28); g.fill(); g.stroke(); g.restore(); }
 const fin = (t, a, b) => easeOut(prog(t, a, a + .3)) * (1 - prog(t, b - .3, b));
 // ---- camera ----
-const WK = .9, WFX = 70, WFZ = 260, WCY = 900;
+const WK = 1.22, WFX = -17, WFZ = 233, WCY = 870;
 function camera(t) {
-  const k = ease(prog(t, 2.7, 5.0)), K = lerp(1.5 + .05 * prog(t, 0, 2.7), WK, k), cy = lerp(790, WCY, k), fx = lerp(0, WFX, k), fz = lerp(362, WFZ, k), [fw, fp] = wp(fx, fz); CM = {K, fw, fp, cy, ox: 0, oy: 0}; return CM;
+  const k = ease(prog(t, 2.7, 5.0)), K = lerp(1.9 + .06 * prog(t, 0, 2.7), WK, k), cy = lerp(790, WCY, k), fx = lerp(0, WFX, k), fz = lerp(362, WFZ, k), [fw, fp] = wp(fx, fz); CM = {K, fw, fp, cy, ox: 0, oy: 0}; return CM;
 }
 // ---- the world ----
 function world(t) {
@@ -277,6 +277,7 @@ function world(t) {
   POSTS.forEach((p, i) => { const e = pr(i); if (e <= 0) return; const off = (p.x < 0 ? -1 : 1) * 900 * (1 - e), x = p.x + off; items.push({y: SP(p.x, p.z).y, f: () => post(x, p.z, i % 3 ? '#f4f6fb' : P.acc, Math.min(1, e * 3))}); });
   const ra = easeOut(prog(t, 19.5, 20.1)); if (ra > 0) POSTS.forEach((p, i) => { const nx = POSTS[i + 1]; if (nx && nx.ci === p.ci) items.push({y: (SP(p.x, p.z).y + SP(nx.x, nx.z).y) / 2 + 1, f: () => rope(p, nx, ra)}); });
   // NEXT light at the head of the snake
+  if (t > TF + 1.3) { const al = easeOut(prog(t, TF + 1.3, TF + 1.8)), on = DISP.some(d => t >= d.t0 && t < (d.t1 || d.td) + .2), col = on ? GRN : AMB; items.push({y: SP(0, HZ).y - 90, f: () => { const c4 = [[-38, HZ - 40], [38, HZ - 40], [38, HZ + 40], [-38, HZ + 40]].map(([x, z]) => SP(x, z, 0)); g.save(); g.globalAlpha *= al * (.6 + .3 * pulse(t, 0, 1.6)); poly(c4); g.fillStyle = on ? 'rgba(77,255,154,.12)' : 'rgba(255,191,60,.10)'; g.fill(); glowStroke(col, 3, 10); g.stroke(); g.restore(); }}); }
   if (t > TF + 1.3) { const on = DISP.some(d => t >= d.t0 && t < (d.t1 || d.td) + .2), col = on ? GRN : AMB, al = easeOut(prog(t, TF + 1.3, TF + 1.8));
     items.push({y: SP(80, HZ).y, f: () => { const b = SP(80, HZ, 0), tp = SP(80, HZ, 50); g.save(); g.globalAlpha *= al; glowStroke('rgba(244,246,251,.8)', 3, 0); g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(tp.x, tp.y); g.stroke();
       const w = 74, h = 34, cx = tp.x, cy = tp.y - h / 2 - 2; g.fillStyle = 'rgba(4,5,7,.95)'; glowStroke(col, 3, on ? 20 : 8); rr(cx - w / 2, cy - h / 2, w, h, 10); g.fill(); g.stroke(); text('NEXT', cx + 8, cy + 1, 21, col, {shadow: false});
@@ -284,26 +285,28 @@ function world(t) {
   items.sort((u, v) => u.y - v.y); items.forEach(o => o.f());
 }
 // ---- UI ----
-const RACES = [[10.5, 11.7, 2], [11.7, 12.9, 0], [12.9, 14.1, 1]];
+const RACES = [[10.45, 11.2, 2], [11.2, 11.95, 0]];
 function raceCard(t) {
-  const a = easeOut(prog(t, 10.3, 10.6)) * (1 - prog(t, 14.0, 14.25)); if (a <= 0) return; const cx = 540, cy = 565; g.save(); g.globalAlpha *= a; panel(cx, cy, 760, 230);
+  const a = easeOut(prog(t, 10.3, 10.6)) * (1 - prog(t, 11.75, 12.0)); if (a <= 0) return; const cx = 540, cy = 565; g.save(); g.globalAlpha *= a; panel(cx, cy, 760, 230);
   text('WHO FINISHES FIRST?', cx, cy - 88, 26, P.soft, {weight: 600, shadow: false});
   let r = null; for (const q of RACES) if (t >= q[0]) r = q;
   for (let i = 0; i < 3; i++) { const y = cy - 36 + i * 52, col = i === 1 ? P.acc : P.line; text('LINE ' + (i + 1), cx - 330, y, 28, col, {align: 'left', shadow: false});
     g.save(); glowStroke(P.faint, 3, 0); g.setLineDash([8, 8]); rr(cx - 200, y - 15, 410, 30, 12); g.stroke(); g.restore();
-    let f = 0, win = false; if (r) { const d = r[2] === i ? .95 : 1.15 + .14 * ((i - r[2] + 3) % 3), tt = t - r[0]; f = clampv(tt / d, 0, 1); win = r[2] === i && tt >= d; }
+    let f = 0, win = false; if (r) { const d = r[2] === i ? .6 : .78 + .08 * ((i - r[2] + 3) % 3), tt = t - r[0]; f = clampv(tt / d, 0, 1); win = r[2] === i && tt >= d; }
     if (f > 0) { const c2 = win ? GRN : col; g.save(); g.shadowColor = c2; g.shadowBlur = win ? 18 : 10; g.fillStyle = c2; rr(cx - 200, y - 15, Math.max(10, 410 * f), 30, 12); g.fill(); g.restore(); }
     if (win) popLabel('FASTEST', cx + 300, y, 22, GRN, 1, 1); }
   g.restore();
 }
 function slotCard(t) {
-  const a = easeOut(prog(t, 14.3, 14.6)) * (1 - prog(t, 17.85, 18.1)); if (a <= 0) return; const cx = 540, cy = 565; g.save(); g.globalAlpha *= a; panel(cx, cy, 800, 230);
+  const a = easeOut(prog(t, 12.0, 12.25)) * (1 - prog(t, 17.85, 18.1)); if (a <= 0) return; const cx = 540, cy = 565; g.save(); g.globalAlpha *= a; panel(cx, cy, 800, 230);
   text('3 LINES · 1 FASTEST', cx, cy - 90, 26, P.soft, {weight: 600, shadow: false});
-  const S3 = [[14.9, false], [15.5, false], [17.0, true]];
-  S3.forEach(([ta, win], i) => { const px = cx - 250 + i * 250, pp = back(prog(t, ta, ta + .35)), al = easeOut(prog(t, ta, ta + .2)); if (al <= 0) return; g.save(); g.translate(px, cy - 18); g.scale(.6 + .4 * pp, .6 + .4 * pp); g.globalAlpha *= al;
-    const col = win ? GRN : RED; g.fillStyle = win ? 'rgba(77,255,154,.14)' : 'rgba(255,59,59,.12)'; glowStroke(col, 3.5, 14); rr(-112, -52, 224, 104, 22); g.fill(); g.stroke();
-    text(win ? 'yours wins' : 'another line', 0, win ? 0 : -14, win ? 38 : 32, col, {shadow: false}); if (!win) text('wins', 0, 24, 32, col, {shadow: false}); g.restore(); });
-  const al2 = easeOut(prog(t, 17.1, 17.4)); if (al2 > 0) { text('1 in 3', cx, cy + 82, 62, GRN, {shadow: false, alpha: al2}); } else if (t > 15.5) text('2 of 3: another line wins', cx, cy + 82, 36, P.soft, {shadow: false, alpha: easeOut(prog(t, 15.5, 15.8))});
+  const S3 = [[14.3, false], [14.9, false], [12.1, true]];
+  S3.forEach(([ta, win], i) => { const px = cx - 255 + i * 255, pp = back(prog(t, ta, ta + .35)), al = easeOut(prog(t, ta, ta + .2));
+    g.save(); g.translate(px, cy - 8); if (al < 1) { g.save(); glowStroke(P.faint, 3, 0); g.setLineDash([8, 8]); g.globalAlpha *= .8; rr(-112, -56, 224, 112, 22); g.stroke(); g.restore(); }
+    if (al > 0) { g.scale(.6 + .4 * pp, .6 + .4 * pp); g.globalAlpha *= al; const col = win ? GRN : RED; g.fillStyle = win ? 'rgba(77,255,154,.14)' : 'rgba(255,59,59,.12)'; glowStroke(col, 3.5, 14); rr(-112, -56, 224, 112, 22); g.fill(); g.stroke();
+      if (win) { text('yours wins', 0, -22, 30, col, {shadow: false}); text('1 in 3', 0, 22, 46, col, {shadow: false}); } else { text('another line', 0, -14, 32, col, {shadow: false}); text('wins', 0, 24, 32, col, {shadow: false}); } }
+    g.restore(); });
+  if (t > 14.9) text('2 of 3: another line wins', cx, cy + 86, 36, P.soft, {shadow: false, alpha: easeOut(prog(t, 14.9, 15.2))});
   g.restore();
 }
 function waitCard(t) {
@@ -337,7 +340,7 @@ function ui(t) {
   // price check chip (stays all video)
   { const c = samp(GIANT, t); if (c) { const q = SP(c.x, c.z, 0), bl = Math.floor(t * 3) % 2 ? 1 : .45; popLabel("PRICE CHECK", q.x + 120, q.y + 55, CM.K > 1.2 ? 30 : 26, RED, bl * easeOut(prog(t, .05, .3)), 1); } }
   // line chips
-  for (let k = 0; k < 3; k++) { const ta = 10.3 + k * .3, a = easeOut(prog(t, ta, ta + .2)) * (1 - prog(t, 17.85, 18.1)); if (a > 0) { const q = SP(LX[k] + 40, -85); popLabel('LINE ' + (k + 1), q.x, q.y, 30, k === 1 ? P.acc : P.line, a, .7 + .3 * back(prog(t, ta, ta + .3))); } }
+  for (let k = 0; k < 3; k++) { const ta = 10.3 + k * .3, a = easeOut(prog(t, ta, ta + .2)) * (1 - prog(t, 17.85, 18.1)); if (a > 0) { const q = SP(LX[k] + 110, -85); popLabel('LINE ' + (k + 1), q.x, q.y, 30, k === 1 ? P.acc : P.line, a, .7 + .3 * back(prog(t, ta, ta + .3))); } }
   // nobody stuck
   if (t > 25.6 && t < 27.95) { const a = fin(t, 25.6, 27.95), q = SP(0, 190, 0); popLabel('NOBODY STUCK', 730, 1110, 36, GRN, a, .85 + .15 * back(prog(t, 25.6, 25.95))); }
 }
