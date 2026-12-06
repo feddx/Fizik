@@ -1,0 +1,357 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:Fredoka;font-weight:700;src:url(../../tools/fonts/fredoka-latin-700-normal.woff2)}
+@font-face{font-family:Fredoka;font-weight:600;src:url(../../tools/fonts/fredoka-latin-600-normal.woff2)}
+html,body{margin:0;background:#000} canvas{display:block}
+</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="../../tools/pp.js"></script>
+<script src="../../tools/actor.js"></script>
+<script>
+// #027 Why you always pick the slow checkout line. Overhead 3/4 grocery front end (same P3 look as #024/#025).
+// Store coords: x across (right +), z depth (back/up-screen +). Shoppers are small top-down Prof Pixel sprites pushing carts.
+const WORDS = (window.WORDS || []);
+const END = 35.9, TF = 18.1;
+const KEYS = {slowest: 1, checkout: 1, luck: 1, math: 1, three: 1, lines: 1, fastest: 1, another: 1, beats: 1, yours: 1, fix: 1, snake: 1, register: 1, next: 1, open: 1, nobody: 1, stuck: 1, slow: 1, cart: 1,
+  average: 1, wait: 1, shorter: 1, banks: 1, airports: 1, friend: 1, switching: 1, line: 1};
+for (const k in KEYS) KEYS[k] = C.yellow;
+const RED = '#ff3b3b', GRN = '#4dff9a', AMB = '#ffc94d', S = .6;
+const mod = (a, b) => ((a % b) + b) % b;
+const clampv = (x, a, b) => Math.max(a, Math.min(b, x));
+const hyp = Math.hypot;
+const rnd = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+// ---- layout ----
+const LX = [-260, 0, 260], ZS = 288, GAP = 100, CZ = -48, EXX = [-130, 130, 390];
+const PAL = ['#6f8fb0', '#b0766f', '#7fa38a', '#c4a96a', '#8d7fb0', '#9aa3ad'];
+const ICOL = ['#e2563c', '#ffd04a', '#5fe3f0', '#7fe39a', '#b58cff', '#ff9a3c'];
+// ---- projection: store (x,z) -> P3(w,p). ROT turns the store a little for a 3/4 feel ----
+const ROT = 0 * Math.PI / 180;
+function wp(x, z) { const a = (x - z) / Math.SQRT2, b = (x + z) / Math.SQRT2; return [a * Math.cos(ROT) - b * Math.sin(ROT), a * Math.sin(ROT) + b * Math.cos(ROT)]; }
+let CM = {K: 1, fw: 0, fp: 0, cy: 776, ox: 0, oy: 0};
+const P3 = (w, p, y) => ({x: 540 + CM.ox + ((w - CM.fw) + (p - CM.fp)) * .866 * CM.K, y: CM.cy + CM.oy + ((w - CM.fw) - (p - CM.fp)) * .5 * CM.K - y * CM.K});
+const SP = (x, z, h = 0) => { const [w, p] = wp(x, z); return P3(w, p, h); };
+function poly(pts, close = true) { g.beginPath(); pts.forEach((q, i) => i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y)); if (close) g.closePath(); }
+// ---- paths ----
+function mkPath(pts) { const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + hyp(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); return {pts, cum, len: cum[cum.length - 1]}; }
+function pathAt(Pa, s) { s = clampv(s, 0, Pa.len); const c = Pa.cum; let lo = 0, hi = c.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (c[m] <= s) lo = m; else hi = m; }
+  const a = Pa.pts[lo], b = Pa.pts[hi], d = c[hi] - c[lo] || 1, f = (s - c[lo]) / d; return {x: a[0] + (b[0] - a[0]) * f, z: a[1] + (b[1] - a[1]) * f, dx: (b[0] - a[0]) / d, dz: (b[1] - a[1]) / d}; }
+function arcPts(cx, cz, r, a0, a1, n = 18) { const o = []; for (let i = 0; i <= n; i++) { const th = (a0 + (a1 - a0) * i / n) * Math.PI / 180; o.push([cx + r * Math.cos(th), cz + r * Math.sin(th)]); } return o; }
+function fillet(ctrl, r) { const out = [ctrl[0]]; for (let i = 1; i < ctrl.length - 1; i++) { const A = ctrl[i - 1], B = ctrl[i], Cc = ctrl[i + 1], d1 = [A[0] - B[0], A[1] - B[1]], d2 = [Cc[0] - B[0], Cc[1] - B[1]], l1 = hyp(...d1), l2 = hyp(...d2), q = Math.min(r, l1 / 2, l2 / 2);
+    const p1 = [B[0] + d1[0] / l1 * q, B[1] + d1[1] / l1 * q], p2 = [B[0] + d2[0] / l2 * q, B[1] + d2[1] / l2 * q];
+    for (let k = 0; k <= 8; k++) { const u = k / 8, w = 1 - u; out.push([w * w * p1[0] + 2 * w * u * B[0] + u * u * p2[0], w * w * p1[1] + 2 * w * u * B[1] + u * u * p2[1]]); } }
+  out.push(ctrl[ctrl.length - 1]); return out; }
+// the snake (tail -> head): R1 right, U-turn, R2 left, U-turn, R3 right, down the head column
+const SN = mkPath([[-340, 655], [280, 655], ...arcPts(280, 605, 50, 90, -90), [-280, 555], ...arcPts(-280, 505, 50, 90, 270), [-45, 455], ...arcPts(-45, 410, 45, 90, 0, 8), [0, 385]]);
+const HL = SN.len;
+const GT = LX.map(x => mkPath(fillet([[0, 385], [0, 340], [x, 340], [x, ZS]], 30)));
+const EX = LX.map((x, k) => mkPath(fillet([[x, ZS], [EXX[k], ZS], [EXX[k], -190]], 40)));
+const CHAINS = [
+  mkPath([[-330, 705], [280, 705], ...arcPts(280, 605, 100, 90, -90), [-280, 505]]),
+  mkPath([[-340, 605], [280, 605]]),
+  mkPath([...arcPts(-280, 505, 100, 90, 270), [-45, 405], [-45, 330]]),
+  mkPath([[45, 505], [45, 330]])];
+const POSTS = []; CHAINS.forEach((ch, ci) => { const n = Math.max(1, Math.round(ch.len / 58)); for (let i = 0; i <= n; i++) { const p = pathAt(ch, ch.len * i / n); POSTS.push({x: p.x, z: p.z, ci, i, n}); } });
+// ---- simulation (deterministic): 3 lines until TF, then ONE snake line feeding all registers ----
+//SIM-START
+const DT = 1 / 60, T1 = 36.3, NS = Math.round(T1 / DT) + 2;
+const VQ = 110, VS = 200, VG = 170, VX = 150, TRD = 1.0;
+const ENDS = {0: 22.9, 2: 24.3};
+const SH = []; let nid = 0;
+function newSh(o) { const id = nid++; const sh = Object.assign({id, giant: false, hero: false, items: 2 + Math.floor(rnd(id * 7 + 1) * 3), icol: Math.floor(rnd(id * 5 + 2) * 6), dur: 1.9 + .9 * rnd(id * 3 + 1),
+    mode: 'idle', x: 0, z: 0, hx: 0, hz: -1, al: 1, s: 0, rd: 0, reg: -1, st: -9, en: 1e9, serving: false, spawnT: -9}, o);
+  sh.tr = {x: new Float32Array(NS), z: new Float32Array(NS), hx: new Float32Array(NS), hz: new Float32Array(NS), al: new Float32Array(NS), act: new Uint8Array(NS)}; SH.push(sh); return sh; }
+const lane = [[], [], []], regs = [{free: false, freeAt: 0, res: false}, {free: false, freeAt: 0, res: false}, {free: false, freeAt: 0, res: false}];
+const LAMP = [[], [], []], EV = [], DISP = [];
+let tfDone = false, lastSp = [-9, -9, -9], snIdx = 0, nextSn = 18.7;
+function addLane(k, i, o) { const sh = newSh(Object.assign({mode: 'lane', reg: k, x: LX[k], z: ZS + GAP * i}, o)); lane[k].push(sh); return sh; }
+[0, 1, 2, 3].forEach(i => addLane(0, i, i === 0 ? {serving: true, st: -1, en: .9} : {}));
+addLane(1, 0, {giant: true, serving: true, st: -1, en: 1e9, items: 9, dur: 99}); addLane(1, 1, {hero: true, items: 3, icol: 1}); addLane(1, 2, {}); addLane(1, 3, {});
+[0, 1, 2, 3].forEach(i => addLane(2, i, i === 0 ? {serving: true, st: -1, en: 1.6} : {}));
+for (let k = 0; k < 3; k++) LAMP[k].push({t: -9, s: 'busy'});
+function turn(sh, tx, tz, rate = 12) { const n = hyp(tx, tz) || 1; tx /= n; tz /= n; const a = 1 - Math.exp(-rate * DT); let nx = sh.hx + (tx - sh.hx) * a, nz = sh.hz + (tz - sh.hz) * a; const m = hyp(nx, nz) || 1; sh.hx = nx / m; sh.hz = nz / m; }
+function release(sh, t) { const k = sh.reg; sh.serving = false; sh.mode = 'exit'; sh.rd = 0; const i = lane[k].indexOf(sh); if (i >= 0) lane[k].splice(i, 1);
+  regs[k].free = true; regs[k].freeAt = t; regs[k].res = false; regs[k].hold = t + .7; LAMP[k].push({t, s: 'free'}); EV.push({t, k, type: 'end'}); }
+function startServe(sh, t, k) { sh.serving = true; sh.st = t; if (sh.en > 1e8 || sh.en < t) sh.en = t + sh.dur; regs[k].free = false; LAMP[k].push({t, s: 'busy'}); EV.push({t, k, type: 'start'}); }
+function doTransition(t) {
+  tfDone = true;
+  for (const k of [0, 1, 2]) { const a = lane[k][0]; if (a && a.serving) { lane[k].shift(); a.mode = 'serve'; if (ENDS[k] !== undefined) a.en = ENDS[k]; } }
+  const wait = []; for (let j = 0; j < 4; j++) for (const k of [1, 0, 2]) if (lane[k][j]) wait.push(lane[k][j]);
+  wait.forEach((sh, r) => { sh.mode = 'trans'; sh.s = HL - GAP * r; sh.x0 = sh.x; sh.z0 = sh.z; const p = pathAt(SN, sh.s); sh.xT = p.x; sh.zT = p.z; sh.t0 = TF + .3 + (window.TDEL ? window.TDEL[r] : [0, .1, .1, .25, .3, .3, .45, .5, .55, .6, .6][r] || 0); });
+  lane[0].length = lane[1].length = lane[2].length = 0;
+}
+function stepSim(t) {
+  // spawns in lanes 0 and 2 (A phase)
+  if (t < 16.6) for (const k of [0, 2]) if (lane[k].length < 4 && t >= lastSp[k] + .9) { lastSp[k] = t; addLane(k, 3, {z: ZS + GAP * 3 + 130, spawnT: t}); }
+  if (!tfDone && t >= TF) doTransition(t);
+  // lanes
+  if (!tfDone) for (const k of [0, 1, 2]) { const arr = lane[k];
+    for (let i = 0; i < arr.length; i++) { const s = arr[i], lead = i > 0 ? arr[i - 1] : null; if (t < (regs[k].hold || 0)) { s.x = LX[k]; continue; } s.z = Math.max(s.z - VQ * DT, ZS + GAP * i, lead ? lead.z + GAP : -1e9); s.x = LX[k]; turn(s, 0, -1);
+      if (i === 0 && !s.serving && s.z <= ZS + .01) { s.dur = t > 12.6 ? 7 : s.dur; startServe(s, t, k); } } }
+  // serving -> release
+  for (const s of SH) if (s.serving && (s.mode === 'lane' || s.mode === 'serve') && t >= s.en) release(s, t);
+  // snake
+  const sn = SH.filter(s => s.mode === 'snake' || s.mode === 'trans').sort((a, b) => b.s - a.s);
+  for (let i = 0; i < sn.length; i++) { const s = sn[i];
+    if (s.mode === 'trans') { const u = prog(t, s.t0, s.t0 + TRD), e = ease(u); s.x = lerp(s.x0, s.xT, e); s.z = lerp(s.z0, s.zT, e);
+      if (u < .55) { if (hyp(s.xT - s.x0, s.zT - s.z0) > 2) turn(s, s.xT - s.x0, s.zT - s.z0, 9); } else { const p = pathAt(SN, s.s); turn(s, p.dx, p.dz, 9); } if (u >= 1) s.mode = 'snake'; continue; }
+    const lead = i > 0 ? sn[i - 1] : null, lim = lead ? lead.s - GAP : HL; s.s = Math.max(s.s, Math.min(s.s + VS * DT, lim)); const p = pathAt(SN, s.s); s.x = p.x; s.z = p.z; turn(s, p.dx, p.dz, 14); }
+  // snake spawns
+  if (tfDone && t >= nextSn) { const SP_ = [18.7, 19.5, 20.3, 21.1, 21.9, 22.9]; const minS = sn.length ? Math.min(...sn.map(s => s.s)) : 1e9;
+    if (minS >= GAP) { const sh = newSh({mode: 'snake', s: 0, x: -340, z: 655, hx: 1, hz: 0, spawnT: t}); snIdx++; nextSn = snIdx < SP_.length ? SP_[snIdx] : t + 1.9; } else nextSn = t + .1; }
+  // head dispatch
+  if (tfDone) { const head = sn.find(s => s.mode === 'snake' && s.s >= HL - 1);
+    if (head) { let best = -1; for (const k of [0, 2]) if (regs[k].free && !regs[k].res && t >= regs[k].freeAt + .35 && (best < 0 || regs[k].freeAt < regs[best].freeAt)) best = k;
+      if (best >= 0) { head.mode = 'goto'; head.rd = 0; head.reg = best; regs[best].res = true; DISP.push({t0: regs[best].freeAt, td: t, k: best, sh: head}); EV.push({t, k: best, type: 'go'}); } } }
+  // routes
+  for (const s of SH) { if (s.mode === 'goto') { s.rd += VG * DT; const p = pathAt(GT[s.reg], s.rd); s.x = p.x; s.z = p.z; turn(s, p.dx, p.dz, 12);
+      if (s.rd >= GT[s.reg].len) { s.mode = 'serve'; s.x = LX[s.reg]; s.z = ZS; const d = DISP.find(q => q.sh === s); if (d) d.t1 = t; startServe(s, t, s.reg); } }
+    else if (s.mode === 'exit') { s.rd += VX * DT; const p = pathAt(EX[s.reg], s.rd); s.x = p.x; s.z = p.z; turn(s, p.dx, p.dz, 10); if (s.rd >= EX[s.reg].len) s.mode = 'gone'; }
+    else if (s.mode === 'serve') turn(s, 0, -1, 10); }
+  for (const s of SH) { s.al = s.mode === 'exit' ? clampv((s.z + 185) / 60, 0, 1) : clampv((t - s.spawnT) / .5, 0, 1); }
+}
+function runSim() { for (let k = 0; k < NS; k++) { const t = k * DT; stepSim(t); for (const s of SH) { const a = s.mode !== 'idle' && s.mode !== 'gone'; s.tr.act[k] = a ? 1 : 0; if (a) { s.tr.x[k] = s.x; s.tr.z[k] = s.z; s.tr.hx[k] = s.hx; s.tr.hz[k] = s.hz; s.tr.al[k] = s.al; } } } }
+runSim();
+// footprints + overlap check
+const CART = s => s.giant ? {L: 84, W: 62, off: 62} : {L: 52, W: 40, off: 46};
+function rectOf(cx, cz, ux, uz, hl, hw) { return {cx, cz, ux, uz, vx: -uz, vz: ux, hl, hw}; }
+function satRect(a, b) { for (const ax of [[a.ux, a.uz], [a.vx, a.vz], [b.ux, b.uz], [b.vx, b.vz]]) { const ra = Math.abs(a.hl * (a.ux * ax[0] + a.uz * ax[1])) + Math.abs(a.hw * (a.vx * ax[0] + a.vz * ax[1])), rb = Math.abs(b.hl * (b.ux * ax[0] + b.uz * ax[1])) + Math.abs(b.hw * (b.vx * ax[0] + b.vz * ax[1]));
+    const d = Math.abs((b.cx - a.cx) * ax[0] + (b.cz - a.cz) * ax[1]); if (d >= ra + rb) return false; } return true; }
+function circRect(x, z, r, a) { const dx = x - a.cx, dz = z - a.cz, lx = clampv(dx * a.ux + dz * a.uz, -a.hl, a.hl), lz = clampv(dx * a.vx + dz * a.vz, -a.hw, a.hw); return hyp(dx - (lx * a.ux + lz * a.vx), dz - (lx * a.uz + lz * a.vz)) < r; }
+function shapes(s, k) { const T = s.tr, x = T.x[k], z = T.z[k], hx = T.hx[k], hz = T.hz[k], c = CART(s); return {x, z, cart: rectOf(x + hx * c.off, z + hz * c.off, hx, hz, c.L / 2, c.W / 2)}; }
+function checkSim() { let cnt = 0, first = null; const pairs = {};
+  for (let k = 0; k < NS; k += 3) { const act = []; for (const s of SH) if (s.tr.act[k] && s.tr.al[k] > .3) act.push([s, shapes(s, k)]);
+    for (let i = 0; i < act.length; i++) for (let j = i + 1; j < act.length; j++) { const [a, A] = act[i], [b, B] = act[j];
+      if (hyp(A.x - B.x, A.z - B.z) < 34 || circRect(A.x, A.z, 17, B.cart) || circRect(B.x, B.z, 17, A.cart) || satRect(A.cart, B.cart)) { cnt++; if (!first) first = {t: +(k * DT).toFixed(2), a: a.id, b: b.id}; const key = a.id + '-' + b.id; (pairs[key] = pairs[key] || []).push(+(k * DT).toFixed(2)); } } }
+  return {overlaps: cnt, first, pairs: Object.fromEntries(Object.entries(pairs).map(([k, v]) => [k, v[0] + '..' + v[v.length - 1] + ' x' + v.length]))}; }
+//SIM-END
+window.SIMCHK = checkSim(); window.EV = EV; window.DISP = DISP.map(d => ({t0: d.t0, td: d.td, t1: d.t1, k: d.k}));
+const samp = (s, t) => { const x = t / DT; let i = clampv(Math.floor(x), 0, NS - 2); const f = clampv(x - i, 0, 1), T = s.tr; if (!T.act[i] && !T.act[i + 1]) return null; const j = T.act[i] ? i : i + 1, j2 = T.act[i + 1] ? i + 1 : i;
+  const hx = lerp(T.hx[j], T.hx[j2], f), hz = lerp(T.hz[j], T.hz[j2], f), m = hyp(hx, hz) || 1;
+  return {x: lerp(T.x[j], T.x[j2], f), z: lerp(T.z[j], T.z[j2], f), hx: hx / m, hz: hz / m, al: lerp(T.al[j], T.al[j2], f)}; };
+const lampAt = (k, t) => { let s = 'busy'; for (const e of LAMP[k]) if (e.t <= t) s = e.s; return s; };
+const HERO = SH.find(s => s.hero), GIANT = SH.find(s => s.giant);
+// ---- acting ----
+const ACT = [[0, 'hips'], [3.6, 'shrug'], [5.0, 'point'], [6.0, 'explain'], [9.6, 'hold'], [10.2, 'pointUp'], [11.2, 'explain'], [14.2, 'explain'], [17.3, 'hips'], [18.1, 'point'], [19.4, 'point'], [22.8, 'explain'],
+  [25.5, 'think'], [27.8, 'explain'], [29.3, 'thumb'], [30.5, 'explain'], [33.0, 'wave']];
+// ---- 3D helpers ----
+function box3(cx, cz, L, Wd, h, ang, st) {
+  const u = [Math.cos(ang), Math.sin(ang)], v = [-u[1], u[0]], z0 = st.z0 || 0;
+  const cs = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [cx + u[0] * a * L / 2 + v[0] * b * Wd / 2, cz + u[1] * a * L / 2 + v[1] * b * Wd / 2]);
+  const c0 = SP(cx, cz, 0), B = cs.map(c => SP(c[0], c[1], z0)), T = cs.map(c => SP(c[0], c[1], z0 + h));
+  g.save(); g.lineJoin = 'round'; g.lineWidth = st.lw || 1.5; g.strokeStyle = st.edge || 'rgba(244,246,251,.6)';
+  for (let i = 0; i < 4; i++) { const j = (i + 1) % 4, mid = SP((cs[i][0] + cs[j][0]) / 2, (cs[i][1] + cs[j][1]) / 2, z0);
+    if (mid.y > c0.y + .5) { poly([B[i], B[j], T[j], T[i]]); g.fillStyle = i % 2 ? (st.side2 || st.side) : st.side; g.fill(); g.stroke(); } }
+  if (!st.open) { poly(T); g.fillStyle = st.top; g.fill(); g.stroke(); } g.restore();
+}
+function post(x, z, col, al = 1) { const b = SP(x, z, 0), t = SP(x, z, 30), K = CM.K; g.save(); g.globalAlpha *= al;
+  g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(b.x + 1, b.y + 1, 8 * K, 4 * K, 0, 0, 7); g.fill();
+  g.fillStyle = 'rgba(40,50,70,.95)'; g.beginPath(); g.ellipse(b.x, b.y, 7 * K, 3.5 * K, 0, 0, 7); g.fill(); glowStroke('rgba(244,246,251,.9)', 3, 6); g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(t.x, t.y); g.stroke();
+  g.shadowColor = col; g.shadowBlur = 8; g.fillStyle = col; g.beginPath(); g.arc(t.x, t.y, 4.2 * K, 0, 7); g.fill(); g.restore(); }
+function rope(a, b, al) { const p = SP(a.x, a.z, 26), q = SP(b.x, b.z, 26), K = CM.K; g.save(); g.globalAlpha *= al; glowStroke(P.acc, 3.5, 10); g.beginPath(); g.moveTo(p.x, p.y); g.quadraticCurveTo((p.x + q.x) / 2, (p.y + q.y) / 2 + 7 * K, q.x, q.y); g.stroke(); g.restore(); }
+// ---- floor ----
+function floor(t) {
+  g.save(); g.fillStyle = 'rgb(44,54,70)'; g.fillRect(0, 0, W, H);
+  g.lineWidth = 2; g.strokeStyle = 'rgba(16,22,34,.5)';
+  for (let ix = -14; ix < 14; ix++) for (let iz = -12; iz < 20; iz++) { const x0 = ix * 100, z0 = iz * 100, q = [SP(x0, z0), SP(x0 + 100, z0), SP(x0 + 100, z0 + 100), SP(x0, z0 + 100)];
+    if (Math.max(...q.map(p => p.x)) < -10 || Math.min(...q.map(p => p.x)) > W + 10 || Math.max(...q.map(p => p.y)) < -10 || Math.min(...q.map(p => p.y)) > H + 10) continue;
+    poly(q); if ((ix + iz) & 1) { g.fillStyle = 'rgba(255,238,214,.045)'; g.fill(); } g.stroke(); }
+  // ceiling light pools on the polished floor
+  for (const lx of [-300, 0, 300]) for (const lz of [-100, 250, 600, 950, 1300]) { const q = SP(lx, lz), r = 250 * CM.K; const gr = g.createRadialGradient(q.x, q.y, 0, q.x, q.y, r); gr.addColorStop(0, 'rgba(255,240,214,.13)'); gr.addColorStop(1, 'rgba(255,240,214,0)'); g.fillStyle = gr; g.fillRect(q.x - r, q.y - r, 2 * r, 2 * r); }
+  // glossy streaks
+  for (const [x0, w0, a] of [[-100, 90, .05], [320, 40, .04], [760, 120, .05]]) { const gr = g.createLinearGradient(x0, 0, x0 + w0 + 400, 0); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.5, `rgba(255,255,255,${a})`); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.beginPath(); g.moveTo(x0 + 300, 0); g.lineTo(x0 + 300 + w0 + 400, 0); g.lineTo(x0 + w0 + 400 - 380, H); g.lineTo(x0 - 380, H); g.closePath(); g.fill(); }
+  g.restore();
+}
+function shelfUnit(x, z, k) {
+  const q = SP(x, z - 20, 0); if (q.x < -120 || q.x > W + 120 || q.y < -140 || q.y > H + 40) return;
+  box3(x, z, 112, 40, 62, 0, {top: '#4d5a76', side: '#2a3550', side2: '#222c44', edge: 'rgba(244,246,251,.5)'});
+  for (const h of [12, 29, 46]) for (let j = 0; j < 5; j++) { const xa = x - 50 + j * 21, c = ICOL[(k * 3 + j + (h > 20 ? 2 : 0) + (h > 40 ? 1 : 0)) % 6], a = SP(xa, z - 20, h), b = SP(xa + 15, z - 20, h + 11);
+    g.fillStyle = c; g.globalAlpha = .85; g.fillRect(a.x, b.y, b.x - a.x, a.y - b.y); g.globalAlpha = 1; }
+  const t0 = SP(x - 52, z - 20, 62), t1 = SP(x + 52, z - 20, 62); glowStroke('rgba(255,138,61,.8)', 2, 6); g.beginPath(); g.moveTo(t0.x, t0.y); g.lineTo(t1.x, t1.y); g.stroke(); g.shadowBlur = 0;
+}
+// ---- sprites ----
+function sprite(x, y, s, o = {}) {
+  g.save(); g.translate(x, y); g.scale(s, s); g.globalAlpha *= o.al ?? 1; const bob = o.bob || 0, dx = o.sdx || 0, dy = o.sdy ?? .5;
+  g.fillStyle = 'rgba(0,0,0,.38)'; g.beginPath(); g.ellipse(0, 2, 19, 8, 0, 0, 7); g.fill();
+  g.fillStyle = '#ff9a3c'; for (const sd of [-1, 1]) { g.beginPath(); g.ellipse(sd * 7, -1, 6, 3.6, 0, 0, 7); g.fill(); }
+  const by = -20 - bob; g.lineCap = 'round';
+  for (const sd of [-1, 1]) { const hx = dx * 17 - dy * sd * 9, hy = by + dy * 8 * 0 + dy * 13 + dx * sd * 3 * 0 + (dy > 0 ? 0 : 0); g.strokeStyle = o.cash ? '#9fc4e8' : '#b4bbc8'; g.lineWidth = 7; g.beginPath(); g.moveTo(sd * 13, by - 4); g.lineTo(hx, hy - 2); g.stroke(); g.fillStyle = '#e2563c'; g.beginPath(); g.arc(hx, hy - 2, 4.2, 0, 7); g.fill(); }
+  g.fillStyle = o.cash ? '#cfe4fa' : '#e4e8ef'; g.strokeStyle = '#b4bbc8'; g.lineWidth = 2.5; rr(-16, -33 - bob, 32, 28, 11); g.fill(); g.stroke();
+  if (o.cash) { g.fillStyle = '#5fe3f0'; rr(-4, -31 - bob, 8, 22, 3); g.fill(); }
+  const hg = g.createLinearGradient(0, -62 - bob, 0, -36 - bob); hg.addColorStop(0, '#ffa452'); hg.addColorStop(1, '#ea7020'); g.fillStyle = hg; rr(-13, -62 - bob, 26, 26, 9); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.92)'; rr(-9.5, -60 - bob, 14, 4.5, 2.2); g.fill();
+  if (o.eyes) { g.fillStyle = '#5ee6ff'; g.beginPath(); g.arc(-5, -47 - bob, 2.6, 0, 7); g.arc(5, -47 - bob, 2.6, 0, 7); g.fill(); }
+  g.strokeStyle = '#b9c0cc'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(0, -62 - bob); g.lineTo(0, -70 - bob); g.stroke(); g.fillStyle = '#ffc07a'; g.beginPath(); g.arc(0, -72 - bob, 4.4, 0, 7); g.fill();
+  if (o.hero) { g.shadowColor = P.acc; g.shadowBlur = 10; g.strokeStyle = P.acc; g.lineWidth = 2.6; rr(-16, -33 - bob, 32, 28, 11); g.stroke(); rr(-13, -62 - bob, 26, 26, 9); g.stroke(); }
+  g.restore();
+}
+function drawCart(c, sh, t, al) {
+  const cc = CART(sh), cx = c.x + c.hx * cc.off, cz = c.z + c.hz * cc.off, ang = Math.atan2(c.hz, c.hx), u = [c.hx, c.hz], v = [-c.hz, c.hx];
+  const at = (a, b, h) => SP(cx + u[0] * a + v[0] * b, cz + u[1] * a + v[1] * b, h), K = CM.K;
+  g.save(); g.globalAlpha *= al;
+  const sh_ = [at(-cc.L / 2, -cc.W / 2, 0), at(cc.L / 2, -cc.W / 2, 0), at(cc.L / 2, cc.W / 2, 0), at(-cc.L / 2, cc.W / 2, 0)]; poly(sh_.map(q => ({x: q.x + 3, y: q.y + 3}))); g.fillStyle = 'rgba(0,0,0,.35)'; g.fill();
+  box3(cx, cz, cc.L, cc.W, 3, ang, {z0: 3, top: 'rgba(30,40,58,.95)', side: 'rgba(40,52,74,.95)', edge: 'rgba(244,246,251,.45)', lw: 1});
+  // items (cart contents)
+  let n = sh.items; if (sh.giant) n = 10; else if (t >= sh.st && sh.st > -9) { const m = sh.items, du = Math.max(.5, sh.en - sh.st), uu = clampv((t - sh.st) / du, 0, 1), Sx = 1 + (m - 1) * .2; let started = 0; for (let i = 0; i < m; i++) if (uu * Sx - i * .2 > 0) started++; n = t >= sh.en ? 0 : m - started; }
+  const slots = sh.giant ? [[-26, -16], [-26, 0], [-26, 16], [-6, -16], [-6, 0], [-6, 16], [14, -16], [14, 0], [14, 16], [-14, -8], [-2, 8], [22, -8]] : [[-14, -8], [-14, 8], [4, -8], [4, 8], [18, 0]];
+  const its = []; for (let i = 0; i < n && i < slots.length; i++) { const [a, b] = slots[i], big = sh.giant, up = big && i >= 9 ? 16 : (big && i >= 6 ? 8 : 0); its.push({a, b, up, col: ICOL[(sh.icol + i) % 6], y: at(a, b, 0).y + up * -0}); }
+  its.sort((p, q) => p.y - q.y); for (const it of its) box3(cx + u[0] * it.a + v[0] * it.b, cz + u[1] * it.a + v[1] * it.b, sh.giant ? 15 : 13, sh.giant ? 15 : 13, sh.giant ? 12 : 11, ang, {z0: 3 + it.up, top: tint(it.col, .3), side: shade(it.col, .75), side2: shade(it.col, .6), edge: 'rgba(255,255,255,.35)', lw: 1});
+  if (sh.giant) { // overflowing: stack on top, spilling past the rim
+    for (const [a, b, up, ci] of [[-8, -6, 22, 1], [4, 6, 24, 3], [10, -10, 18, 5], [-18, 4, 20, 2]]) box3(cx + u[0] * a + v[0] * b, cz + u[1] * a + v[1] * b, 14, 14, 11, ang, {z0: 3 + up, top: tint(ICOL[ci], .3), side: shade(ICOL[ci], .75), side2: shade(ICOL[ci], .6), edge: 'rgba(255,255,255,.4)', lw: 1}); }
+  box3(cx, cz, cc.L, cc.W, 13, ang, {z0: 3, open: true, side: 'rgba(160,190,225,.14)', side2: 'rgba(160,190,225,.1)', edge: 'rgba(244,246,251,.8)', lw: 1.6});
+  // handle at the rear + wheels
+  const h0 = at(-cc.L / 2, -cc.W / 2, 22), h1 = at(-cc.L / 2, cc.W / 2, 22), b0 = at(-cc.L / 2, -cc.W / 2, 3), b1 = at(-cc.L / 2, cc.W / 2, 3); glowStroke('rgba(244,246,251,.85)', 2.4, 4); g.beginPath(); g.moveTo(b0.x, b0.y); g.lineTo(h0.x, h0.y); g.lineTo(h1.x, h1.y); g.lineTo(b1.x, b1.y); g.stroke();
+  g.shadowBlur = 0; g.fillStyle = '#10141f'; for (const [a, b] of [[-cc.L / 2 + 5, -cc.W / 2 + 3], [-cc.L / 2 + 5, cc.W / 2 - 3], [cc.L / 2 - 5, -cc.W / 2 + 3], [cc.L / 2 - 5, cc.W / 2 - 3]]) { const q = at(a, b, 1); g.beginPath(); g.arc(q.x, q.y, 2.6 * K, 0, 7); g.fill(); }
+  g.restore();
+}
+const hx_ = c => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
+function shade(c, f, a = 1) { const [r, gg, b] = hx_(c), m = v => Math.max(0, Math.min(255, Math.round(v * f))); return `rgba(${m(r)},${m(gg)},${m(b)},${a})`; }
+function tint(c, k) { const [r, gg, b] = hx_(c), m = v => Math.round(v + (255 - v) * k); return `rgb(${m(r)},${m(gg)},${m(b)})`; }
+// ---- registers, belts, cashiers ----
+function register(k, t, items) {
+  const x = LX[k], lamp = k === 1 ? 'check' : lampAt(k, t);
+  items.push({y: SP(x, 110).y, f: () => {
+    box3(x, 110, 62, 140, 9, 0, {top: '#161c2c', side: '#1d2538', side2: '#171e2f', edge: 'rgba(244,246,251,.65)'});
+    // belt stripes
+    const serving = SH.find(s => s.reg === k && s.st <= t && t < s.en && s.st > -9), mv = (serving && !serving.giant) ? t * 70 : 0; g.save(); g.strokeStyle = 'rgba(244,246,251,.14)'; g.lineWidth = 2;
+    for (let z = 44 - mod(mv, 26); z < 178; z += 26) { if (z < 42) continue; const a = SP(x - 28, z, 9), b = SP(x + 28, z, 9); g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); } g.restore();
+    // belt items
+    if (serving && !serving.giant) { const m = serving.items, du = Math.max(.5, serving.en - serving.st), uu = (t - serving.st) / du, Sx = 1 + (m - 1) * .2;
+      for (let i = m - 1; i >= 0; i--) { const q = uu * Sx - i * .2; if (q > 0 && q < 1) { const z = 168 - 112 * q, c = ICOL[(serving.icol + i) % 6]; box3(x + ((i % 2) ? 8 : -8), z, 14, 14, 11, 0, {z0: 9, top: tint(c, .3), side: shade(c, .75), side2: shade(c, .6), edge: 'rgba(255,255,255,.35)', lw: 1}); } } }
+    if (k === 1) for (const [dx, z, ci] of [[-9, 70, 1], [9, 76, 3], [-8, 94, 5], [8, 100, 0], [0, 120, 2]]) box3(x + dx, z, 15, 15, 12, 0, {z0: 9, top: tint(ICOL[ci], .3), side: shade(ICOL[ci], .75), side2: shade(ICOL[ci], .6), edge: 'rgba(255,255,255,.35)', lw: 1});
+  }});
+  items.push({y: SP(x, 16).y, f: () => {
+    box3(x, 16, 112, 50, 34, 0, {top: '#3a4663', side: '#232d45', side2: '#1c2438', edge: 'rgba(244,246,251,.7)'});
+    // register screen (small glowing, faces the cashier)
+    const blink = k === 1 ? (Math.floor(t * 3) % 2 ? 1 : .35) : 1, col = k === 1 ? RED : '#5fe3f0', bx = x + 26;
+    const A = SP(bx - 17, 12, 38), B = SP(bx + 17, 12, 38), C2 = SP(bx + 17, 12, 62), D = SP(bx - 17, 12, 62);
+    g.save(); poly([A, B, C2, D]); g.fillStyle = 'rgba(8,12,22,.96)'; g.fill(); glowStroke(col, 2.6, 12 * blink); g.globalAlpha *= blink; g.stroke();
+    g.fillStyle = col; g.globalAlpha *= .8; for (let r = 0; r < 3; r++) { const a = SP(bx - 12, 12, 56 - r * 6), b = SP(bx - 12 + (r === 0 ? 24 : r === 1 ? 18 : 10), 12, 54 - r * 6); g.fillRect(a.x, b.y, b.x - a.x, a.y - b.y); } g.restore();
+    const sa = SP(bx, 14, 34), sb = SP(bx, 14, 40); glowStroke('rgba(244,246,251,.7)', 3, 0); g.beginPath(); g.moveTo(sa.x, sa.y); g.lineTo(sb.x, sb.y); g.stroke();
+  }});
+  // lamp pole
+  items.push({y: SP(x + 52, 200).y, f: () => { const b = SP(x + 52, 200, 0), tp = SP(x + 52, 200, 58), col = lamp === 'free' ? GRN : lamp === 'check' ? (Math.floor(t * 3) % 2 ? AMB : '#7a5d1c') : RED;
+    glowStroke('rgba(244,246,251,.8)', 3, 0); g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(tp.x, tp.y); g.stroke();
+    g.save(); g.shadowColor = col; g.shadowBlur = 18; g.fillStyle = col; g.beginPath(); g.arc(tp.x, tp.y, 8 * CM.K, 0, 7); g.fill(); g.restore(); }});
+  // cashier
+  const cs = SP(x, CZ), bob = Math.abs(Math.sin(t * 6 + k)) * ((SH.find(s => s.reg === k && s.st <= t && t < s.en && !s.giant)) ? 2 : 0);
+  items.push({y: cs.y, f: () => sprite(cs.x, cs.y, CM.K * .95, {cash: true, sdx: 0, sdy: -.6, bob})});
+}
+// ---- label helpers (from #025) ----
+function popLabel(s, x, y, size, col, a, pop) { if (a <= 0) return; g.save(); g.translate(x, y); g.scale(pop, pop); g.globalAlpha *= a; g.font = `700 ${size}px Fredoka`; const w = g.measureText(s).width + 36;
+  g.fillStyle = 'rgba(4,5,7,.92)'; glowStroke(col, 3.5, 14); rr(-w / 2, -size * .62, w, size * 1.24, size * .5); g.fill(); g.stroke(); text(s, 0, 2, size, col, {shadow: false}); g.restore(); }
+function panel(cx, cy, w, h) { g.save(); g.fillStyle = 'rgba(4,5,7,.92)'; glowStroke(P.line, 4, 18); rr(cx - w / 2, cy - h / 2, w, h, 28); g.fill(); g.stroke(); g.restore(); }
+const fin = (t, a, b) => easeOut(prog(t, a, a + .3)) * (1 - prog(t, b - .3, b));
+// ---- camera ----
+function camera(t) {
+  const k = ease(prog(t, 2.7, 5.0)), K = lerp(1.5 + .05 * prog(t, 0, 2.7), 1.0, k), cy = lerp(720, 776, k), [fw, fp] = wp(0, 388); CM = {K, fw, fp, cy, ox: 0, oy: 0}; return CM;
+}
+// ---- the world ----
+function world(t) {
+  floor(t);
+  const items = [];
+  // back wall of shelves and aisles (glow-line style)
+  [[790, -1000, 1000, 0], [1010, -1000, 1000, 2], [1230, -1000, 1000, 4], [1450, -1000, 1000, 1]].forEach(([z, x0, x1, off], r) => { for (let x = x0 + (r % 2) * 65, i = 0; x <= x1; x += 130, i++) { const xx = x, k = i + off; if (Math.abs(xx) < 20 && false) continue; items.push({y: SP(xx, z).y, f: () => shelfUnit(xx, z, k)}); } });
+  // lane tape + snake ribbon (floor level)
+  const A3 = 1 - prog(t, TF + .1, TF + .6);
+  if (A3 > 0) { g.save(); g.globalAlpha *= A3 * .5; g.setLineDash([14, 12]); glowStroke('rgba(244,246,251,.5)', 2, 0); for (const x of LX) for (const sd of [-50, 50]) { const a = SP(x + sd, 215, 0), b = SP(x + sd, 700, 0); g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); } g.setLineDash([]); g.restore(); }
+  const rb = prog(t, 19.3, 19.8) * (.45 + .55 * pulse(t, 19.5, 2.4) + (t > 22 ? 0 : 0)); if (rb > 0 && t < 36) { g.save(); g.globalAlpha *= clampv(rb, 0, 1) * .75; g.setLineDash([16, 14]); g.lineDashOffset = -t * 60; glowStroke(P.acc, 3.2, 10); g.beginPath();
+    for (let s = 0; s <= HL; s += 14) { const p = pathAt(SN, s), q = SP(p.x, p.z, 1); s ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y); } g.stroke(); g.setLineDash([]); g.restore(); }
+  // dispatch arrows (head -> register)
+  for (const d of DISP) { if (!d.t1) continue; const a = easeOut(prog(t, d.t0, d.t0 + .3)) * (1 - prog(t, d.t1 - .1, d.t1 + .35)); if (a <= 0 || t > 36) continue; const Pa = GT[d.k]; g.save(); g.globalAlpha *= a; g.setLineDash([12, 10]); g.lineDashOffset = -t * 50; glowStroke(GRN, 4, 12); g.beginPath();
+    for (let s = 0; s <= Pa.len; s += 8) { const p = pathAt(Pa, s), q = SP(p.x, p.z, 1); s ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y); } g.stroke(); g.setLineDash([]);
+    const e = pathAt(Pa, Pa.len), e0 = pathAt(Pa, Pa.len - 10), Q = SP(e.x, e.z, 1), Q0 = SP(e0.x, e0.z, 1), an = Math.atan2(Q.y - Q0.y, Q.x - Q0.x); g.fillStyle = GRN; g.beginPath(); g.moveTo(Q.x + Math.cos(an) * 14, Q.y + Math.sin(an) * 14); g.lineTo(Q.x + Math.cos(an + 2.5) * 16, Q.y + Math.sin(an + 2.5) * 16); g.lineTo(Q.x + Math.cos(an - 2.5) * 16, Q.y + Math.sin(an - 2.5) * 16); g.closePath(); g.fill(); g.restore(); }
+  for (let k = 0; k < 3; k++) register(k, t, items);
+  // shoppers
+  for (const s of SH) { const c = samp(s, t); if (!c || c.al <= 0) continue; const q = SP(c.x, c.z), sc = CM.K * .95, sdx = c.hx * 1.2247 * CM.K, sdy = -c.hz * .707 * CM.K, m = hyp(sdx, sdy) || 1;
+    const stuck = s.hero && t < TF + .3, bob = stuck ? Math.abs(Math.sin(t * 5.3)) * 3 : 0, cc = CART(s), cp = SP(c.x + c.hx * cc.off, c.z + c.hz * cc.off);
+    items.push({y: q.y, f: () => { sprite(q.x, q.y, sc, {sdx: sdx / m, sdy: sdy / m, eyes: c.hz < .3, hero: s.hero, bob, al: c.al});
+      if (stuck && Math.sin(t * 5.3) > .75) { g.save(); glowStroke(P.acc, 3, 6); g.globalAlpha *= .8; for (const sd of [-1, 1]) { g.beginPath(); g.arc(q.x + sd * 22 * sc, q.y - 2, 9 * sc, sd > 0 ? -.9 : Math.PI - .9 - 1.2, sd > 0 ? .3 : Math.PI + .3 - 1.2); g.stroke(); } g.restore(); } }});
+    items.push({y: cp.y, f: () => drawCart(c, s, t, c.al)}); }
+  // stanchion posts + ropes sliding in
+  const pr = i => ease(prog(t, TF + .15 + .012 * i, TF + .95 + .012 * i));
+  POSTS.forEach((p, i) => { const e = pr(i); if (e <= 0) return; const off = (p.x < 0 ? -1 : 1) * 900 * (1 - e), x = p.x + off; items.push({y: SP(p.x, p.z).y, f: () => post(x, p.z, i % 3 ? '#f4f6fb' : P.acc, Math.min(1, e * 3))}); });
+  const ra = easeOut(prog(t, 19.5, 20.1)); if (ra > 0) POSTS.forEach((p, i) => { const nx = POSTS[i + 1]; if (nx && nx.ci === p.ci) items.push({y: (SP(p.x, p.z).y + SP(nx.x, nx.z).y) / 2 + 1, f: () => rope(p, nx, ra)}); });
+  // NEXT light at the head of the snake
+  if (t > TF + 1.3) { const on = DISP.some(d => t >= d.t0 && t < (d.t1 || d.td) + .2), col = on ? GRN : AMB, al = easeOut(prog(t, TF + 1.3, TF + 1.8));
+    items.push({y: SP(80, 385).y, f: () => { const b = SP(80, 385, 0), tp = SP(80, 385, 50); g.save(); g.globalAlpha *= al; glowStroke('rgba(244,246,251,.8)', 3, 0); g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(tp.x, tp.y); g.stroke();
+      const w = 74, h = 34, cx = tp.x, cy = tp.y - h / 2 - 2; g.fillStyle = 'rgba(4,5,7,.95)'; glowStroke(col, 3, on ? 20 : 8); rr(cx - w / 2, cy - h / 2, w, h, 10); g.fill(); g.stroke(); text('NEXT', cx + 8, cy + 1, 21, col, {shadow: false});
+      g.shadowColor = col; g.shadowBlur = 14; g.fillStyle = col; g.beginPath(); g.arc(cx - w / 2 + 14, cy, 6, 0, 7); g.fill(); g.restore(); }}); }
+  items.sort((u, v) => u.y - v.y); items.forEach(o => o.f());
+}
+// ---- UI ----
+const RACES = [[10.5, 11.7, 2], [11.7, 12.9, 0], [12.9, 14.1, 1]];
+function raceCard(t) {
+  const a = easeOut(prog(t, 10.3, 10.6)) * (1 - prog(t, 14.0, 14.25)); if (a <= 0) return; const cx = 540, cy = 565; g.save(); g.globalAlpha *= a; panel(cx, cy, 760, 230);
+  text('WHO FINISHES FIRST?', cx, cy - 88, 26, P.soft, {weight: 600, shadow: false});
+  let r = null; for (const q of RACES) if (t >= q[0]) r = q;
+  for (let i = 0; i < 3; i++) { const y = cy - 36 + i * 52, col = i === 1 ? P.acc : P.line; text('LINE ' + (i + 1), cx - 330, y, 28, col, {align: 'left', shadow: false});
+    g.save(); glowStroke(P.faint, 3, 0); g.setLineDash([8, 8]); rr(cx - 200, y - 15, 410, 30, 12); g.stroke(); g.restore();
+    let f = 0, win = false; if (r) { const d = r[2] === i ? .95 : 1.15 + .14 * ((i - r[2] + 3) % 3), tt = t - r[0]; f = clampv(tt / d, 0, 1); win = r[2] === i && tt >= d; }
+    if (f > 0) { const c2 = win ? GRN : col; g.save(); g.shadowColor = c2; g.shadowBlur = win ? 18 : 10; g.fillStyle = c2; rr(cx - 200, y - 15, Math.max(10, 410 * f), 30, 12); g.fill(); g.restore(); }
+    if (win) popLabel('FASTEST', cx + 300, y, 22, GRN, 1, 1); }
+  g.restore();
+}
+function slotCard(t) {
+  const a = easeOut(prog(t, 14.3, 14.6)) * (1 - prog(t, 17.85, 18.1)); if (a <= 0) return; const cx = 540, cy = 565; g.save(); g.globalAlpha *= a; panel(cx, cy, 800, 230);
+  text('3 LINES · 1 FASTEST', cx, cy - 90, 26, P.soft, {weight: 600, shadow: false});
+  const S3 = [[14.9, false], [15.5, false], [17.0, true]];
+  S3.forEach(([ta, win], i) => { const px = cx - 250 + i * 250, pp = back(prog(t, ta, ta + .35)), al = easeOut(prog(t, ta, ta + .2)); if (al <= 0) return; g.save(); g.translate(px, cy - 18); g.scale(.6 + .4 * pp, .6 + .4 * pp); g.globalAlpha *= al;
+    const col = win ? GRN : RED; g.fillStyle = win ? 'rgba(77,255,154,.14)' : 'rgba(255,59,59,.12)'; glowStroke(col, 3.5, 14); rr(-112, -52, 224, 104, 22); g.fill(); g.stroke();
+    text(win ? 'yours wins' : 'another line', 0, win ? 0 : -14, win ? 38 : 32, col, {shadow: false}); if (!win) text('wins', 0, 24, 32, col, {shadow: false}); g.restore(); });
+  const al2 = easeOut(prog(t, 17.1, 17.4)); if (al2 > 0) { text('1 in 3', cx, cy + 82, 62, GRN, {shadow: false, alpha: al2}); } else if (t > 15.5) text('2 of 3: another line wins', cx, cy + 82, 36, P.soft, {shadow: false, alpha: easeOut(prog(t, 15.5, 15.8))});
+  g.restore();
+}
+function waitCard(t) {
+  const a = easeOut(prog(t, 28.0, 28.3)) * (1 - prog(t, 30.25, 30.55)); if (a <= 0) return; const cx = 540, cy = 565; g.save(); g.globalAlpha *= a; panel(cx, cy, 800, 240);
+  text('AVERAGE WAIT', cx, cy - 92, 28, P.soft, {weight: 600, shadow: false});
+  [['3 separate lines', P.acc, .96, cy - 22], ['1 snake line', GRN, .56, cy + 48]].forEach(([lab, col, fr, y], i) => { text(lab, cx - 372, y, 30, i ? GRN : P.line, {align: 'left', shadow: false});
+    g.save(); glowStroke(P.faint, 3, 0); g.setLineDash([8, 8]); rr(cx - 100, y - 20, 460, 40, 16); g.stroke(); g.restore();
+    const f = ease(prog(t, 28.3 + i * .3, 29.5 + i * .3)) * fr; g.save(); g.shadowColor = col; g.shadowBlur = 14; g.fillStyle = col; rr(cx - 100, y - 20, Math.max(12, 460 * f), 40, 16); g.fill(); g.restore(); });
+  const sa = easeOut(prog(t, 29.7, 30.0)); if (sa > 0) text('shorter', cx + 330, cy + 48, 30, GRN, {align: 'right', shadow: false, alpha: sa});
+  g.restore();
+}
+function bankIcon(x, y, s, col) { g.save(); g.translate(x, y); g.scale(s, s); glowStroke(col, 5, 10); g.beginPath(); g.moveTo(-34, -10); g.lineTo(0, -34); g.lineTo(34, -10); g.closePath(); g.moveTo(-34, -10); g.lineTo(34, -10);
+  for (const dx of [-24, -8, 8, 24]) { g.moveTo(dx, -4); g.lineTo(dx, 22); } g.moveTo(-36, 28); g.lineTo(36, 28); g.stroke(); g.restore(); }
+function planeIcon(x, y, s, col) { g.save(); g.translate(x, y); g.rotate(-.6); g.scale(s, s); glowStroke(col, 5, 10); g.beginPath(); g.moveTo(-36, 0); g.lineTo(34, 0); g.moveTo(34, 0); g.lineTo(42, -3); g.moveTo(-8, 0); g.lineTo(-22, -28); g.lineTo(-12, -28); g.lineTo(12, 0); g.moveTo(-8, 0); g.lineTo(-22, 28); g.lineTo(-12, 28); g.lineTo(12, 0); g.moveTo(-34, 0); g.lineTo(-40, -12); g.lineTo(-33, -12); g.lineTo(-24, 0); g.stroke(); g.restore(); }
+function iconChips(t) {
+  const a1 = back(prog(t, 30.75, 31.1)), a2 = back(prog(t, 31.4, 31.75)), out = 1 - prog(t, 32.7, 33.0); if (out <= 0 || a1 <= 0) return; g.save(); g.globalAlpha *= out;
+  for (const [x, ic, a] of [[430, bankIcon, a1], [650, planeIcon, a2]]) { if (a <= 0) continue; g.save(); g.translate(x, 535); g.scale(a, a); g.fillStyle = 'rgba(4,5,7,.92)'; glowStroke(P.line, 4, 16); rr(-82, -82, 164, 164, 34); g.fill(); g.stroke(); g.restore(); ic(x, 540, a * 1.15, P.line); }
+  text('banks · airports', 540, 660, 40, P.acc, {shadow: false, alpha: easeOut(prog(t, 31.5, 31.8))}); g.restore();
+}
+function ui(t) {
+  const T = [[0, 5.95, 'THE SLOW LINE', 1], [6.0, 10.15, 'THE ANSWER IN 30 SEC'], [10.2, 18.05, 'THE ODDS'], [18.1, 29.8, 'THE FIX', 1], [29.9, 33.05, 'WHO USES IT'], [33.1, END + 1, 'SEND THIS']];
+  for (const [a, b, s, hot] of T) if (t >= a && t < b) tag(s, 540, 330, {col: hot ? P.acc : P.line});
+  if (t < 5.6) { const al = 1 - prog(t, 5.2, 5.6); g.save(); g.globalAlpha *= al; g.lineJoin = 'round'; for (const [s, y, col] of [['NOT BAD LUCK.', 440, P.line], ['MATH.', 545, P.acc]]) { g.font = '700 108px Fredoka'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.strokeStyle = 'rgba(4,5,7,.9)'; g.lineWidth = 16; g.strokeText(s, 540, y); text(s, 540, y, 108, col, {shadow: false}); } g.restore(); }
+  const L = [[6.0, 10.1, 'in 30 seconds: why, and the fix', P.line, 46], [10.2, 14.2, 'three lines, one winner', P.acc, 50], [14.3, 18.0, 'two out of three: another line wins', P.line, 44],
+    [19.6, 22.9, 'one snake line, every register', P.acc, 48], [23.0, 25.5, 'next shopper, next open register', P.line, 46], [25.6, 27.95, 'nobody waits behind the slow cart', GRN, 46], [28.0, 30.5, 'the average wait gets shorter', P.line, 46], [30.6, 33.0, 'banks and airports use it too', P.line, 46]];
+  for (const [a, b, s, c, sz] of L) if (t > a && t < b) text(s, 540, 405, sz, c, {shadow: false, alpha: fin(t, a, b)});
+  if (t > 33.1) { text('send this to the friend', 540, 400, 56, P.line, {shadow: false, alpha: fin(t, 33.2, END + 2)}); text('who keeps switching lines', 540, 464, 46, P.acc, {shadow: false, alpha: fin(t, 33.7, END + 2)}); }
+  // hook callouts
+  if (t < 5.0) { const c = samp(HERO, t); if (c) { const q = SP(c.x, c.z, 70); g.save(); g.globalAlpha *= (1 - prog(t, 4.3, 4.8)) * easeOut(prog(t, 0.1, .4)); callout('YOU', q.x - 18, q.y, q.x - 175, q.y - 25, P.acc); g.restore(); } }
+  // price check chip (stays all video)
+  { const c = samp(GIANT, t); if (c) { const q = SP(c.x + 105, c.z + 4, 62), bl = Math.floor(t * 3) % 2 ? 1 : .45; popLabel('PRICE CHECK', q.x, q.y, CM.K > 1.2 ? 30 : 26, RED, bl * easeOut(prog(t, .05, .3)), 1); } }
+  // line chips
+  for (let k = 0; k < 3; k++) { const ta = 10.3 + k * .3, a = easeOut(prog(t, ta, ta + .2)) * (1 - prog(t, 17.85, 18.1)); if (a > 0) { const q = SP(LX[k], -118); popLabel('LINE ' + (k + 1), q.x, q.y, 30, k === 1 ? P.acc : P.line, a, .7 + .3 * back(prog(t, ta, ta + .3))); } }
+  // nobody stuck
+  if (t > 25.6 && t < 27.95) { const a = fin(t, 25.6, 27.95), q = SP(0, 190, 0); popLabel('NOBODY STUCK', 540, 944, 36, GRN, a, .85 + .15 * back(prog(t, 25.6, 25.95))); }
+}
+function front(t, talk, pose) { return actor(190, 1760, S, t, pose, {face: 1, talk}); }
+window.draw = function (t) {
+  if (t < 0) return cover();
+  g.clearRect(0, 0, W, H); bgPremium(t); camera(t); const pose = poseAt(t, ACT), talk = talkAt(t, WORDS) * .9;
+  world(t); bloom(.4, 22); vignette(.35);
+  front(t, talk, pose); raceCard(t); slotCard(t); waitCard(t); iconChips(t); ui(t);
+  kineticLow(t, WORDS, {}, KEYS);
+};
+function cover() {
+  g.clearRect(0, 0, W, H); bgPremium(1); const t = 4.2; CM = Object.assign({}, CM); const [fw, fp] = wp(0, 388); CM = {K: 1.0, fw, fp, cy: 776, ox: 0, oy: 0};
+  world(t); bloom(.4, 22); vignette(.35);
+  actor(190, 1760, S, 1, POSE.shrug, {});
+  { const c = samp(GIANT, t), q = SP(c.x + 105, c.z + 4, 62); popLabel('PRICE CHECK', q.x, q.y, 26, RED, 1, 1); const h = samp(HERO, t), q2 = SP(h.x, h.z, 70); callout('YOU', q2.x - 18, q2.y, q2.x - 175, q2.y - 25, P.acc); }
+  tag('PROF PIXEL · EVERYDAY SCIENCE', 540, 330);
+  for (const [s, y, col] of [['NOT BAD LUCK.', 440, P.line], ['MATH.', 545, P.acc]]) { g.save(); g.font = '700 112px Fredoka'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.strokeStyle = 'rgba(4,5,7,.9)'; g.lineWidth = 16; g.strokeText(s, 540, y); g.restore(); text(s, 540, y, 112, col, {shadow: false}); }
+}
+window.ready = readyFonts;
+</script></body></html>
