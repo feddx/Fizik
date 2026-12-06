@@ -52,3 +52,7 @@ Note (2026-12-05): from the next posted video on, each row also records `mechani
 - Scheduled #017 for 12-07 12:30 ET (Buffer 9/10).
 - Queue, schedule as slots free (daily run does this): 12-07 19:30 #019 · 12-08 12:30 #020 · 12-08 19:30 #021 · 12-09 12:30 #022 (lunch topic) · 12-09 19:30 #023. All have publish.md.
 - 12-05: Daily task moved to Sonnet: new scheduled task trig_01AuTz11Q9LdPwoBBYrb7DeG (fresh session per day, 19:13 Istanbul, model sonnet-5-5). Old session-bound task trig_01CMvdT8n982vqeggkUPUYNo stays disabled. Opus only as two gates per video (DAILY §0). NOTE: the new task has no Buffer/Higgsfield connectors yet; Demir must add them in the claude.ai scheduled-task settings.
+
+## 2026-12-06: #024 marching-bridge (Demir's own topic)
+- Side view failed the visual gate and Demir's review (bridge unclear, Profs overlapping) → rebuilt as a 3/4 overhead scene (Sonnet build, Opus visual gate PASS). post.mp4 57.4 s, publish.md ready.
+- Queue after #023: 12-10 12:30 #024.
