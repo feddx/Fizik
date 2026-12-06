@@ -56,3 +56,7 @@ Note (2026-12-05): from the next posted video on, each row also records `mechani
 ## 2026-12-06: #024 marching-bridge (Demir's own topic)
 - Side view failed the visual gate and Demir's review (bridge unclear, Profs overlapping) → rebuilt as a 3/4 overhead scene (Sonnet build, Opus visual gate PASS). post.mp4 57.4 s, publish.md ready.
 - Queue after #023: 12-10 12:30 #024.
+
+## 2026-12-06: #025 zipper-merge (Demir: "bu tarzda bir video daha, konuyu kendin bul")
+- Topic chosen by Opus (MnDOT zipper merge, up to 40% shorter backup). Opus hook gate PASS 22/25, Opus VO + facts, Sonnet build in the #024 overhead style, Opus visual gate (1 fix round: full ground, zoom, 40% timing). post.mp4 61.2 s, publish.md ready.
+- Queue: 12-10 19:30 #025.
