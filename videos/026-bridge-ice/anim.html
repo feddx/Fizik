@@ -1,0 +1,364 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:Fredoka;font-weight:700;src:url(../../tools/fonts/fredoka-latin-700-normal.woff2)}
+@font-face{font-family:Fredoka;font-weight:600;src:url(../../tools/fonts/fredoka-latin-600-normal.woff2)}
+html,body{margin:0;background:#000} canvas{display:block}
+</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="../../tools/pp.js"></script>
+<script src="../../tools/actor.js"></script>
+<script>
+// #026 Bridges freeze before the road. Overhead 3/4 view like #024/#025: a 2-lane road runs over a short bridge on a winter night.
+const WORDS = (window.WORDS || []);
+const END = 42.3;
+const KEYS = {bridge: 1, bridges: 1, freeze: 1, ice: 1, wet: 1, ground: 1, heat: 1, warm: 1, blanket: 1, cold: 1, air: 1, both: 1, sides: 1, scary: 1, thin: 1, clear: 1,
+  sign: 1, slow: 1, before: 1, braking: 1, turns: 1, across: 1, friend: 1, winter: 1, underneath: 1, top: 1, ices: 1};
+for (const k in KEYS) KEYS[k] = C.yellow;
+const RED = '#ff3b3b', GRN = '#4dff9a', S = .6, ICEC = '#bfe9ff', WETC = '#6fb8ff', HEAT = '#ff8a3d', COLD = '#7fc4ff';
+const mod = (a, b) => ((a % b) + b) % b;
+const clampv = (x, a, b) => Math.max(a, Math.min(b, x));
+// ---- world: w across the road (w+ = near/right lane), p along it (p+ = up-right), y up ----
+const BH = 64, HW = 64, XB = 160, WL = -14, WS = HW, DK = 14, SX = 300, SD = -80;
+let CM = {K: 1, fw: 0, fp: 0, cy: 830, ox: 0, oy: 0};
+const P3 = (w, p, y) => ({x: 540 + CM.ox + ((w - CM.fw) + (p - CM.fp)) * .866 * CM.K, y: CM.cy + CM.oy + ((w - CM.fw) - (p - CM.fp)) * .5 * CM.K - y * CM.K});
+const S3 = (p, y) => P3(WS, p, y);
+function path(pts, close) { pts.forEach((q, i) => i ? g.lineTo(q.x, q.y) : (g.beginPath(), g.moveTo(q.x, q.y))); if (close) g.closePath(); }
+function line3(a, b) { const u = P3(...a), v = P3(...b); g.moveTo(u.x, u.y); g.lineTo(v.x, v.y); }
+const hx = c => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
+const shade = (c, f, a = 1) => { const [r, gg, b] = hx(c), m = v => Math.max(0, Math.min(255, Math.round(v * f))); return `rgba(${m(r)},${m(gg)},${m(b)},${a})`; };
+const tint = (c, k) => { const [r, gg, b] = hx(c), m = v => Math.round(v + (255 - v) * k); return `rgb(${m(r)},${m(gg)},${m(b)})`; };
+const PAL = ['#6f8fb0', '#b0766f', '#7fa38a', '#c4a96a', '#8d7fb0', '#9aa3ad', '#b08a6f', '#6fa3a8'];
+const ASPH = 'rgb(22,26,38)';
+// ---- timeline helpers ----
+function kfe(t, k) {
+  if (t <= k[0][0]) return k[0].slice(1);
+  for (let i = 1; i < k.length; i++) if (t < k[i][0]) { const u = ease((t - k[i - 1][0]) / (k[i][0] - k[i - 1][0])), a = k[i - 1], b = k[i]; return a.slice(1).map((v, j) => lerp(v, b[j + 1], u)); }
+  return k[k.length - 1].slice(1);
+}
+// camera keys: [t, K, fw, fp, cy]
+const CAMK = [[4.6, 1.0, 0, 0, 830], [7.6, 1.0, 0, 0, 830], [9.0, 1.45, 0, 0, 800], [19.2, 1.45, 0, 0, 800], [20.1, 1.05, 0, 0, 830], [22.7, 1.05, 0, 0, 830], [23.8, 2.1, 0, 0, 930],
+  [27.2, 2.1, 0, 0, 930], [28.5, 1.1, 0, -120, 830], [31.8, 1.1, 0, -120, 830], [32.9, 1.05, 0, -80, 900], [34.5, 1.05, 0, -60, 940], [38.8, 1.05, 0, -20, 940], [39.7, .95, 0, 0, 830], [42.3, .95, 0, 0, 830]];
+// hero car (Prof driver, orange outline): run A approaches/crosses at 45 u/s, run B (THE FIX): 55 mph -> 35 mph before the bridge, then straight across
+function heroP(t) {
+  if (t < 20) return -250 + 45 * t;
+  if (t < 29.5) return -900;
+  if (t < 32.7) return -715 + 100 * (t - 29.5);
+  if (t < 35.2) { const u = t - 32.7; return -395 + 100 * u - .5 * 14.4 * u * u; }
+  return -190 + 64 * (t - 35.2);
+}
+const heroV = t => t < 32.7 ? 100 : t < 35.2 ? 100 - 14.4 * (t - 32.7) : 64;
+const heroBr = t => prog(t, 32.65, 32.9) * (1 - prog(t, 35.1, 35.45));
+const AMB = [];
+for (const T of [-4, 3, 11.5, 18, 22, 33.3]) AMB.push({w: -32, T, v: 70, col: Math.abs(Math.round(T * 3 + 5)) % 8});
+for (const T of [9, 17, 24, 34]) AMB.push({w: 32, T, v: 64, col: Math.abs(Math.round(T * 2 + 3)) % 8});
+// ---- acting ----
+const ACT = [[0, 'explain'], [3.1, 'point'], [4.8, 'explain'], [8.7, 'explain'], [14.1, 'point'], [16.6, 'explain'], [19.7, 'explain'], [21.9, 'shock'], [23.4, 'think'], [25.0, 'explain'],
+  [28.5, 'pointUp'], [31.6, 'hold'], [32.5, 'point'], [35.0, 'hips'], [38.7, 'thumb'], [39.55, 'wave']];
+// ---- ice state of the deck ----
+const iceBase = t => lerp(.55, 1, prog(t, 14, 20));
+const iceA = (u, t) => prog(t, .5 + u * 1.1, 1.7 + u * 1.1) * iceBase(t);
+const sectA = t => ease(prog(t, 8.3, 9.3)) * (1 - ease(prog(t, 19.3, 19.9)));
+// ---- ground ----
+function land(t) {
+  const W9 = 1900, K = CM.K;
+  g.save(); g.fillStyle = 'rgb(14,22,38)'; g.fillRect(0, 0, W, H);
+  // river (below the banks)
+  g.fillStyle = 'rgb(14,32,62)'; path([P3(-W9, -XB, WL), P3(W9, -XB, WL), P3(W9, XB, WL), P3(-W9, XB, WL)], 1); g.fill(); g.save(); g.clip();
+  for (let k = 0; k < 14; k++) { const p = -XB + 14 + k * 23; glowStroke('rgba(150,205,255,.5)', 2.2, 0); g.globalAlpha = .5 - (k % 3) * .12; const pts = [];
+    for (let w = -1200; w <= 1200; w += 40) pts.push(P3(w, p + Math.sin(w / 70 + t * 1.2 + k) * 5, WL)); path(pts); g.stroke(); }
+  g.restore();
+  // far cliff face (toward the viewer)
+  g.fillStyle = 'rgb(10,16,28)'; path([P3(-W9, XB, BH), P3(W9, XB, BH), P3(W9, XB, WL), P3(-W9, XB, WL)], 1); g.fill();
+  glowStroke('rgba(150,205,255,.25)', 2, 0); g.beginPath(); for (let w = -1100; w < 1100; w += 90) line3([w, XB, BH - 6], [w + 40, XB, WL + 10]); g.stroke();
+  // banks, snowy blue
+  for (const [a, b] of [[-W9, -XB], [XB, W9]]) { g.fillStyle = 'rgb(38,56,88)'; path([P3(-W9, a, BH), P3(W9, a, BH), P3(W9, b, BH), P3(-W9, b, BH)], 1); g.fill(); }
+  for (let w = -1500, i = 0; w < 1500; w += 110, i++) { if (w > -130 && w < 80) continue; g.fillStyle = i % 2 ? 'rgba(190,220,255,.06)' : 'rgba(6,12,28,.16)';
+    for (const [a, b] of [[-1700, -XB], [XB, 1700]]) { path([P3(w, a, BH), P3(w + 110, a, BH), P3(w + 110, b, BH), P3(w, b, BH)], 1); g.fill(); } }
+  glowStroke('rgba(215,238,255,.7)', 3, 8); g.beginPath(); line3([-W9, -XB, BH], [W9, -XB, BH]); line3([-W9, XB, BH], [W9, XB, BH]); g.stroke();
+  // snow patches + frost tufts
+  g.fillStyle = 'rgba(225,240,255,.10)';
+  for (let i = 0; i < 260; i++) { const w = -1100 + (i * 197) % 2200, p = -1500 + (i * 331) % 3000; if ((w > -110 && w < 100) || Math.abs(p) < XB + 20) continue; const q = P3(w, p, BH); if (q.x < -40 || q.x > W + 40 || q.y < 0 || q.y > H + 40) continue;
+    g.beginPath(); g.ellipse(q.x, q.y, (24 + (i % 5) * 7) * K, (8 + (i % 4) * 3) * K, -.5, 0, 7); g.fill(); }
+  glowStroke('rgba(160,225,255,.75)', 3, 0); g.globalAlpha = .55; g.beginPath();
+  for (let w = -1200; w < 1200; w += 66) for (let p = -1500; p < 1500; p += 66) { const ww = w + ((p * 7) % 41), pp = p + ((w * 5) % 37); if ((ww > -105 && ww < 100) || Math.abs(pp) < XB + 14) continue; const q = P3(ww, pp, BH); if (q.x < -20 || q.x > W + 20 || q.y < -20 || q.y > H + 20) continue;
+    g.moveTo(q.x, q.y); g.lineTo(q.x - 2, q.y - 9); g.moveTo(q.x + 6, q.y); g.lineTo(q.x + 9, q.y - 7); }
+  g.stroke(); g.globalAlpha = 1;
+  // snowy trees
+  const trees = [[-250, -520], [-320, -200], [-260, 260], [-330, 560], [-380, -820], [250, -640], [300, -300], [270, 240], [330, 520], [260, 820], [-300, 800], [340, -950], [-250, -880], [220, 600]];
+  for (const [w, p] of trees) { const b = P3(w, p, BH); if (b.y > 1090 || b.x < 70 || b.x > W - 70 || b.y < 540 || (Math.abs(p) < 440 && w > 60)) continue; glowStroke('rgba(200,170,120,.8)', 3, 0); g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(b.x, b.y - 14 * K); g.stroke();
+    for (const [dy, hw, hh] of [[10, 24, 30], [34, 19, 28], [56, 13, 26]]) { g.fillStyle = 'rgba(22,48,62,.96)'; glowStroke('rgba(160,225,240,.85)', 2.5, 6); g.beginPath(); g.moveTo(b.x - hw * K, b.y - dy * K); g.lineTo(b.x, b.y - (dy + hh) * K); g.lineTo(b.x + hw * K, b.y - dy * K); g.closePath(); g.fill(); g.stroke(); }
+    g.shadowBlur = 0; g.strokeStyle = 'rgba(240,248,255,.9)'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(b.x - 8 * K, b.y - 74 * K); g.lineTo(b.x, b.y - 82 * K); g.lineTo(b.x + 8 * K, b.y - 74 * K); g.stroke(); }
+  // light poles on the far shoulder
+  for (const p of LAMPS) { glowStroke(P.soft, 3, 6); g.beginPath(); line3([-90, p, BH], [-90, p, BH + 84]); line3([-90, p, BH + 84], [-70, p, BH + 84]); g.stroke();
+    const q = P3(-70, p, BH + 84); g.save(); g.shadowColor = '#fff2c0'; g.shadowBlur = 20; g.fillStyle = '#fff2c0'; g.beginPath(); g.arc(q.x, q.y, 4.5 * K, 0, 7); g.fill(); g.restore(); }
+  g.restore();
+}
+const LAMPS = [-640, -380, -150, 150, 380, 640];
+function bridgeStruct(t) {
+  g.save(); glowStroke(P.line, 5, 10); g.beginPath();
+  for (const p of [-95, 95]) line3([HW - 2, p, WL], [HW - 2, p, BH - DK]);
+  g.stroke(); glowStroke(P.line, 3, 10); g.beginPath();
+  for (let p = -XB; p <= XB; p += 16) { const u = (p + XB) / (2 * XB), q = P3(HW - 2, p, BH - DK - 34 * 4 * u * (1 - u)); p === -XB ? g.moveTo(q.x, q.y) : g.lineTo(q.x, q.y); } g.stroke();
+  glowStroke(P.soft, 2, 0); g.beginPath(); for (let p = -XB + 40; p < XB; p += 40) { const u = (p + XB) / (2 * XB); line3([HW - 2, p, BH - DK], [HW - 2, p, BH - DK - 34 * 4 * u * (1 - u)]); } g.stroke(); g.restore();
+}
+function deckSide(t) {
+  g.save(); g.fillStyle = 'rgb(18,22,32)'; glowStroke(P.soft, 2, 0); path([P3(HW, -XB, BH), P3(HW, XB, BH), P3(HW, XB, BH - DK), P3(HW, -XB, BH - DK)], 1); g.fill(); g.stroke();
+  const a = iceBase(t); glowStroke(`rgba(215,242,255,${.8 * a})`, 3, 10); g.beginPath(); line3([HW, -XB, BH - 1], [HW, XB, BH - 1]); g.stroke(); g.restore();
+}
+// ---- the x-ray cut: a section through the plane w = WS, earth under the road, air under the bridge ----
+function M() { const o = S3(0, 0); g.transform(.866 * CM.K, -.5 * CM.K, 0, -CM.K, o.x, o.y); }
+function section(t) {
+  const a = sectA(t); if (a <= 0) return; const yb = lerp(BH, SD, a);
+  const heat = .55 + .25 * Math.sin(t * 3);
+  g.save(); path([S3(-SX, BH), S3(SX, BH), S3(SX, yb), S3(-SX, yb)], 1); g.clip();
+  g.save(); M();
+  g.fillStyle = 'rgba(10,18,36,.80)'; g.fillRect(-XB, SD, 2 * XB, BH - SD);
+  const wg = g.createLinearGradient(0, WL, 0, SD); wg.addColorStop(0, 'rgba(46,100,165,.9)'); wg.addColorStop(1, 'rgba(16,36,72,.95)'); g.fillStyle = wg; g.fillRect(-XB, SD, 2 * XB, WL - SD);
+  for (const [a0, b0] of [[-SX, -XB], [XB, SX]]) {
+    const eg = g.createLinearGradient(0, BH, 0, SD); eg.addColorStop(0, 'rgb(72,62,72)'); eg.addColorStop(1, 'rgb(28,24,38)'); g.fillStyle = eg; g.fillRect(a0, SD, b0 - a0, BH - SD);
+    const hg = g.createLinearGradient(0, SD, 0, BH - 6); const hh = ease(prog(t, 9.3, 10.4)); hg.addColorStop(0, `rgba(255,138,61,${.45 * hh * heat})`); hg.addColorStop(1, `rgba(255,138,61,${.12 * hh})`); g.fillStyle = hg; g.fillRect(a0, SD, b0 - a0, BH - SD - 6);
+    const bl = g.createLinearGradient(0, BH - 9, 0, BH - 56); bl.addColorStop(0, `rgba(255,150,70,${.55 * hh})`); bl.addColorStop(1, 'rgba(255,150,70,0)'); g.fillStyle = bl; g.fillRect(a0, BH - 56, b0 - a0, 47);
+    g.fillStyle = 'rgb(32,36,50)'; g.fillRect(a0, BH - 9, b0 - a0, 9);
+  }
+  g.fillStyle = 'rgb(32,36,50)'; g.fillRect(-XB, BH - DK, 2 * XB, DK);
+  const ib = iceBase(t); g.fillStyle = `rgba(200,236,255,${.75 * ib})`; g.fillRect(-XB, BH - 3, 2 * XB, 3);
+  g.restore();
+  glowStroke('rgba(244,246,251,.14)', 2, 0);
+  for (const [a0, b0] of [[-SX, -XB], [XB, SX]]) for (let k = 1; k <= 3; k++) { g.beginPath(); for (let p = a0; p <= b0; p += 20) { const q = S3(p, BH - 12 - 22 * k + Math.sin(p / 40 + k) * 4); p === a0 ? g.moveTo(q.x, q.y) : g.lineTo(q.x, q.y); } g.stroke(); }
+  g.shadowBlur = 0; text('EARTH', S3(-230, SD + 12).x, S3(-230, SD + 12).y, 22, 'rgba(244,246,251,.5)', {weight: 600, shadow: false}); text('EARTH', S3(230, SD + 12).x, S3(230, SD + 12).y, 22, 'rgba(244,246,251,.5)', {weight: 600, shadow: false});
+  text('RIVER', S3(0, SD + 12).x, S3(0, SD + 12).y, 22, 'rgba(190,225,255,.6)', {weight: 600, shadow: false});
+  g.restore();
+  g.save(); glowStroke('rgba(190,225,255,.9)', 3, 14); path([S3(-SX, BH), S3(-SX, yb), S3(SX, yb), S3(SX, BH)]); g.stroke();
+  g.setLineDash([12, 8]); g.beginPath(); line3([WS, -SX, BH], [WS, SX, BH]); g.stroke(); g.restore();
+}
+// ---- road, deck ----
+function road(t) {
+  g.save();
+  for (const [a, b] of [[-1800, -XB], [XB, 1800]]) {
+    g.fillStyle = ASPH; glowStroke(P.line, 3, 10); path([P3(-HW, a, BH), P3(HW, a, BH), P3(HW, b, BH), P3(-HW, b, BH)], 1); g.fill();
+    g.shadowBlur = 0; for (const wc of [-32, 32]) { g.fillStyle = 'rgba(120,165,225,.10)'; path([P3(wc - 20, a, BH), P3(wc + 20, a, BH), P3(wc + 20, b, BH), P3(wc - 20, b, BH)], 1); g.fill(); }
+    glowStroke('rgba(235,246,255,.6)', 3, 6); g.beginPath(); line3([-HW + 3, a, BH], [-HW + 3, b, BH]); line3([HW - 3, a, BH], [HW - 3, b, BH]); g.stroke();
+    glowStroke('rgba(160,200,255,.18)', 2, 0); g.beginPath(); for (let w = -52; w <= 52; w += 26) for (let p = a + ((w * 13) % 70); p < b; p += 150) line3([w, p, BH], [w, p + 55 + ((p * 3) % 40), BH]); g.stroke();
+    g.setLineDash([22, 22]); glowStroke('rgba(244,246,251,.8)', 3, 4); g.beginPath(); line3([0, a, BH], [0, b, BH]); g.stroke(); g.setLineDash([]);
+  }
+  // lamp reflections on the wet surface
+  for (const p of LAMPS) { if (Math.abs(p) < XB + 20) continue; const c = P3(0, p, BH), r = P3(-60, p, BH), n = P3(60, p, BH); const gr = g.createLinearGradient(r.x, r.y, n.x, n.y); gr.addColorStop(0, 'rgba(255,236,170,.34)'); gr.addColorStop(.5, 'rgba(255,236,170,.10)'); gr.addColorStop(1, 'rgba(255,236,170,0)');
+    g.shadowBlur = 0; g.strokeStyle = gr; g.lineWidth = 9 * CM.K; g.lineCap = 'round'; g.beginPath(); g.moveTo(r.x, r.y); g.lineTo(n.x, n.y); g.stroke();
+    g.save(); g.globalCompositeOperation = 'lighter'; g.translate(c.x - 20 * CM.K, c.y - 12 * CM.K); g.rotate(-Math.PI / 6); g.scale(1, .5); const rg = g.createRadialGradient(0, 0, 0, 0, 0, 110 * CM.K); rg.addColorStop(0, 'rgba(255,230,160,.22)'); rg.addColorStop(1, 'rgba(255,230,160,0)'); g.fillStyle = rg; g.beginPath(); g.arc(0, 0, 110 * CM.K, 0, 7); g.fill(); g.restore(); }
+  g.restore();
+}
+const GL = Array.from({length: 22}, (_, i) => ({w: -54 + (i * 37) % 108, p: -XB + 14 + (i * 83) % (2 * XB - 28), ph: i * 1.7}));
+function glint(x, y, L, al, col = '255,255,255') { if (al <= .02) return; g.save(); g.globalAlpha = Math.min(1, al); g.shadowColor = `rgb(${col})`; g.shadowBlur = 14; g.strokeStyle = `rgb(${col})`; g.lineWidth = 2.2; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(x - L, y); g.lineTo(x + L, y); g.moveTo(x, y - L); g.lineTo(x, y + L); g.stroke(); g.lineWidth = 1.4; g.beginPath(); g.moveTo(x - L * .5, y - L * .5); g.lineTo(x + L * .5, y + L * .5); g.moveTo(x - L * .5, y + L * .5); g.lineTo(x + L * .5, y - L * .5); g.stroke(); g.restore(); }
+function deck(t) {
+  g.save(); const N = 16, K = CM.K;
+  g.fillStyle = ASPH; glowStroke(P.line, 4, 14); path([P3(-HW, -XB, BH), P3(HW, -XB, BH), P3(HW, XB, BH), P3(-HW, XB, BH)], 1); g.fill();
+  g.shadowBlur = 0; g.fillStyle = 'rgba(8,10,16,.5)'; for (let i = 0; i < 70; i++) { const q = P3(-60 + (i * 53) % 120, -XB + 6 + (i * 97) % (2 * XB - 12), BH); g.fillRect(q.x, q.y, 2.2 * K, 1.6 * K); }
+  // ice sheen spreading along the deck; clear, the dark asphalt shows through
+  for (let i = 0; i < N; i++) { const p0 = -XB + i * (2 * XB / N), p1 = p0 + 2 * XB / N, a = iceA((i + .5) / N, t); if (a <= .01) continue;
+    const q0 = P3(-HW, p0, BH), q1 = P3(HW, p1, BH), gr = g.createLinearGradient(q0.x, q0.y, q1.x, q1.y); gr.addColorStop(0, `rgba(150,200,245,${.30 * a})`); gr.addColorStop(.5, `rgba(200,232,255,${.40 * a})`); gr.addColorStop(1, `rgba(150,200,245,${.30 * a})`);
+    g.fillStyle = gr; path([P3(-HW, p0, BH), P3(HW, p0, BH), P3(HW, p1 + .5, BH), P3(-HW, p1 + .5, BH)], 1); g.fill(); }
+  // pale streak ribbons
+  glowStroke('rgba(235,250,255,.4)', 2.5, 4); g.beginPath(); for (const w of [-40, -14, 18, 44]) { const u = .5 + w / 200, a = iceBase(t) * prog(t, .9 + u, 2.2 + u); if (a < .1) continue; g.globalAlpha = a * .6; line3([w, -XB + 10, BH], [w, XB - 10, BH]); } g.stroke(); g.globalAlpha = 1;
+  glowStroke(`rgba(225,246,255,${.9 * iceBase(t)})`, 3, 10); g.beginPath(); line3([-HW + 2, -XB, BH], [-HW + 2, XB, BH]); line3([HW - 2, -XB, BH], [HW - 2, XB, BH]); g.stroke();
+  g.setLineDash([22, 22]); glowStroke('rgba(244,246,251,.8)', 3, 4); g.beginPath(); line3([0, -XB, BH], [0, XB, BH]); g.stroke(); g.setLineDash([]);
+  // glints
+  for (let i = 0; i < GL.length; i++) { const o = GL[i], u = (o.p + XB) / (2 * XB), ia = iceA(u, t); const tw = Math.pow(Math.max(0, Math.sin(t * 3.2 + o.ph)), 6); const q = P3(o.w, o.p, BH + 1); glint(q.x, q.y, (4 + 10 * tw) * Math.max(1, K * .9), ia * tw * 1.4); }
+  // the hook flash: "bridge" lands, the deck glints white
+  const fl = pulse(t, .72, .9); if (fl > 0) { g.globalAlpha = fl * .28; g.fillStyle = '#ffffff'; path([P3(-HW, -XB, BH), P3(HW, -XB, BH), P3(HW, XB, BH), P3(-HW, XB, BH)], 1); g.fill(); g.globalAlpha = 1;
+    for (const [w, p, L] of [[0, 0, 64], [-26, -90, 38], [28, 80, 42], [10, -130, 30]]) { const q = P3(w, p, BH + 2); glint(q.x, q.y, L * K * fl, fl); } }
+  g.restore();
+}
+function rails(side, t) {
+  const w = side * (HW - 2); g.save(); const a = iceBase(t); glowStroke(a > .7 ? 'rgba(215,240,255,.85)' : P.soft, 2.5, 6); g.beginPath(); line3([w, -XB, BH + 22], [w, XB, BH + 22]); g.stroke();
+  g.globalAlpha = .6; g.beginPath(); for (let p = -XB; p <= XB; p += 40) line3([w, p, BH], [w, p, BH + 22]); g.stroke(); g.restore();
+}
+// ---- cars (Prof Pixel at the wheel) ----
+function drawCar(colHex, s, t, al, o = {}) {
+  const hh = s.h || 0, fw = Math.sin(hh), fp = Math.cos(hh), rw = Math.cos(hh), rp = -Math.sin(hh), K = CM.K, col = o.col || colHex, br = s.br || 0;
+  const pt = (a, b, z) => P3(s.w + fw * a + rw * b, s.p + fp * a + rp * b, z + BH);
+  const quad = pts => { g.beginPath(); pts.forEach((q, i) => i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y)); g.closePath(); };
+  g.save(); g.globalAlpha *= al;
+  // headlight pool on the wet road
+  { const c = pt(96, 0, 0); g.save(); g.globalCompositeOperation = 'lighter'; g.translate(c.x, c.y); g.rotate(-Math.PI / 6); g.scale(1, .5); const gr = g.createRadialGradient(0, 0, 0, 0, 0, 86 * K); gr.addColorStop(0, 'rgba(255,240,200,.20)'); gr.addColorStop(1, 'rgba(255,240,200,0)'); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, 86 * K, 0, 7); g.fill(); g.restore(); }
+  g.fillStyle = 'rgba(0,0,0,.5)'; quad([pt(36, -21, 0), pt(36, 21, 0), pt(-35, 21, 0), pt(-35, -21, 0)]); g.fill();
+  if (br > .3) { g.fillStyle = `rgba(255,40,40,${.3 * br})`; g.shadowColor = '#ff2a2a'; g.shadowBlur = 18; quad([pt(-34, -16, 0), pt(-34, 16, 0), pt(-64, 24, 0), pt(-64, -24, 0)]); g.fill(); g.shadowBlur = 0; }
+  // wet-road reflections of the tail lights
+  if (-fw + fp > 0) for (const b of [-11, 11]) { const q = pt(-32, b, 8), gr = g.createLinearGradient(0, q.y, 0, q.y + 44 * K); gr.addColorStop(0, `rgba(255,60,60,${.28 + .5 * br})`); gr.addColorStop(1, 'rgba(255,60,60,0)'); g.strokeStyle = gr; g.lineWidth = 4.5 * K; g.lineCap = 'round'; g.beginPath(); g.moveTo(q.x, q.y + 4); g.lineTo(q.x, q.y + 44 * K); g.stroke(); }
+  const box = (aF, aR, wh, z0, z1, top, side, rear, edge) => {
+    const FL = [aF, -wh], FR = [aF, wh], RR = [-aR, wh], RL = [-aR, -wh], b = (q, z) => pt(q[0], q[1], z);
+    g.lineWidth = 1.5; g.strokeStyle = edge; g.lineJoin = 'round';
+    if (rw - rp > 0) { quad([b(FR, z0), b(RR, z0), b(RR, z1), b(FR, z1)]); g.fillStyle = side; g.fill(); g.stroke(); }
+    if (-fw + fp > 0) { quad([b(RR, z0), b(RL, z0), b(RL, z1), b(RR, z1)]); g.fillStyle = rear; g.fill(); g.stroke(); }
+    if (-rw + rp > 0) { quad([b(RL, z0), b(FL, z0), b(FL, z1), b(RL, z1)]); g.fillStyle = side; g.fill(); g.stroke(); }
+    quad([b(FL, z1), b(FR, z1), b(RR, z1), b(RL, z1)]); g.fillStyle = top; g.fill(); g.stroke();
+  };
+  box(32, 32, 17, 3, 13, col, shade(col, .62), shade(col, .5), 'rgba(244,246,251,.55)');
+  if (-fw + fp > 0) for (const b of [-11, 11]) { const q = pt(-32, b, 8), lit = br > .3; g.save(); g.fillStyle = lit ? '#ff3030' : '#c43a3a'; g.shadowColor = '#ff2a2a'; g.shadowBlur = lit ? 16 : 6; g.beginPath(); g.arc(q.x, q.y, (lit ? 3.6 : 2.6) * K, 0, 7); g.fill(); g.restore(); }
+  box(10, 18, 12.5, 13, 22, tint(col, .36), 'rgba(22,32,46,.96)', 'rgba(26,40,58,.96)', 'rgba(244,246,251,.45)');
+  if (o.hero) { g.save(); glowStroke(P.acc, 3.5, 20); quad([[32, -17], [32, 17], [-32, 17], [-32, -17]].map(q => pt(q[0], q[1], 13))); g.stroke(); g.restore(); }
+  const hp = pt(-4, 0, 22), sz = 17 * K, hy = hp.y - 3 * K;
+  g.save(); g.shadowBlur = 0; g.fillStyle = '#ff8a3d'; rr(hp.x - sz / 2, hy - sz * .6, sz, sz * .95, sz * .3); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.92)'; rr(hp.x - sz * .38, hy - sz * .55, sz * .5, sz * .2, 2); g.fill();
+  g.strokeStyle = '#b9c0cc'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(hp.x, hy - sz * .6); g.lineTo(hp.x, hy - sz * 1.0); g.stroke();
+  g.fillStyle = '#ffc07a'; g.beginPath(); g.arc(hp.x, hy - sz * 1.08, sz * .17, 0, 7); g.fill(); g.restore();
+  g.restore();
+}
+function ghostS(t) {
+  if (t < 36.0 || t > 39.7) return null; const u = Math.max(0, t - 36.2), a = ease(prog(t, 36.0, 36.5)) * (1 - prog(t, 39.1, 39.7));
+  return {a, s: {w: -32 + 16 * ease(prog(u, .2, 1.6)), p: 20 + 77 * (1 - Math.exp(-.9 * u)), h: .62 * ease(prog(u, .25, 1.3)) * (1 + .1 * Math.sin(u * 8)), br: 1}};
+}
+function worldItems(t, items, o) {
+  const ca = 1 - .62 * sectA(t);
+  for (const c of AMB) { const p = -700 + c.v * (t - c.T); if (p < -780 || p > 780) continue; const al = ca * prog(p, -780, -700) * (1 - prog(p, 700, 780)); items.push({k: c.w - p, f: () => drawCar(PAL[c.col], {w: c.w, p, h: 0, br: 0}, t, al)}); }
+  let hp = heroP(t); if (o && o.heroP !== undefined) hp = o.heroP;
+  const hal = (o && o.heroP !== undefined) ? 1 : (t < 20 ? 1 - prog(t, 9, 9.8) : prog(t, 29.2, 29.8));
+  if (hal > 0 && hp > -780 && hp < 780) items.push({k: 32 - hp, f: () => drawCar('#8fb2d4', {w: 32, p: hp, h: 0, br: heroBr(t)}, t, hal * (1 - .5 * sectA(t)), {hero: 1})});
+  const gs = ghostS(t); if (gs) items.push({k: gs.s.w - gs.s.p, f: () => drawCar('#c65048', gs.s, t, gs.a * .75)});
+}
+// ---- camera ----
+function camera(t) {
+  let [K, fw, fp, cy] = kfe(t, CAMK);
+  if (t < 4.7) { const e = ease(prog(t, 2.2, 4.6)); K = lerp(1.55, K, e); fw = lerp(30, fw, e); fp = lerp(heroP(t) + 80, fp, e); cy = lerp(960, cy, e); }
+  CM = {K, fw, fp, cy, ox: 0, oy: 0}; return CM;
+}
+// ---- x-ray overlay: heat chevrons (count = strength), cold air, thermometers ----
+function chev(x, y, n, ang, t, col, {size = 15, gap = 34, lw = 5, al = 1} = {}) {
+  if (al <= 0) return; g.save(); g.translate(x, y); g.rotate(ang); glowStroke(col, lw, 14);
+  for (let i = 0; i < n; i++) { const a = .5 + .5 * ((Math.sin(t * 7 - i * .8) + 1) / 2); g.globalAlpha = al * a; const cx = i * gap; g.beginPath(); g.moveTo(cx - size * .6, -size); g.lineTo(cx + size * .4, 0); g.lineTo(cx - size * .6, size); g.stroke(); }
+  g.restore();
+}
+function thermo(x, y, fill, col, label, lcol, a) {
+  if (a <= 0) return; g.save(); g.globalAlpha *= a; glowStroke(col, 3, 10); g.fillStyle = 'rgba(4,5,7,.92)'; rr(x - 9, y - 90, 18, 90, 9); g.fill(); g.stroke();
+  g.shadowBlur = 0; g.fillStyle = col; const hgt = 8 + fill * 70; rr(x - 5, y - 8 - hgt + 8, 10, hgt, 5); g.fill();
+  g.shadowColor = col; g.shadowBlur = 10; g.beginPath(); g.arc(x, y + 4, 13, 0, 7); g.fill(); g.shadowBlur = 0;
+  g.strokeStyle = 'rgba(244,246,251,.8)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x + 9, y - 8 - .35 * 70 - 8 + 8); g.lineTo(x + 20, y - 8 - .35 * 70); g.stroke();
+  g.font = '700 28px Fredoka'; const bw = g.measureText(label).width + 28;
+  g.fillStyle = 'rgba(4,5,7,.92)'; glowStroke(lcol, 3, 12); rr(x - bw / 2, y - 144, bw, 44, 22); g.fill(); g.stroke(); text(label, x, y - 121, 28, lcol, {shadow: false}); g.restore();
+}
+function xray(t) {
+  const a = sectA(t); if (a < .6) return; const al = prog(a, .6, 1), K = CM.K;
+  const gh = ease(prog(t, 9.3, 10.1)) * al;
+  if (gh > 0) for (const p of [-270, -230, -190, 190, 230, 270]) { const q = S3(p, -28); chev(q.x, q.y, 4, -Math.PI / 2, t, HEAT, {size: 14, gap: 38, al: gh}); }
+  // road thermometer: above 32°F
+  { const q = S3(-235, BH + 4); thermo(q.x, q.y, .82, HEAT, 'above 32°F', P.line, ease(prog(t, 10.6, 11.1)) * al); }
+  // cold air on top and underneath the deck
+  const ct = ease(prog(t, 14.5, 15.2)) * al, cu = ease(prog(t, 15.9, 16.6)) * al;
+  for (const p of [-105, 105]) { const q = S3(p, BH + 112); chev(q.x, q.y, 3, Math.PI / 2, t, COLD, {size: 14, gap: 30, al: ct}); const r = S3(p, WL + 6); chev(r.x, r.y, 3, -Math.PI / 2, t, COLD, {size: 14, gap: 30, al: cu}); }
+  if (ct > 0) { const q = S3(-105, BH + 148); text('cold air', q.x, q.y, 28, COLD, {weight: 600, shadow: true, alpha: ct}); const r = S3(105, BH + 148); text('cold air', r.x, r.y, 28, COLD, {weight: 600, shadow: true, alpha: ct}); }
+  if (cu > 0) { const q = S3(0, WL + 30); text('cold air', q.x, q.y, 28, COLD, {weight: 600, shadow: true, alpha: cu}); }
+  // heat leaks out of both faces
+  const lk = ease(prog(t, 17.7, 18.3)) * al;
+  for (const p of [-55, 55]) { const q = S3(p, BH + 6); chev(q.x, q.y, 2, -Math.PI / 2, t, HEAT, {size: 15, gap: 32, lw: 6, al: lk}); const r = S3(p, BH - DK - 4); chev(r.x, r.y, 2, Math.PI / 2, t, HEAT, {size: 15, gap: 32, lw: 6, al: lk}); }
+  // deck thermometer drops to 32°F
+  const dd = ease(prog(t, 17.9, 19.3)), lab = t > 19.0 ? '32°F' : 'above 32°F';
+  { const q = S3(0, BH + 4); thermo(q.x - 10, q.y, lerp(.82, .3, dd), t > 18.9 ? COLD : HEAT, lab, t > 18.9 ? COLD : P.line, ease(prog(t, 14.3, 14.8)) * al); }
+}
+// ---- cards, chips, sign ----
+function panel(cx, cy, w, h) { g.save(); g.fillStyle = 'rgba(4,5,7,.92)'; glowStroke(P.line, 4, 18); rr(cx - w / 2, cy - h / 2, w, h, 28); g.fill(); g.stroke(); g.restore(); }
+function splitChips(t) {
+  const wa = back(prog(t, 19.95, 20.4)) * (1 - prog(t, 23.2, 23.5)), ia = back(prog(t, 21.45, 21.9)) * (1 - prog(t, 23.2, 23.5));
+  const chip = (label, col, q, tq, a, shk) => { if (a <= 0) return; g.save(); g.globalAlpha *= Math.min(1, a); const x = tq.x + (shk ? Math.sin(t * 40) * 2.5 * pulse(t, 21.5, .5) : 0), y = tq.y; glowStroke(col, 3, 12); g.beginPath(); g.moveTo(x, y + 36); g.lineTo(q.x, q.y); g.stroke();
+    g.translate(x, y); g.scale(a, a); g.font = '700 58px Fredoka'; const w = g.measureText(label).width + 64; g.fillStyle = 'rgba(4,5,7,.92)'; glowStroke(col, 4, 18); rr(-w / 2, -40, w, 80, 40); g.fill(); g.stroke(); text(label, 0, 3, 58, col, {shadow: false}); g.restore(); };
+  const a = P3(0, -330, BH), b = P3(0, 0, BH);
+  chip('WET', WETC, a, {x: a.x - 20, y: a.y - 150}, wa, 0); chip('ICE', ICEC, b, {x: b.x + 10, y: b.y - 170}, ia, 1);
+}
+function lens(cx, cy, r, ice, t) {
+  g.save(); g.beginPath(); g.arc(cx, cy, r, 0, 7); g.clip(); const bg = g.createLinearGradient(cx - r, cy - r, cx + r, cy + r); bg.addColorStop(0, 'rgb(34,40,56)'); bg.addColorStop(1, 'rgb(14,18,28)'); g.fillStyle = bg; g.fillRect(cx - r, cy - r, 2 * r, 2 * r);
+  g.fillStyle = 'rgba(8,10,16,.55)'; for (let i = 0; i < 40; i++) g.fillRect(cx - r + (i * 37) % (2 * r), cy - r + (i * 53) % (2 * r), 3, 2);
+  g.strokeStyle = 'rgba(190,220,255,.35)'; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(cx - r * .8, cy + r * .3); g.lineTo(cx + r * .1, cy - r * .7); g.moveTo(cx - r * .3, cy + r * .6); g.lineTo(cx + r * .7, cy - r * .35); g.stroke();
+  if (ice) { g.fillStyle = 'rgba(200,236,255,.10)'; g.fillRect(cx - r, cy - r, 2 * r, 2 * r); for (const [dx, dy, L, ph] of [[-.4, -.35, 9, 0], [.35, .1, 12, 1.6], [-.05, .45, 7, 3.1], [.5, -.5, 6, 4.4]]) glint(cx + dx * r, cy + dy * r, L * (.5 + .5 * Math.pow(Math.max(0, Math.sin(t * 3 + ph)), 4)), .95); }
+  g.restore(); g.save(); glowStroke(ice ? ICEC : WETC, 5, 14); g.beginPath(); g.arc(cx, cy, r, 0, 7); g.stroke(); g.beginPath(); g.moveTo(cx + r * .72, cy + r * .72); g.lineTo(cx + r * 1.12, cy + r * 1.12); g.lineWidth = 10; g.stroke(); g.restore();
+}
+function magCard(t) {
+  const a = easeOut(prog(t, 25.1, 25.5)) * (1 - prog(t, 28.0, 28.4)); if (a <= 0) return; const cx = 540, cy = 565;
+  g.save(); g.globalAlpha *= a; panel(cx, cy, 880, 230);
+  lens(cx - 270, cy - 22, 62, 0, t); lens(cx + 270, cy - 22, 62, 1, t);
+  text('WET ROAD', cx - 270, cy + 84, 30, WETC, {shadow: false}); text('BLACK ICE', cx + 270, cy + 84, 30, ICEC, {shadow: false});
+  text('almost', cx, cy - 46, 40, P.line, {shadow: false}); text('the same', cx, cy + 4, 40, P.line, {shadow: false}); text('=', cx, cy + 56, 44, P.acc, {shadow: false});
+  g.restore();
+}
+function noIcon(x, y, t) { g.save(); glowStroke(RED, 7, 14); g.beginPath(); g.arc(x, y, 50, 0, 7); g.stroke(); g.beginPath(); g.moveTo(x - 36, y + 36); g.lineTo(x + 36, y - 36); g.stroke(); g.restore(); }
+function fixCard(t) {
+  const a = easeOut(prog(t, 35.75, 36.15)) * (1 - prog(t, 38.7, 39.1)); if (a <= 0) return; const cx = 540, cy = 565;
+  g.save(); g.globalAlpha *= a; panel(cx, cy, 860, 230);
+  // pedal (hard braking)
+  { const x = cx - 215, y = cy - 18; g.save(); g.globalAlpha *= 1; glowStroke(P.line, 4, 8); g.fillStyle = 'rgba(244,246,251,.14)'; rr(x - 20, y - 36, 40, 72, 10); g.fill(); g.stroke(); g.beginPath(); for (let k = -1; k <= 2; k++) { g.moveTo(x - 12, y - 20 + k * 14 + 6); g.lineTo(x + 12, y - 20 + k * 14 + 6); } g.stroke(); g.restore();
+    glowStroke(RED, 5, 12); g.beginPath(); g.moveTo(x + 40, y - 30); g.lineTo(x + 40, y + 20); g.moveTo(x + 30, y + 8); g.lineTo(x + 40, y + 22); g.lineTo(x + 50, y + 8); g.stroke(); noIcon(x, y, t);
+    text('NO HARD BRAKING', x, cy + 78, 30, P.line, {shadow: false}); }
+  // steering wheel (sharp turn)
+  { const x = cx + 215, y = cy - 18; g.save(); glowStroke(P.line, 5, 8); g.beginPath(); g.arc(x, y, 32, 0, 7); g.stroke(); g.beginPath(); g.arc(x, y, 8, 0, 7); g.stroke(); g.beginPath(); g.moveTo(x - 32, y); g.lineTo(x - 8, y); g.moveTo(x + 8, y); g.lineTo(x + 32, y); g.moveTo(x, y + 8); g.lineTo(x, y + 32); g.stroke(); g.restore();
+    glowStroke(RED, 5, 12); g.beginPath(); g.moveTo(x + 40, y + 28); g.lineTo(x + 52, y - 4); g.lineTo(x + 38, y - 4); g.lineTo(x + 50, y - 34); g.moveTo(x + 43, y - 24); g.lineTo(x + 50, y - 36); g.lineTo(x + 58, y - 24); g.stroke(); noIcon(x, y, t);
+    text('NO SHARP TURNS', x, cy + 78, 30, P.line, {shadow: false}); }
+  g.restore();
+}
+function signBoard(t) {
+  const a = back(prog(t, 28.6, 29.1)) * (1 - prog(t, 32.3, 32.7)); if (a <= .01) return;
+  const base = P3(170, -500, BH), top = P3(170, -500, BH + 56), D = 150, cx = top.x, cy = top.y - D * .92;
+  g.save(); glowStroke(P.soft, 4, 0); g.beginPath(); g.moveTo(base.x, base.y); g.lineTo(base.x, cy + D); g.stroke();
+  g.translate(cx, cy); g.scale(Math.max(a, .001), Math.max(a, .001));
+  const dia = (d, r) => { g.beginPath(); g.moveTo(0, -d); g.arcTo(d, -d, d, 0, r); g.arcTo(d, d, 0, d, r); g.arcTo(-d, d, -d, 0, r); g.arcTo(-d, -d, 0, -d, r); g.closePath(); };
+  g.save(); g.rotate(Math.PI / 4); g.shadowColor = '#ffd23a'; g.shadowBlur = 26; g.fillStyle = '#ffd23a'; const s0 = D / 1.4142, rr0 = s0; g.beginPath(); g.roundRect(-s0, -s0, 2 * s0, 2 * s0, 18); g.fill(); g.shadowBlur = 0;
+  g.strokeStyle = '#141414'; g.lineWidth = 6; g.beginPath(); g.roundRect(-s0 + 14, -s0 + 14, 2 * s0 - 28, 2 * s0 - 28, 10); g.stroke(); g.restore();
+  const fl = 1; g.font = '700 32px Fredoka'; g.fillStyle = '#141414'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText('BRIDGE', 0, -58); g.fillText('ICES', 0, -18); g.fillText('BEFORE', 0, 24); g.fillText('ROAD', 0, 64);
+  g.restore();
+}
+function speedChip(t) {
+  const a = easeOut(prog(t, 32.4, 32.8)) * (1 - prog(t, 39.4, 39.8)); if (a <= 0) return; const hp = heroP(t), q = P3(32, hp, BH + 10), cx = q.x - 150, cy = q.y + 44;
+  const mph = Math.round(55 * heroV(t) / 100), col = t < 32.7 ? HEAT : (t < 35.3 ? '#ffd34d' : GRN), pop = 1 + .18 * pulse(t, 35.2, .4);
+  g.save(); g.globalAlpha *= a; glowStroke(col, 2.5, 0); g.beginPath(); g.moveTo(cx + 70, cy - 8); g.lineTo(q.x - 30, q.y - 4); g.stroke();
+  g.translate(cx, cy); g.scale(pop, pop); g.fillStyle = 'rgba(4,5,7,.92)'; glowStroke(col, 4, 16); rr(-100, -32, 200, 64, 32); g.fill(); g.stroke(); text(mph + ' mph', 0, 3, 44, col, {shadow: false}); g.restore();
+}
+function ghostX(t) {
+  const gs = ghostS(t); if (!gs) return; const a = easeOut(prog(t, 37.4, 37.8)) * (1 - prog(t, 39.1, 39.6)); if (a <= 0) return; const q = P3(gs.s.w, gs.s.p, BH + 40);
+  g.save(); g.globalAlpha *= a; g.translate(q.x, q.y - 40); g.scale(.8 + .2 * back(prog(t, 37.4, 37.9)), .8 + .2 * back(prog(t, 37.4, 37.9))); glowStroke(RED, 11, 16); g.beginPath(); g.moveTo(-32, -32); g.lineTo(32, 32); g.moveTo(32, -32); g.lineTo(-32, 32); g.stroke(); g.restore();
+}
+function snow(t) {
+  g.save(); g.fillStyle = 'rgba(240,248,255,1)';
+  for (let i = 0; i < 120; i++) { const v = 30 + (i % 7) * 8, y = mod((i * 311.7) % H + t * v, H + 30) - 15, x = mod((i * 173.3) % W + Math.sin(t * .7 + i * 1.3) * (14 + (i % 5) * 5) + t * 8, W + 30) - 15; g.globalAlpha = .3 + .12 * (i % 4); g.beginPath(); g.arc(x, y, 1.3 + (i % 4) * .6, 0, 7); g.fill(); }
+  g.restore();
+}
+// ---- UI ----
+function outl(s, x, y, size, col, a) { if (a <= 0) return; g.save(); g.globalAlpha *= a; g.font = `700 ${size}px Fredoka`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.strokeStyle = 'rgba(4,5,7,.92)'; g.lineWidth = size * .22; g.strokeText(s, x, y); g.restore(); text(s, x, y, size, col, {shadow: false, alpha: a}); }
+function ui(t) {
+  const T = [[0, 5.25, 'IF YOU DRIVE IN WINTER', 1], [5.3, 8.75, 'WHY + WHAT TO DO'], [8.8, 14.05, 'THE GROUND'], [14.1, 19.75, 'THE BRIDGE'], [19.8, 23.45, 'WET VS ICE', 1], [23.5, 28.55, 'THE SCARY PART', 1],
+    [28.6, 32.45, 'THE SIGN'], [32.5, 39.55, 'THE FIX', 1], [39.6, END + 1, 'SEND THIS']];
+  for (const [a, b, s, hot] of T) if (t >= a && t < b) tag(s, 540, 330, {col: hot ? P.acc : P.line});
+  const fin = (a, b) => easeOut(prog(t, a, a + .3)) * (1 - prog(t, b - .3, b));
+  if (t < 5.4) { const al = 1 - prog(t, 5.0, 5.4); g.save(); g.globalAlpha *= al; g.lineJoin = 'round';
+    for (const [s, y, col] of [['BRIDGES FREEZE', 440, P.line], ['FIRST', 545, P.acc]]) { g.font = '700 108px Fredoka'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.strokeStyle = 'rgba(4,5,7,.9)'; g.lineWidth = 16; g.strokeText(s, 540, y); text(s, 540, y, 108, col, {shadow: false}); } g.restore(); }
+  const L = [[5.5, 8.7, 'why it happens, and what to do', P.line, 46], [8.9, 14.0, 'ground keeps the road warm', HEAT, 52], [14.2, 19.7, 'cold air on both sides', COLD, 52], [19.9, 21.2, 'the road: just wet', WETC, 50], [21.3, 23.4, 'the bridge: already ice', ICEC, 50],
+    [23.6, 25.0, 'you can see the road through it', P.line, 44], [28.7, 32.3, 'that is why the sign says it', P.line, 46], [32.6, 35.5, 'slow down BEFORE the bridge', P.acc, 50]];
+  for (const [a, b, s, c, sz] of L) if (t > a && t < b) outl(s, 540, 420, sz, c, fin(a, b));
+  if (t > 39.6) { outl('send this to the friend', 540, 410, 56, P.line, fin(39.7, END + 2)); outl('who drives too fast in winter', 540, 474, 46, P.acc, fin(40.2, END + 2)); }
+  // "looks wet" tag on the deck while zoomed in
+  if (t > 24.2 && t < 28.0) { const al = fin(24.2, 28.0), q = P3(18, -30, BH + 2); g.save(); g.globalAlpha *= al; glowStroke(ICEC, 3, 8); g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(q.x - 210, q.y + 150); g.stroke(); g.fillStyle = ICEC; g.beginPath(); g.arc(q.x, q.y, 8, 0, 7); g.fill(); tag('LOOKS WET', q.x - 210, q.y + 150, {col: ICEC}); g.restore(); }
+}
+function front(t, talk, pose) { return actor(190, 1760, S, t, pose, {face: 1, talk}); }
+function sceneT(t, o) {
+  land(t); deckSide(t); section(t); bridgeStruct(t); road(t); deck(t); rails(-1, t);
+  const items = []; worldItems(t, items, o); items.sort((u, v) => u.k - v.k); items.forEach(it => it.f());
+  rails(1, t);
+}
+window.draw = function (t) {
+  if (t < 0) return cover();
+  g.clearRect(0, 0, W, H); bgPremium(t);
+  camera(t); const pose = poseAt(t, ACT), talk = talkAt(t, WORDS) * .9;
+  sceneT(t); xray(t); bloom(.5, 22); vignette(.5);
+  snow(t); splitChips(t); signBoard(t); speedChip(t); ghostX(t);
+  front(t, talk, pose);
+  magCard(t); fixCard(t); ui(t);
+  kineticLow(t, WORDS, {}, KEYS);
+};
+function cover() {
+  g.clearRect(0, 0, W, H); bgPremium(1);
+  const t = 21.6; CM = {K: 1.25, fw: 20, fp: -30, cy: 850, ox: 0, oy: 0};
+  sceneT(t, {heroP: -215}); bloom(.5, 22); vignette(.5); snow(5);
+  actor(190, 1760, S, 1, POSE.shock, {});
+  tag('PROF PIXEL · EVERYDAY SCIENCE', 540, 330);
+  for (const [s, y, col] of [['BRIDGES FREEZE', 440, P.line], ['FIRST', 545, P.acc]]) { g.save(); g.font = '700 108px Fredoka'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.strokeStyle = 'rgba(4,5,7,.9)'; g.lineWidth = 16; g.strokeText(s, 540, y); g.restore(); text(s, 540, y, 108, col, {shadow: false}); }
+}
+window.ready = readyFonts;
+</script></body></html>
