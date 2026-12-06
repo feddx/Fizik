@@ -340,9 +340,9 @@ function ui(t) {
   // price check chip (stays all video)
   { const c = samp(GIANT, t); if (c) { const q = SP(c.x, c.z, 0), bl = Math.floor(t * 3) % 2 ? 1 : .45; popLabel("PRICE CHECK", q.x + 120, q.y + 55, CM.K > 1.2 ? 30 : 26, RED, bl * easeOut(prog(t, .05, .3)), 1); } }
   // line chips
-  for (let k = 0; k < 3; k++) { const ta = 10.3 + k * .3, a = easeOut(prog(t, ta, ta + .2)) * (1 - prog(t, 17.85, 18.1)); if (a > 0) { const q = SP(LX[k] + 110, -85); popLabel('LINE ' + (k + 1), q.x, q.y, 30, k === 1 ? P.acc : P.line, a, .7 + .3 * back(prog(t, ta, ta + .3))); } }
+  for (let k = 0; k < 3; k++) { const ta = 10.3 + k * .3, a = easeOut(prog(t, ta, ta + .2)) * (1 - prog(t, 17.85, 18.1)); if (a > 0) { const q = SP(LX[k] + 30, 60, 85); popLabel('LINE ' + (k + 1), q.x, q.y, 30, k === 1 ? P.acc : P.line, a, .7 + .3 * back(prog(t, ta, ta + .3))); } }
   // nobody stuck
-  if (t > 25.6 && t < 27.95) { const a = fin(t, 25.6, 27.95), q = SP(0, 190, 0); popLabel('NOBODY STUCK', 730, 1110, 36, GRN, a, .85 + .15 * back(prog(t, 25.6, 25.95))); }
+  if (t > 25.6 && t < 27.95) { const a = fin(t, 25.6, 27.95), q = SP(0, 190, 0); popLabel('NOBODY STUCK', 830, 1165, 36, GRN, a, .85 + .15 * back(prog(t, 25.6, 25.95))); }
 }
 function front(t, talk, pose) { return actor(190, 1760, S, t, pose, {face: 1, talk}); }
 window.draw = function (t) {

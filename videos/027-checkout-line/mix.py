@@ -6,11 +6,11 @@ bed(36.3, 0.05)
 at(0.0, "sine=f=120:d=36.3,tremolo=f=0.5:d=0.3,afade=in:d=1.5,afade=out:st=34.3:d=2,volume=0.012")
 def tick(sec, v=0.08): at(sec, f"sine=f=1500:d=0.05,afade=out:d=0.05,volume={v}")
 # separate lines: lines 1 and 3 flow fast, line 2 (the slow cart) is slow
-for x in [0.90, 4.25, 7.70, 11.03, 13.88]: tick(x, 0.09)
-for x in [1.60, 4.82, 8.57, 12.42, 15.70]: tick(x, 0.07)
+for x in [0.90, 4.25, 7.70, 10.95, 13.80]: tick(x, 0.09)
+for x in [1.60, 5.25, 8.47, 12.32, 15.60]: tick(x, 0.07)
 # snake line: next shopper to next open register
-for x in [22.90, 26.35, 30.10, 33.93]: tick(x, 0.09)
-for x in [24.30, 27.78, 31.25, 34.97]: tick(x, 0.07)
+for x in [22.90, 26.88, 30.35, 33.82]: tick(x, 0.09)
+for x in [24.30, 28.07, 31.52, 35.58]: tick(x, 0.07)
 # slow cart price check: low pulses
 for x in [1.0, 1.6, 2.2]: beep(x, 300, 0.08, 0.08)
 # cuts
