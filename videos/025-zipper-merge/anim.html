@@ -1,0 +1,361 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:Fredoka;font-weight:700;src:url(../../tools/fonts/fredoka-latin-700-normal.woff2)}
+@font-face{font-family:Fredoka;font-weight:600;src:url(../../tools/fonts/fredoka-latin-600-normal.woff2)}
+html,body{margin:0;background:#000} canvas{display:block}
+</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="../../tools/pp.js"></script>
+<script src="../../tools/actor.js"></script>
+<script>
+// #025 The zipper merge. Overhead 3/4 view like #024: a 2-lane highway, the left lane closes at the cones. Cars driven by Prof Pixel clones.
+const WORDS = (window.WORDS || []);
+const END = 60.6;
+const KEYS = {line: 1, cone: 1, cones: 1, lane: 1, lanes: 1, left: 1, right: 1, zipper: 1, turns: 1, '40%': 1, early: 1, twice: 1, packed: 1, empty: 1, merge: 1,
+  fast: 1, light: 1, slow: 1, heavy: 1, fair: 1, same: 1, pace: 1, shorter: 1, engineers: 1, exit: 1, polite: 1, friend: 1, cone: 1};
+for (const k in KEYS) KEYS[k] = C.yellow;
+const RED = '#ff3b3b', GRN = '#4dff9a', S = .6;
+const mod = (a, b) => ((a % b) + b) % b;
+//SIM-START
+// ---- queue model (deterministic, precomputed): p along the road, w across (w- = far/left lane, w+ = near/right lane) ----
+const CL = 64, CWD = 34, LC = -32, RC = 32, GPR = 322, GPL = 372, MPL = 452, MP = 480, VOPEN = 80, KF = 1.8, G0 = 12, ACC = 90, DEC = 150, DT = 1 / 60;
+const clampv = (x, a, b) => Math.max(a, Math.min(b, x));
+const smoothS = u => u * u * (3 - 2 * u), dsmoothS = u => 6 * u * (1 - u);
+function runSim(cfg) {
+  const n = Math.round((cfg.t1 - cfg.t0) / DT) + 2;
+  const cars = cfg.cars.map((o, i) => Object.assign({id: i, lane: 1, v0: 0, vmax: 80, spawn: -1, free: false, rel: false, relT: null, early: null, em: null, act: false, gone: false, col: 0, br: 0, h: 0}, o));
+  for (const c of cars) { c.p = c.p0; c.v = c.v0; c.w = c.lane < 0 ? LC : RC; c.tr = {p: new Float32Array(n), w: new Float32Array(n), v: new Float32Array(n), h: new Float32Array(n), br: new Float32Array(n), act: new Uint8Array(n)}; c.act = c.spawn <= cfg.t0; }
+  const tail = new Float32Array(n); let tailS = GPR;
+  const events = [];
+  const headOf = lane => { let best = null; for (const c of cars) if (c.act && !c.rel && !c.free && c.lane === lane && (!best || c.p > best.p)) best = c;
+    return best && best.p >= (lane < 0 ? GPL : GPR) - 34 ? best : null; };
+  const relCar = (c, t) => { c.rel = true; c.relT = t; c.vmax = VOPEN; events.push({t, lane: c.lane, id: c.id}); };
+  const canMerge = (c, act) => { const gp = (c.early && c.early.gap) || CL + 26; for (const o of act) if (o !== c && o.w > -20 && o.p > c.p - gp && o.p < c.p + gp) return false; return true; };
+  for (let k = 0; k < n; k++) {
+    const t = cfg.t0 + k * DT;
+    for (const c of cars) if (!c.act && !c.gone && t >= c.spawn) { let ok = true; for (const o of cars) if (o.act && Math.abs(o.p - c.p0) < CL + 40 && Math.abs(o.w - (c.lane < 0 ? LC : RC)) < CWD + 6) ok = false; if (ok) { c.act = true; c.p = c.p0; c.v = c.v0; } }
+    cfg.release(t, headOf, relCar);
+    const act = cars.filter(c => c.act).sort((a, b) => b.p - a.p);
+    for (const c of act) {
+      let gap = 1e9, lead = null;
+      for (const o of act) if (o !== c && o.p > c.p && Math.abs(o.w - c.w) < CWD + 4) { const gg = o.p - c.p - CL; if (gg < gap) { gap = gg; lead = o; } }
+      let g2 = gap; if (!c.free && !c.rel) g2 = Math.min(g2, (c.lane < 0 ? GPL : GPR) - c.p + G0);
+      const kk = c.rel || c.free ? 2.6 : KF, vd = Math.min(c.vmax, Math.max(0, kk * (g2 - G0))), v0 = c.v;
+      c.v = vd < c.v ? Math.max(vd, c.v - DEC * DT) : Math.min(vd, c.v + (c.rel ? 130 : ACC) * DT);
+      c.q = !c.rel && !c.free && (c.v < 40 || gap < CL + 40); const po = c.p; c.p += c.v * DT; if (lead && c.p > lead.p - CL - 4) c.p = Math.max(po, lead.p - CL - 4); c.v = (c.p - po) / DT;
+      let dw = 0;
+      if (c.lane < 0 && !c.early) { const u = clampv((c.p - GPL) / (MPL - GPL), 0, 1); c.w = LC + 64 * smoothS(u); dw = 64 * dsmoothS(u) / (MPL - GPL) * c.v; if (u >= 1) { c.lane = 1; c.vmax = Math.min(c.vmax, VOPEN); } }
+      else if (c.lane < 0 && c.early) {
+        if (!c.em) { const ready = c.early.t !== undefined ? t >= c.early.t : c.p >= c.early.p; if (ready && canMerge(c, act)) c.em = t; }
+        if (c.em) { const u = clampv((t - c.em) / (c.early.dur || 1.5), 0, 1); c.w = LC + 64 * smoothS(u); dw = 64 * dsmoothS(u) / (c.early.dur || 1.5); if (u >= 1) { c.lane = 1; c.vmax = 80; } } else c.w = LC;
+      }
+      c.h = clampv(Math.atan2(dw, Math.max(c.v, 30)), -.6, .6);
+      const bt = (c.v < 12 && !c.free) ? 1 : clampv((v0 - c.v) / DT / 80, 0, 1); c.br += (bt - c.br) * .25;
+      if (c.p > 800) { c.act = false; c.gone = true; }
+    }
+    let tl = 1e9; for (const ln of [-1, 1]) { const qs = cars.filter(c => c.act && !c.rel && !c.free && c.lane === ln && c.p < GPR + 60).sort((a, b) => b.p - a.p); let last = null;
+      for (const c of qs) { if (last && last.p - c.p > CL + 78) break; last = c; } if (last) tl = Math.min(tl, last.p - CL / 2); }
+    if (tl > 1e8) tl = GPR; if (k === 0) tailS = tl; tailS += (tl - tailS) * .12; tail[k] = tailS;
+    for (const c of cars) { c.tr.p[k] = c.p; c.tr.w[k] = c.w; c.tr.v[k] = c.v; c.tr.h[k] = c.h; c.tr.br[k] = c.br; c.tr.act[k] = c.act ? 1 : 0; }
+  }
+  return {t0: cfg.t0, n, cars, tail, events};
+}
+function relFixed(times, lane) { let i = 0; return (t, headOf, relCar) => { if (i < times.length && t >= times[i]) { const h = headOf(lane); if (h) { relCar(h, t); i++; } } }; }
+function relEvery(t0, dt, lane) { let nx = t0; return (t, headOf, relCar) => { if (t >= nx) { const h = headOf(lane); if (h) { relCar(h, t); nx = t + dt; } } }; }
+function relZip(t0, dt) { let nx = t0, turn = -1; return (t, headOf, relCar) => { if (t >= nx) { const h = headOf(turn); if (h) { relCar(h, t); nx = t + dt; turn = -turn; } } }; }
+function buildE1() {
+  const cars = [{lane: -1, p0: -70, v0: 135, vmax: 140, free: true, cut: true, col: 2}];
+  for (let n = 0; n < 13; n++) cars.push({lane: 1, p0: GPR - 78 * n, v0: 8, col: (n * 3 + 1) % 8});
+  return runSim({t0: 0, t1: 11.3, cars, release: relFixed([0.2, 5.0, 7.4, 9.8], 1)});
+}
+function buildE2() {
+  const cars = [];
+  for (let n = 0; n < 6; n++) cars.push({lane: 1, p0: GPR - 78 * n, v0: 8, col: (n * 5 + 2) % 8});
+  [[-300, 12.7], [-400, 13.6], [-500, 14.5]].forEach(([p0, tm], i) => cars.push({lane: -1, p0, v0: 25, vmax: 30, early: {t: tm}, col: (i * 3 + 4) % 8}));
+  for (let k = 0; k < 6; k++) cars.push({lane: 1, p0: -800, v0: 85, vmax: 85, spawn: 12.0 + 2.0 * k, col: (k * 3 + 1) % 8});
+  return runSim({t0: 11.0, t1: 25.6, cars, release: relEvery(11.4, 3.0, 1)});
+}
+function buildE3() {
+  const cars = [];
+  for (let n = 0; n < 6; n++) { cars.push({lane: 1, p0: GPR - 250 - 96 * n, v0: 40, vmax: 40, col: (n * 3 + 5) % 8}); cars.push({lane: -1, p0: GPL - 250 - 96 * n, v0: 40, vmax: 40, col: (n * 3 + 1) % 8}); }
+  for (let k = 0; k < 11; k++) { cars.push({lane: 1, p0: -800, v0: 80, vmax: 80, spawn: 30.4 + 2.7 * k, col: (k * 3 + 2) % 8}); cars.push({lane: -1, p0: -800, v0: 80, vmax: 80, spawn: 31.75 + 2.7 * k, col: (k * 3 + 7) % 8}); }
+  return runSim({t0: 25.4, t1: 51.2, cars, release: relZip(32.2, 1.6)});
+}
+function buildE4() {
+  const cars = [];
+  [[-700, -1], [-510, 1], [-320, 1], [-130, 1], [60, 1], [250, 1], [440, 1]].forEach(([p0, ln], k) => cars.push({lane: ln, p0, v0: 250, vmax: 250, free: true, col: (k * 3 + 2) % 8, early: ln < 0 ? {p: -380, dur: 1.1, gap: 170} : null}));
+  for (let k = 0; k < 9; k++) { const left = k % 4 === 1; cars.push({lane: left ? -1 : 1, p0: -800, v0: 250, vmax: 250, free: true, spawn: 51.3 + .78 * k, col: (k * 3 + 1) % 8, early: left ? {p: -380, dur: 1.1, gap: 170} : null}); }
+  return runSim({t0: 51.0, t1: 58.0, cars, release: () => {}});
+}
+function checkSim(ep) {
+  let worst = 1e9, cnt = 0;
+  for (let k = 0; k < ep.n; k += 2) for (let i = 0; i < ep.cars.length; i++) { const a = ep.cars[i]; if (!a.tr.act[k]) continue;
+    for (let j = i + 1; j < ep.cars.length; j++) { const b = ep.cars[j]; if (!b.tr.act[k]) continue;
+      const dp = Math.abs(a.tr.p[k] - b.tr.p[k]) - CL, dw = Math.abs(a.tr.w[k] - b.tr.w[k]) - CWD; if (dp < 0 && dw < 0) { cnt++; worst = Math.min(worst, Math.max(dp, dw)); } } }
+  return {overlaps: cnt, worst};
+}
+//SIM-END
+const EP = {};
+function simInit() { EP.e1 = buildE1(); EP.e2 = buildE2(); EP.e3 = buildE3(); EP.e4 = buildE4(); window.SIMCHK = [EP.e1, EP.e2, EP.e3, EP.e4].map(checkSim); }
+simInit();
+// exit car: the queue tail in E2 at t=23.8
+(function () { const ep = EP.e2, k = Math.round((23.8 - ep.t0) / DT); let best = null; for (const c of ep.cars) if (c.tr.act[k] && (!best || c.tr.p[k] < best.tr.p[k])) best = c; if (best) best.exit = true; })();
+const kf = (t, k) => { if (t <= k[0][0]) return k[0][1]; for (let i = 1; i < k.length; i++) if (t < k[i][0]) return lerp(k[i - 1][1], k[i][1], (t - k[i - 1][0]) / (k[i][0] - k[i - 1][0])); return k[k.length - 1][1]; };
+function samp(ep, c, t) {
+  const x = (t - ep.t0) / DT; let i = Math.floor(x); i = clampv(i, 0, ep.n - 2); const f = clampv(x - i, 0, 1), T = c.tr;
+  if (!T.act[i] && !T.act[i + 1]) return null; const j = T.act[i] ? i : i + 1, j2 = T.act[i + 1] ? i + 1 : i;
+  return {p: lerp(T.p[j], T.p[j2], f), w: lerp(T.w[j], T.w[j2], f), v: lerp(T.v[j], T.v[j2], f), h: lerp(T.h[j], T.h[j2], f), br: lerp(T.br[j], T.br[j2], f)};
+}
+const tailAt = (ep, t) => ep.tail[clampv(Math.round((t - ep.t0) / DT), 0, ep.n - 1)];
+// ---- acting ----
+const ACT = [[0, 'explain'], [4.55, 'point'], [6.0, 'explain'], [8.4, 'hold'], [11.0, 'pointUp'], [12.55, 'shrug'], [14.7, 'hips'], [15.3, 'explain'], [18.2, 'point'], [20.9, 'shock'], [22.6, 'think'], [24.6, 'explain'],
+  [25.4, 'pointUp'], [27.2, 'point'], [30.5, 'press'], [32.1, 'pointL'], [33.4, 'point'], [35.1, 'explain'], [38.4, 'hips'], [41.8, 'thumb'], [44.1, 'think'], [46.1, 'explain'], [48.5, 'thumb'],
+  [51.0, 'shrug'], [52.0, 'point'], [55.0, 'explain'], [57.4, 'wave']];
+// ---- overhead 3/4 projection (same as #024): w across the road, p along it (p+ = up-right), y up ----
+let CM = {K: .82, fw: 0, fp: -20, cy: 840, ox: 0, oy: 0};
+const P3 = (w, p, y) => ({x: 540 + CM.ox + ((w - CM.fw) + (p - CM.fp)) * .866 * CM.K, y: CM.cy + CM.oy + ((w - CM.fw) - (p - CM.fp)) * .5 * CM.K - y * CM.K});
+function path(pts, close) { pts.forEach((q, i) => i ? g.lineTo(q.x, q.y) : (g.beginPath(), g.moveTo(q.x, q.y))); if (close) g.closePath(); }
+function line3(a, b) { const u = P3(...a), v = P3(...b); g.moveTo(u.x, u.y); g.lineTo(v.x, v.y); }
+function ring(w, p, y, r, col, a) {
+  if (a <= 0) return; g.save(); g.globalAlpha *= a; glowStroke(col, 3, 10); const pts = [];
+  for (let k = 0; k <= 28; k++) { const th = k / 28 * 6.2832; pts.push(P3(w + Math.cos(th) * r, p + Math.sin(th) * r, y)); } path(pts); g.stroke(); g.restore();
+}
+const PAL = ['#6f8fb0', '#b0766f', '#7fa38a', '#c4a96a', '#8d7fb0', '#9aa3ad', '#b08a6f', '#6fa3a8'];
+const hx = c => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
+const shade = (c, f, a = 1) => { const [r, gg, b] = hx(c), m = v => Math.max(0, Math.min(255, Math.round(v * f))); return `rgba(${m(r)},${m(gg)},${m(b)},${a})`; };
+const tint = (c, k) => { const [r, gg, b] = hx(c), m = v => Math.round(v + (255 - v) * k); return `rgb(${m(r)},${m(gg)},${m(b)})`; };
+const GRASS = 'rgba(40,62,50,.5)', ASPH = 'rgba(26,30,40,.98)';
+// ---- ground, road, cones, sign ----
+const SL = {w0: -210, w1: 140, p0: -810, p1: 790};
+function ground(t) {
+  g.save(); const bot = []; 
+  g.fillStyle = 'rgba(14,20,26,.98)'; glowStroke(P.soft, 2, 0); path([P3(SL.w1, SL.p0, 0), P3(SL.w1, SL.p1, 0), P3(SL.w1, SL.p1, -16), P3(SL.w1, SL.p0, -16)], 1); g.fill(); g.stroke();
+  path([P3(SL.w1, SL.p0, 0), P3(SL.w0, SL.p0, 0), P3(SL.w0, SL.p0, -16), P3(SL.w1, SL.p0, -16)], 1); g.fill(); g.stroke();
+  g.fillStyle = GRASS; glowStroke('rgba(77,255,154,.55)', 3, 8); path([P3(SL.w0, SL.p0, 0), P3(SL.w1, SL.p0, 0), P3(SL.w1, SL.p1, 0), P3(SL.w0, SL.p1, 0)], 1); g.fill(); g.stroke();
+  glowStroke(GRN, 3, 0); g.globalAlpha = .5; g.beginPath();
+  for (let p = SL.p0 + 40; p < SL.p1; p += 70) for (const w of [-150 - (p % 3) * 6, 112 + (p % 5) * 5]) { const q = P3(w, p, 0); g.moveTo(q.x, q.y); g.lineTo(q.x - 2, q.y - 9); g.moveTo(q.x + 6, q.y); g.lineTo(q.x + 9, q.y - 7); }
+  g.stroke(); g.restore();
+}
+function road(t) {
+  g.save();
+  // exit ramp (near side), behind the exit
+  const ri = [], ro = []; for (let k = 0; k <= 10; k++) { const u = k / 10, w = 64 + 54 * u * u, p = -370 + 250 * u; ri.push(P3(w, p, 0)); ro.push(P3(w + 38, p, 0)); }
+  g.fillStyle = ASPH; glowStroke(P.line, 3, 10); path(ri.concat(ro.reverse()), 1); g.fill(); g.stroke();
+  // road surface
+  g.fillStyle = ASPH; glowStroke(P.line, 4, 14); path([P3(-64, SL.p0, 0), P3(64, SL.p0, 0), P3(64, SL.p1, 0), P3(-64, SL.p1, 0)], 1); g.fill();
+  g.beginPath(); line3([-62, SL.p0, 0], [-62, SL.p1, 0]); g.stroke();
+  g.beginPath(); line3([62, SL.p0, 0], [62, -372, 0]); line3([62, -300, 0], [62, SL.p1, 0]); g.stroke();
+  // lane divider (dashed)
+  g.setLineDash([22, 22]); glowStroke('rgba(244,246,251,.8)', 3, 4); g.beginPath(); line3([0, SL.p0, 0], [0, 400, 0]); g.stroke(); g.setLineDash([]);
+  // work zone in the closed lane
+  const wz = [P3(-62, MP, 0), P3(-3, MP, 0), P3(-3, SL.p1, 0), P3(-62, SL.p1, 0)];
+  g.fillStyle = 'rgba(255,138,61,.14)'; path(wz, 1); g.fill(); g.save(); g.clip(); glowStroke('rgba(255,138,61,.55)', 3, 0); g.beginPath();
+  for (let p = MP - 80; p < SL.p1 + 80; p += 36) line3([-62, p, 0], [-3, p + 40, 0]); g.stroke(); g.restore();
+  glowStroke(P.acc, 4, 12); g.beginPath(); line3([-3, MP, 0], [-3, SL.p1, 0]); line3([-3, MP, 0], [-3, MP, 14]); g.stroke(); glowStroke('rgba(255,138,61,.7)', 2, 0); g.beginPath(); line3([-3, MP, 14], [-3, SL.p1, 14]);
+  for (let p = MP; p < SL.p1; p += 50) line3([-3, p, 0], [-3, p, 14]); g.stroke();
+  const lb = P3(-34, 640, 0); text('WORK ZONE', lb.x, lb.y - 4, 22, 'rgba(255,138,61,.9)', {weight: 600, shadow: false, alpha: .9});
+  // exit sign marker
+  const es = P3(158, -110, 0); text('EXIT', es.x, es.y - 10, 24, P.soft, {weight: 600, shadow: false});
+  g.restore();
+}
+const CONES = []; for (let i = 0; i < 8; i++) { const p = 400 + i * 12; CONES.push([-60 + (p - 400) / 84 * 56, p]); } for (let p = 520; p < 760; p += 55) CONES.push([-3, p]);
+function cone(w, p, t) {
+  const b = P3(w, p, 0), k = CM.K, r = 5.6 * k, hh = 17 * k;
+  g.save(); g.fillStyle = 'rgba(0,0,0,.4)'; g.beginPath(); g.ellipse(b.x + 2, b.y + 1, r * 1.4, r * .7, 0, 0, 7); g.fill();
+  g.shadowColor = P.acc; g.shadowBlur = 8; g.fillStyle = '#ff8a3d'; g.beginPath(); g.moveTo(b.x - r, b.y); g.lineTo(b.x - r * .28, b.y - hh); g.lineTo(b.x + r * .28, b.y - hh); g.lineTo(b.x + r, b.y); g.closePath(); g.fill();
+  g.shadowBlur = 0; g.fillStyle = '#f4f6fb'; g.beginPath(); g.moveTo(b.x - r * .66, b.y - hh * .36); g.lineTo(b.x - r * .42, b.y - hh * .64); g.lineTo(b.x + r * .42, b.y - hh * .64); g.lineTo(b.x + r * .66, b.y - hh * .36); g.closePath(); g.fill();
+  g.fillStyle = '#d9692a'; g.beginPath(); g.ellipse(b.x, b.y, r * 1.15, r * .55, 0, 0, 7); g.fill(); g.restore();
+}
+function signBoard(t, flash) {
+  const b = P3(104, 395, 0), k = CM.K, top = P3(104, 395, 50), bw = 86 * k, bh = 56 * k; const cx = top.x, cy = top.y - bh / 2 - 4 * k;
+  g.save(); glowStroke(P.soft, 2.5, 0); g.beginPath(); g.moveTo(b.x - 6 * k, b.y); g.lineTo(b.x - 6 * k, top.y); g.moveTo(b.x + 6 * k, b.y); g.lineTo(b.x + 6 * k, top.y); g.stroke();
+  g.fillStyle = 'rgba(4,5,7,.95)'; glowStroke(P.acc, 3.5, 10 + 22 * flash); rr(cx - bw / 2, cy - bh / 2, bw, bh, 8 * k); g.fill(); g.stroke();
+  const bl = (Math.floor(t * 3.5) % 2 === 0 || flash > 0) ? 1 : .55; g.globalAlpha = bl; glowStroke(P.acc, 5 * k, 10);
+  g.beginPath(); g.moveTo(cx - bw * .3, cy - bh * .22); g.lineTo(cx + bw * .26, cy + bh * .18); g.moveTo(cx + bw * .26, cy + bh * .18); g.lineTo(cx + bw * .26 - 14 * k, cy + bh * .18 - 12 * k); g.moveTo(cx + bw * .26, cy + bh * .18); g.lineTo(cx + bw * .26 - 18 * k, cy + bh * .18 + 6 * k); g.stroke();
+  g.restore();
+}
+function teeth(t, a, sl) {
+  if (a <= 0) return; g.save(); g.globalAlpha *= a; glowStroke('rgba(244,246,251,.9)', 2, 8); g.fillStyle = 'rgba(244,246,251,.25)';
+  for (let k = 0; k < 9; k++) { const p = 402 + k * 9.5, s = k % 2 ? 1 : -1, w0 = s * 5, w1 = s * 5 + s * 9; const q = [P3(w0, p, 0), P3(w1, p, 0), P3(w1, p + 6, 0), P3(w0, p + 6, 0)]; path(q, 1); g.fill(); g.stroke(); }
+  const sp = 402 + 76 * sl, q = P3(0, sp, 1); g.shadowColor = P.acc; g.shadowBlur = 16; g.fillStyle = P.acc; rr(q.x - 9 * CM.K, q.y - 6 * CM.K, 18 * CM.K, 12 * CM.K, 5); g.fill();
+  g.restore();
+}
+// ---- cars ----
+function drawCar(c, s, t, al, o = {}) {
+  const hh = s.h, fw = Math.sin(hh), fp = Math.cos(hh), rw = Math.cos(hh), rp = -Math.sin(hh), K = CM.K, col = PAL[c.col % PAL.length];
+  const pt = (a, b, z) => P3(s.w + fw * a + rw * b, s.p + fp * a + rp * b, z);
+  const quad = pts => { g.beginPath(); pts.forEach((q, i) => i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y)); g.closePath(); };
+  g.save(); g.globalAlpha *= al;
+  // streaks (fast traffic)
+  if (o.streak) { glowStroke('rgba(244,246,251,.5)', 2, 0); for (const b of [-9, 0, 9]) { const L = s.v * (.32 + .1 * Math.abs(b) / 9); g.globalAlpha = al * .5; g.beginPath(); const a = pt(-34, b, 9), z = pt(-34 - L, b, 9); g.moveTo(a.x, a.y); g.lineTo(z.x, z.y); g.stroke(); } g.globalAlpha = al; g.shadowBlur = 0; }
+  // shadow + brake glow
+  g.fillStyle = 'rgba(0,0,0,.5)'; quad([pt(36, -21, 0), pt(36, 21, 0), pt(-35, 21, 0), pt(-35, -21, 0)]); g.fill();
+  if (s.br > .3) { g.fillStyle = `rgba(255,40,40,${.28 * s.br})`; g.shadowColor = '#ff2a2a'; g.shadowBlur = 16; quad([pt(-34, -16, 0), pt(-34, 16, 0), pt(-58, 22, 0), pt(-58, -22, 0)]); g.fill(); g.shadowBlur = 0; }
+  const box = (aF, aR, wh, z0, z1, top, side, rear, edge) => {
+    const FL = [aF, -wh], FR = [aF, wh], RR = [-aR, wh], RL = [-aR, -wh], b = (q, z) => pt(q[0], q[1], z);
+    g.lineWidth = 1.5; g.strokeStyle = edge; g.lineJoin = 'round';
+    if (rw - rp > 0) { quad([b(FR, z0), b(RR, z0), b(RR, z1), b(FR, z1)]); g.fillStyle = side; g.fill(); g.stroke(); }
+    if (-fw + fp > 0) { quad([b(RR, z0), b(RL, z0), b(RL, z1), b(RR, z1)]); g.fillStyle = rear; g.fill(); g.stroke(); }
+    if (-rw + rp > 0) { quad([b(RL, z0), b(FL, z0), b(FL, z1), b(RL, z1)]); g.fillStyle = side; g.fill(); g.stroke(); }
+    quad([b(FL, z1), b(FR, z1), b(RR, z1), b(RL, z1)]); g.fillStyle = top; g.fill(); g.stroke();
+  };
+  const edge = 'rgba(244,246,251,.55)';
+  box(32, 32, 17, 3, 13, col, shade(col, .62), shade(col, .5), edge);
+  // tail lights
+  if (-fw + fp > 0) for (const b of [-11, 11]) { const q = pt(-32, b, 8), lit = s.br > .3; g.save(); g.fillStyle = lit ? '#ff3030' : '#7a2323'; if (lit) { g.shadowColor = '#ff2a2a'; g.shadowBlur = 14; } g.beginPath(); g.arc(q.x, q.y, (lit ? 3.4 : 2.6) * K, 0, 7); g.fill(); g.restore(); }
+  box(10, 18, 12.5, 13, 22, tint(col, .36), 'rgba(22,32,46,.96)', 'rgba(26,40,58,.96)', 'rgba(244,246,251,.45)');
+  if (c.cut && o.cutA > 0) { g.save(); g.globalAlpha = al * o.cutA; glowStroke(P.acc, 3.5, 22); const FL = [32, -17], FR = [32, 17], RR = [-32, 17], RL = [-32, -17]; quad([FL, FR, RR, RL].map(q => pt(q[0], q[1], 13))); g.stroke(); g.restore(); }
+  // Prof Pixel head in the cabin
+  const hp = pt(-4, 0, 22), nod = o.nod || 0, sz = 17 * K, hy = hp.y - 3 * K + nod * 4 * K;
+  g.save(); g.shadowBlur = 0; g.fillStyle = '#ff8a3d'; rr(hp.x - sz / 2, hy - sz * .6, sz, sz * .95, sz * .3); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.92)'; rr(hp.x - sz * .38, hy - sz * .55, sz * .5, sz * .2, 2); g.fill();
+  g.strokeStyle = '#b9c0cc'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(hp.x, hy - sz * .6); g.lineTo(hp.x, hy - sz * 1.0); g.stroke();
+  g.fillStyle = '#ffc07a'; g.beginPath(); g.arc(hp.x, hy - sz * 1.08, sz * .17, 0, 7); g.fill(); g.restore();
+  g.restore();
+}
+function epAlpha(t) {
+  return {e1: t < 11.2 ? 1 - prog(t, 10.85, 11.15) : 0, e2: t < 10.9 || t > 25.6 ? 0 : Math.min(prog(t, 10.95, 11.25), 1 - prog(t, 25.15, 25.45)),
+    e3: t < 25.3 ? 0 : t > 51.2 ? 0 : prog(t, 25.3, 25.6) * (1 - prog(t, 50.85, 51.15)), e4: t < 51 || t > 57.6 ? 0 : prog(t, 51.0, 51.3) * (1 - prog(t, 57.2, 57.5)), e5: prog(t, 57.35, 57.65)};
+}
+const E5SHIFT = 40.6 - 57.5;
+function worldItems(t, items) {
+  const A = epAlpha(t);
+  const add = (ep, tt, al, o) => { if (al <= 0) return; for (const c of ep.cars) { const s = samp(ep, c, tt); if (!s) continue; const rt = c.relT === null ? 9e9 : c.relT;
+      const nod = Math.sin(clampv((tt - rt) / .5, 0, 1) * Math.PI) * (ep === EP.e3 ? 1 : .5);
+      const cutA = c.cut ? (1 - prog(t, 5.0, 6.4)) * (.75 + .25 * Math.sin(t * 7)) : 0;
+      items.push({k: s.w - s.p, f: () => drawCar(c, s, t, al, {nod, cutA, streak: o.streak && s.v > 120})}); } };
+  add(EP.e1, t, A.e1, {}); add(EP.e2, t, A.e2, {}); add(EP.e3, t, A.e3, {}); add(EP.e4, t, A.e4, {streak: 1}); add(EP.e3, t + E5SHIFT, A.e5, {});
+}
+// ---- camera ----
+function camera(t) {
+  const e1 = EP.e1, cut = e1.cars[0], cs = samp(e1, cut, Math.min(t, 11)) || {p: 0, w: LC};
+  const open = 1 - ease(prog(t, 2.4, 4.9));
+  const z1 = ease(prog(t, 10.9, 11.6)) * (1 - ease(prog(t, 12.5, 13.5)));
+  const z2 = ease(prog(t, 28.6, 29.8)) * (1 - ease(prog(t, 35.3, 36.4)));
+  let K = lerp(.82, 1.5, open), fp = lerp(-20, cs.p + 90, open), fw = lerp(0, cs.w, open);
+  if (t > 5) { K = .82; fp = -20; fw = 0; }
+  K = lerp(K, 1.25, z1); fp = lerp(fp, 330, z1); K = lerp(K, 1.2, z2); fp = lerp(fp, 310, z2);
+  const cyv = lerp(840, 790, clampv((K - .82) / .6, 0, 1)); CM = {K, fw, fp, cy: cyv, ox: 0, oy: 0}; return CM;
+}
+// ---- brackets (line length) ----
+function bracket(w, p0, p1, col, al, dashed) {
+  if (al <= 0) return; g.save(); g.globalAlpha *= al; glowStroke(col, 4, 12); if (dashed) g.setLineDash([10, 9]);
+  g.beginPath(); line3([w, p0, 0], [w, p1, 0]); line3([w - 9, p0, 0], [w + 9, p0, 0]); line3([w - 9, p1, 0], [w + 9, p1, 0]); g.stroke(); g.setLineDash([]);
+  glowStroke(col, 2, 0); g.globalAlpha *= .55; g.beginPath(); for (let p = p0 - 78; p > p1 + 20; p -= 78) line3([w - 5, p, 0], [w + 5, p, 0]); g.stroke(); g.restore();
+}
+function popLabel(s, x, y, size, col, a, pop) { if (a <= 0) return; g.save(); g.translate(x, y); g.scale(pop, pop); g.globalAlpha *= a; g.font = `700 ${size}px Fredoka`; const w = g.measureText(s).width + 36;
+  g.fillStyle = 'rgba(4,5,7,.92)'; glowStroke(col, 3.5, 14); rr(-w / 2, -size * .62, w, size * 1.24, size * .5); g.fill(); g.stroke(); text(s, 0, 2, size, col, {shadow: false}); g.restore(); }
+function ghostBracketPos() { return tailAt(EP.e2, 25.2); }
+function brackets(t) {
+  const BW = -140;
+  // E2: early merge, one packed lane
+  if (t >= 15.3 && t < 25.4) { const a = easeOut(prog(t, 15.3, 15.8)) * (1 - prog(t, 25.1, 25.4)), tl = tailAt(EP.e2, t); bracket(BW, MP, tl, P.acc, a, false);
+    const m = P3(BW, (MP + tl) / 2, 0); const big = t >= 18.3; const pop = big ? 1 + .25 * pulse(t, 21.3, .5) + .12 * Math.sin(t * 5) * 0 : 1;
+    if (!big) popLabel('LINE LENGTH', m.x - 30, m.y - 52, 28, P.acc, a, 1); else popLabel('~2x', m.x - 30, m.y - 62, 66, P.acc, a * easeOut(prog(t, 18.3, 18.7)), (.6 + .4 * back(prog(t, 18.3, 18.8))) * pop); }
+  // E3: the zipper
+  if (t >= 25.5 && t < 38.5) { const a = easeOut(prog(t, 25.5, 26.0)) * (1 - prog(t, 38.1, 38.5)), tl = tailAt(EP.e3, t);
+    const gh = ease(prog(t, 35.7, 36.4)); if (gh > 0) bracket(BW - 26, MP, ghostBracketPos(), 'rgba(244,246,251,.5)', gh * a, true);
+    bracket(BW, MP, tl, GRN, a, false); const m = P3(BW, (MP + tl) / 2, 0);
+    if (t < 35.7) popLabel('LINE LENGTH', m.x - 30, m.y - 52, 28, GRN, a, 1); else { popLabel('MUCH SHORTER', m.x - 30, m.y - 52, 36, GRN, a * easeOut(prog(t, 35.8, 36.2)), 1);
+      const m2 = P3(BW - 26, (MP + ghostBracketPos()) / 2, 0); text('early merge', m2.x - 60, m2.y - 26, 24, P.soft, {weight: 600, shadow: false, alpha: gh * a}); } }
+}
+// ---- insets ----
+function panel(cx, cy, w, h) { g.save(); g.fillStyle = 'rgba(4,5,7,.92)'; glowStroke(P.line, 4, 18); rr(cx - w / 2, cy - h / 2, w, h, 28); g.fill(); g.stroke(); g.restore(); }
+function mdotCard(t) {
+  const a = easeOut(prog(t, 39.3, 39.7)) * (1 - prog(t, 43.8, 44.1)); if (a <= 0) return; const cx = 540, cy = 565;
+  g.save(); g.globalAlpha *= a; panel(cx, cy, 720, 230);
+  text('MINNESOTA DOT', cx, cy - 84, 26, P.soft, {weight: 600, shadow: false});
+  text('backup up to 40% shorter', cx, cy - 36, 46, P.line, {shadow: false});
+  const x0 = cx - 300, bw = 600, by = cy + 40, f = 1 - .4 * ease(prog(t, 41.4, 43.2));
+  g.save(); glowStroke(P.faint, 3, 0); g.setLineDash([8, 8]); rr(x0, by - 24, bw, 48, 16); g.stroke(); g.restore();
+  g.save(); g.shadowColor = P.acc; g.shadowBlur = 16; g.fillStyle = P.acc; rr(x0, by - 24, bw * f, 48, 16); g.fill(); g.restore();
+  text('100%', x0 + 6, by + 46, 24, P.soft, {align: 'left', weight: 600, shadow: false}); const pc = Math.round(f * 100);
+  text(pc + '%', x0 + bw * f - 14, by + 1, 34, P.bg, {align: 'right', shadow: false});
+  if (t > 43.2) text('-40%', x0 + bw - 8, by + 46, 30, GRN, {align: 'right', shadow: false, alpha: easeOut(prog(t, 43.2, 43.5))});
+  g.restore();
+}
+function speedChips(t) {
+  const a = easeOut(prog(t, 46.2, 46.6)) * (1 - prog(t, 50.0, 50.4)); if (a <= 0) return;
+  g.save(); g.globalAlpha *= a;
+  for (const [w, p] of [[LC, 190], [RC, -90]]) { const q = P3(w, p, 70), cx = q.x, cy = q.y - 34; g.fillStyle = 'rgba(4,5,7,.92)'; glowStroke(GRN, 3, 12); rr(cx - 96, cy - 24, 192, 48, 24); g.fill(); g.stroke();
+    glowStroke(GRN, 4, 8); for (let k = 0; k < 3; k++) { const x = cx - 80 + mod(k * 12 + t * 36, 36); g.globalAlpha = a * Math.min(1, (1 - Math.abs(x - (cx - 62)) / 20)); g.beginPath(); g.moveTo(x - 5, cy - 9); g.lineTo(x + 3, cy); g.lineTo(x - 5, cy + 9); g.stroke(); }
+    g.globalAlpha = a; text('same pace', cx + 26, cy + 2, 25, GRN, {shadow: false}); const b = P3(w, p, 0); glowStroke(GRN, 2, 0); g.beginPath(); g.moveTo(cx, cy + 24); g.lineTo(b.x, b.y - 8); g.stroke(); }
+  g.restore();
+}
+function catchCard(t) {
+  const a = easeOut(prog(t, 52.1, 52.5)) * (1 - prog(t, 57.0, 57.4)); if (a <= 0) return; const cx = 540, cy = 565;
+  g.save(); g.globalAlpha *= a; panel(cx, cy, 760, 230);
+  const rows = [[cy - 52, 'LIGHT + FAST', 'merge early', t >= 52.1 && t < 54.9, 1], [cy + 52, 'SLOW + HEAVY', 'zipper', t >= 54.9, 0]];
+  for (const [y, h1, h2, on, fast] of rows) { const col = on ? P.acc : P.soft; g.save(); g.globalAlpha = a * (on ? 1 : .55);
+    if (on) { glowStroke(P.acc, 3, 14); rr(cx - 350, y - 40, 700, 80, 20); g.stroke(); }
+    // mini icon: cars on a strip
+    const ix = cx - 300; g.fillStyle = col; g.shadowColor = col; g.shadowBlur = on ? 10 : 0;
+    if (fast) { for (let k = 0; k < 3; k++) { rr(ix + k * 48, y - 8, 22, 16, 5); g.fill(); glowStroke(col, 2, 0); g.beginPath(); g.moveTo(ix + k * 48 - 4, y); g.lineTo(ix + k * 48 - 22, y); g.stroke(); } }
+    else { for (let r = 0; r < 2; r++) for (let k = 0; k < 4; k++) { rr(ix + k * 30, y - 22 + r * 26, 22, 16, 5); g.fill(); } }
+    g.shadowBlur = 0; text(h1, cx - 130, y + 2, 34, on ? P.line : P.soft, {align: 'left', shadow: false}); text('= ' + h2, cx + 340, y + 2, 38, col, {align: 'right', shadow: false}); g.restore(); }
+  g.restore();
+}
+// ---- UI ----
+function ui(t) {
+  const T = [[0, 5.95, 'WHO IS RIGHT?', 1], [6.0, 10.95, 'THE ANSWER IN 40 SEC'], [11.0, 25.35, 'THE EARLY MERGE'], [25.4, 38.45, 'THE FIX', 1], [38.5, 44.15, 'THE NUMBERS'], [44.2, 51.05, 'THE PART PEOPLE MISS', 1],
+    [51.1, 57.45, 'ONE CATCH', 1], [57.5, END + 1, 'SEND THIS']];
+  for (const [a, b, s, hot] of T) if (t >= a && t < b) tag(s, 540, 330, {col: hot ? P.acc : P.line});
+  const fin = (a, b) => easeOut(prog(t, a, a + .3)) * (1 - prog(t, b - .3, b));
+  // hook text (big, two lines like the cover)
+  if (t < 5.6) { const a = fin(0, 5.6) * (t < .3 ? 1 : 1); const al = Math.min(1, t / .01 + 1) * (1 - prog(t, 5.2, 5.6)); g.save(); g.globalAlpha *= al; g.lineJoin = 'round';
+    for (const [s, y, col] of [['THE LINE-CUTTER', 440, P.line], ['IS RIGHT?', 545, P.acc]]) { g.font = '700 104px Fredoka'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.strokeStyle = 'rgba(4,5,7,.9)'; g.lineWidth = 16; g.strokeText(s, 540, y); text(s, 540, y, 104, col, {shadow: false}); } g.restore(); }
+  const L = [[5.7, 10.9, 'one rule makes the line shorter', P.line, 46], [11.0, 12.6, 'a lane closes ahead', P.acc, 54], [12.7, 15.2, 'everyone gets over early. polite.', P.line, 44],
+    [15.3, 18.2, 'one lane packed, one lane empty', P.acc, 44], [18.3, 22.6, 'same cars, one lane: a longer line', P.line, 44], [22.7, 25.3, 'it backs up past the exit', RED, 48],
+    [25.4, 27.2, 'what do engineers ask for?', P.line, 48], [27.3, 30.5, 'use BOTH lanes to the cones', P.acc, 48], [30.6, 32.1, 'then take turns', P.line, 52], [32.2, 35.7, 'left, right, left, right', P.acc, 50],
+    [35.8, 38.4, 'both lanes hold cars', GRN, 50], [44.2, 46.1, 'the part people miss', P.acc, 50], [46.2, 50.4, 'both lanes: same pace = fair', GRN, 46], [50.5, 51.0, 'everyone gets a turn', P.line, 46]];
+  for (const [a, b, s, c, sz] of L) if (t > a && t < b) text(s, 540, 420, sz, c, {shadow: false, alpha: fin(a, b)});
+  if (t > 57.5) { text('send this to the friend', 540, 410, 56, P.line, {shadow: false, alpha: fin(57.6, END + 2)}); text("who won't let anyone merge", 540, 474, 44, P.acc, {shadow: false, alpha: fin(58.2, END + 2)}); }
+  // hook callout on the cutter
+  if (t < 4.7) { const cs = samp(EP.e1, EP.e1.cars[0], t); if (cs) { const q = P3(cs.w, cs.p, 40); g.save(); g.globalAlpha *= (1 - prog(t, 4.1, 4.6)) * easeOut(prog(t, 0.1, .4)); callout('LINE-CUTTER', q.x, q.y, q.x - (CM.K > 1.2 ? 190 : 0), q.y - 70 - (CM.K > 1.2 ? 20 : 0), P.acc); g.restore(); } }
+  // exit car stuck
+  if (t > 22.7 && t < 25.3) { const ec = EP.e2.cars.find(c => c.exit), s = ec && samp(EP.e2, ec, t); if (s) { const a = fin(22.7, 25.3), pu = .5 + .5 * Math.abs(Math.sin(t * 7)); ring(s.w, s.p, 1, 40 + 8 * pu, RED, a);
+      const q = P3(s.w, s.p, 36); g.save(); g.globalAlpha *= a; callout('EXIT CAR STUCK', q.x, q.y + 4, Math.max(q.x + 170, 300), q.y + 92, RED); g.restore(); } }
+}
+function front(t, talk, pose) { return actor(190, 1760, S, t, pose, {face: 1, talk}); }
+function sceneT(t) {
+  ground(t); road(t);
+  const A = epAlpha(t); const zipA = (t >= 29.4 && t < 51.2) ? easeOut(prog(t, 29.4, 30.2)) * (1 - prog(t, 50.9, 51.2)) : (t >= 57.5 ? easeOut(prog(t, 57.5, 58)) : 0);
+  let sl = 1; { const ev = EP.e3.events, tt = t >= 57 ? t + E5SHIFT : t; for (const e of ev) if (tt >= e.t) sl = prog(tt, e.t, e.t + .9); }
+  brackets(t); teeth(t, zipA, sl);
+  // turn arrows at the gates (whose turn it is)
+  if (zipA > 0 && ((t >= 29.4 && t < 51.2) || t >= 57.5)) { const tt = t >= 57 ? t + E5SHIFT : t; let nx = null; for (const e of EP.e3.events) if (e.t > tt) { nx = e; break; }
+    if (nx) for (const ln of [-1, 1]) { const on = nx.lane === ln, w = ln < 0 ? LC : RC; g.save(); g.globalAlpha *= zipA * (on ? .55 + .45 * Math.sin(t * 8) : .25); glowStroke(on ? P.acc : P.line, on ? 5 : 3, on ? 14 : 4); g.beginPath();
+        const a = P3(w * .55, 372, 1), b = P3(w * .05, 420, 1); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); const d = {x: b.x - a.x, y: b.y - a.y}, m = Math.hypot(d.x, d.y), ux = d.x / m, uy = d.y / m;
+        g.moveTo(b.x - ux * 14 - uy * 9, b.y - uy * 14 + ux * 9); g.lineTo(b.x, b.y); g.lineTo(b.x - ux * 14 + uy * 9, b.y - uy * 14 - ux * 9); g.stroke(); g.restore(); } }
+  const items = []; worldItems(t, items);
+  for (const [w, p] of CONES) items.push({k: w - p, f: () => cone(w, p, t)});
+  items.push({k: 104 - 395, f: () => signBoard(t, pulse(t, 11.0, 1.6) + (t > 5.5 && t < 6 ? 0 : 0))});
+  items.sort((u, v) => u.k - v.k); items.forEach(o => o.f());
+}
+window.draw = function (t) {
+  if (t < 0) return cover();
+  g.clearRect(0, 0, W, H); bgPremium(t);
+  camera(t); const pose = poseAt(t, ACT), talk = talkAt(t, WORDS) * .9;
+  sceneT(t); bloom(.5, 22);
+  front(t, talk, pose);
+  speedChips(t); mdotCard(t); catchCard(t);
+  ui(t);
+  kineticLow(t, WORDS, {}, KEYS);
+};
+function cover() {
+  g.clearRect(0, 0, W, H); bgPremium(1);
+  const t = 35.95; CM = {K: 1.25, fw: 0, fp: 360, cy: 800, ox: 0, oy: 0};
+  ground(t); road(t); teeth(t, 1, .55); const items = [];
+  const ep = EP.e3; let hot = null, hb = -1e9; for (const c of ep.cars) { const s = samp(ep, c, t); if (s && s.w < 20 && s.w > -26 && s.p > 340 && s.p < 480 && s.p > hb) { hb = s.p; hot = c; } }
+  for (const c of ep.cars) { const s = samp(ep, c, t); if (!s) continue; items.push({k: s.w - s.p, f: () => drawCar(c, s, t, 1, {nod: 0, cutA: c === hot ? 1 : 0})}); }
+  if (hot) hot.cut = true;
+  for (const [w, p] of CONES) items.push({k: w - p, f: () => cone(w, p, t)}); items.push({k: 104 - 395, f: () => signBoard(t, 1)});
+  items.sort((u, v) => u.k - v.k); items.forEach(o => o.f()); if (hot) hot.cut = false;
+  bloom(.5, 22);
+  actor(190, 1760, S, 1, POSE.shrug, {});
+  tag('PROF PIXEL · EVERYDAY SCIENCE', 540, 330);
+  for (const [s, y, col] of [['THE LINE-CUTTER', 440, P.line], ['IS RIGHT?', 545, P.acc]]) { g.save(); g.font = '700 110px Fredoka'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.strokeStyle = 'rgba(4,5,7,.9)'; g.lineWidth = 16; g.strokeText(s, 540, y); g.restore(); text(s, 540, y, 110, col, {shadow: false}); }
+}
+window.ready = readyFonts;
+</script></body></html>
