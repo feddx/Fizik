@@ -60,3 +60,9 @@ Note (2026-12-05): from the next posted video on, each row also records `mechani
 ## 2026-12-06: #025 zipper-merge (Demir: "bu tarzda bir video daha, konuyu kendin bul")
 - Topic chosen by Opus (MnDOT zipper merge, up to 40% shorter backup). Opus hook gate PASS 22/25, Opus VO + facts, Sonnet build in the #024 overhead style, Opus visual gate (1 fix round: full ground, zoom, 40% timing). post.mp4 61.2 s, publish.md ready.
 - Queue: 12-10 19:30 #025.
+
+## 2026-12-06 late: #026–#028
+- Demir sent the Volume "top TikTok hook formats" list; Opus picked "If You [Situation], Know This" (9.6x, 556 breakout posts, works with VO). #026 bridge-ice (42.9 s) and #027 checkout-line (36.5 s) use it. #028 hiking-volcano (Mount St. Helens) uses Demir's own hook (Opus-edited: dropped "like a volcano").
+- All: Opus hook gate PASS, Opus VO + facts (MnDOT/USGS sources in script.md), Sonnet build in the overhead style, Opus visual gate (027: 1 fix round; 028: 2 rounds).
+- Higgsfield ran out of credits mid-run (2.55 left); spend outside this session: 2x Seedance 2.0 (25 cr) 12-05 22:10Z, ElevenLabs Music, GPT Image. Demir topped up.
+- Queue after #025: 12-11 12:30 #026 · 12-11 19:30 #027 · 12-12 12:30 #028.
