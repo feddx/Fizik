@@ -66,3 +66,11 @@ Note (2026-12-05): from the next posted video on, each row also records `mechani
 - All: Opus hook gate PASS, Opus VO + facts (MnDOT/USGS sources in script.md), Sonnet build in the overhead style, Opus visual gate (027: 1 fix round; 028: 2 rounds).
 - Higgsfield ran out of credits mid-run (2.55 left); spend outside this session: 2x Seedance 2.0 (25 cr) 12-05 22:10Z, ElevenLabs Music, GPT Image. Demir topped up.
 - Queue after #025: 12-11 12:30 #026 · 12-11 19:30 #027 · 12-12 12:30 #028.
+
+## 2026-12-07: Buffer scheduled (Demir: 7 slots open, 3 IG + 3 YT)
+| # | Due (TR) | IG post | YT post |
+|---|---|---|---|
+| 019 elevator-button | 12-08 03:30 (12-07 19:30 ET) | 6b167c1a7a1542a24fdce63e | 6b167c276f5b46a2efe5c27d |
+| 020 gas-pump | 12-08 20:30 (12-08 12:30 ET) | 6b167c2be5ee3b2311923d1c | 6b167c3c540dacba0d77d8f4 |
+| 021 self-checkout | 12-09 03:30 (12-08 19:30 ET) | 6b167c40e5ee3b23119242a7 | 6b167c457a1542a24fdcf61f |
+- Still unscheduled, in order: 022, 023, 024, 025, 026, 027, 028 (next slot 12-09 20:30 TR).
