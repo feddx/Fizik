@@ -74,3 +74,9 @@ Note (2026-12-05): from the next posted video on, each row also records `mechani
 | 020 gas-pump | 12-08 20:30 (12-08 12:30 ET) | 6b167c2be5ee3b2311923d1c | 6b167c3c540dacba0d77d8f4 |
 | 021 self-checkout | 12-09 03:30 (12-08 19:30 ET) | 6b167c40e5ee3b23119242a7 | 6b167c457a1542a24fdcf61f |
 - Still unscheduled, in order: 022, 023, 024, 025, 026, 027, 028 (next slot 12-09 20:30 TR).
+
+## 2026-12-08: #029–#030 arms-race format test (Demir: "2 video dene")
+- New format, copied from the 2 reference videos Demir sent: an escalation ladder ("If you X" → "So you…" → "He beats it…" → "one last thing" → caught), a masked Pixel crook, and a defense-ladder HUD. Run is 65–68 s, longer than our usual ~40 s.
+- #029 fake-money (post 68.1 s): hook gate PASS 21/25, facts from uscurrency.gov, visual gate passed after 1 fix round.
+- #030 car-theft (post 65.4 s): hook gate PASS 22/25, visual gate passed after 1 fix round.
+- Queue after #028: 12-12 19:30 #029 · 12-13 12:30 #030. These need a 3-day review against the ~40 s videos before the format becomes standard.
