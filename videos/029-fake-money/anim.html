@@ -28,7 +28,7 @@ const keyAt = (t, K) => { // K: [[t,x,y],...] -> {x,y}
   if (t <= K[0][0]) return {x: K[0][1], y: K[0][2]}; for (let i = 1; i < K.length; i++) if (t <= K[i][0]) { const u = ease(prog(t, K[i - 1][0], K[i][0])); return {x: lerp(K[i - 1][1], K[i][1], u), y: lerp(K[i - 1][2], K[i][2], u)}; }
   const L = K[K.length - 1]; return {x: L[1], y: L[2]}; };
 // ---- projection: world (x down-right, z up-right) -> screen. Props are authored in BASE screen coords and converted ----
-const BK = 1.95;
+const BK = 2.63;
 let CM = {K: BK, cy: 1000, ox: 0, oy: 0};
 const SP = (x, z, h = 0) => ({x: 540 + CM.ox + (x + z) * .866 * CM.K, y: CM.cy + CM.oy + (x - z) * .5 * CM.K - h * CM.K});
 const gbp = (sx, sy) => { const a = (sx - 540) / (.866 * BK), b = (sy - 1000) / (.5 * BK); return {x: (a + b) / 2, z: (a - b) / 2}; };
@@ -92,7 +92,8 @@ function sprite(x, y, s, o = {}) {
   g.restore();
 }
 const SPR = 1.0;
-function actorS(sx, sy, o = {}) { const q = SPs(sx, sy); add(sy, () => sprite(q.x, q.y, CM.K * SPR, o)); return q; }
+function actorS(sx, sy, o = {}) { const q = SPs(sx, sy); add(sy, () => sprite(q.x, q.y, CM.K * SPR * (o.big || 1), o)); return q; }
+let COVER = false;
 // ---- bills (flat, stylized) ----
 function bust(cx, cy, r, col) { g.fillStyle = col; g.beginPath(); g.arc(cx, cy - r * .32, r * .4, 0, 7); g.fill(); g.beginPath(); g.ellipse(cx, cy + r * .78, r * .8, r * .62, 0, Math.PI, 2 * Math.PI); g.fill(); }
 function spark(x, y, r, col, a = 1) { g.save(); g.globalAlpha *= a; g.fillStyle = col; g.beginPath(); for (let i = 0; i < 8; i++) { const an = i * Math.PI / 4, rr_ = i % 2 ? r * .28 : r; g.lineTo(x + Math.cos(an) * rr_, y + Math.sin(an) * rr_); } g.closePath(); g.fill(); g.restore(); }
@@ -121,8 +122,9 @@ function bill(cx, cy, w, h, o = {}) {
   if (o.thread !== undefined) { const tx = .41 * w; g.save(); g.globalAlpha *= o.thread; if (o.gA > 0) { g.shadowColor = o.gC; g.shadowBlur = 24 * o.gA; g.strokeStyle = o.gC; g.lineWidth = Math.max(4, w * .02); } else { g.strokeStyle = mixH(pap, ink, .35); g.lineWidth = Math.max(2, w * .008); }
     g.beginPath(); g.moveTo(tx, -hh + 2); g.lineTo(tx, hh - 2); g.stroke(); g.restore(); }
   // watermark window
-  if (o.wm > 0) { g.save(); g.globalAlpha *= o.wm; g.shadowColor = 'rgba(255,248,200,.9)'; g.shadowBlur = 18; g.fillStyle = 'rgba(255,252,232,.88)';
-    if (o.wmK === 'five') { g.font = `700 ${h * .62}px Fredoka`; g.fillText('5', .26 * w, .0); } else { g.save(); g.beginPath(); g.ellipse(.26 * w, -.02 * h, .12 * w, .3 * h, 0, 0, 7); g.clip(); bust(.26 * w, .0, .28 * h, 'rgba(255,252,232,.95)'); g.restore(); g.strokeStyle = 'rgba(255,252,232,.7)'; g.lineWidth = 2; g.beginPath(); g.ellipse(.26 * w, -.02 * h, .12 * w, .3 * h, 0, 0, 7); g.stroke(); } g.restore(); }
+  if (o.lit > 0) { g.save(); g.globalAlpha *= o.lit * .8; g.fillStyle = 'rgba(255,248,205,.75)'; g.beginPath(); g.ellipse(.26 * w, -.02 * h, .13 * w, .32 * h, 0, 0, 7); g.fill(); g.restore(); }
+  if (o.wm > 0) { g.save(); g.globalAlpha *= o.wm; g.shadowColor = 'rgba(255,248,200,.9)'; g.shadowBlur = 18; g.fillStyle = o.lit > 0 ? '#9a7d2a' : 'rgba(255,252,232,.88)';
+    if (o.wmK === 'five') { g.font = `700 ${h * .62}px Fredoka`; g.fillText('5', .26 * w, .0); } else { g.save(); g.beginPath(); g.ellipse(.26 * w, -.02 * h, .12 * w, .3 * h, 0, 0, 7); g.clip(); bust(.26 * w, .0, .28 * h, o.lit > 0 ? 'rgba(140,105,25,.95)' : 'rgba(255,252,232,.95)'); g.restore(); g.strokeStyle = 'rgba(255,252,232,.7)'; g.lineWidth = 2; g.beginPath(); g.ellipse(.26 * w, -.02 * h, .12 * w, .3 * h, 0, 0, 7); g.stroke(); } g.restore(); }
   if (o.faint > 0) { g.save(); g.globalAlpha *= o.faint; g.beginPath(); g.ellipse(.26 * w, -.02 * h, .12 * w, .3 * h, 0, 0, 7); g.clip(); g.fillStyle = '#6b6f78'; for (let yy = -.34 * h; yy < .3 * h; yy += h * .05) for (let xx = .12 * w; xx < .4 * w; xx += h * .05) { const d = Math.hypot(xx - .26 * w, (yy + .1 * h) * 1.1), r = Math.max(0, 1 - d / (.26 * h)); g.beginPath(); g.arc(xx, yy, h * .02 * (.4 + r), 0, 7); g.fill(); } g.restore(); }
   if (o.glit) { const T = o.glit; for (let i = 0; i < 6; i++) spark(.31 * w + (rnd(i) - .5) * .2 * w, .26 * h + (rnd(i + 9) - .5) * .3 * h, h * .06 * (.5 + .5 * Math.sin(T * 9 + i * 2)), '#fff6c0', .4 + .6 * Math.abs(Math.sin(T * 7 + i))); }
   g.restore();
@@ -130,19 +132,19 @@ function bill(cx, cy, w, h, o = {}) {
 function billIso(wx, wz, hgt, w, h, o = {}) { const p = SP(wx, wz, hgt), K = CM.K; g.save(); g.translate(p.x, p.y); g.transform(.866 * K, .5 * K, -.866 * K, .5 * K, 0, 0); bill(0, 0, w, h, o); g.restore(); }
 function micro(x, y, w, h, blur, col) { g.save(); rr(x, y, w, h, 14); g.clip(); g.fillStyle = '#bdd0b8'; g.fillRect(x, y, w, h); g.filter = blur > 0 ? `blur(${blur}px)` : 'none'; g.strokeStyle = col || '#2f5a3a'; g.lineWidth = 2; for (let i = 0; i < 13; i++) { g.beginPath(); for (let u = -4; u <= w + 4; u += 5) { const yy = y + h * .5 + (i - 6) * h / 15 + Math.sin(u * .05 + i * .5) * h * .05 * (1 + .3 * Math.sin(i)); u > -4 ? g.lineTo(x + u, yy) : g.moveTo(x + u, yy); } g.stroke(); } g.filter = 'none'; g.restore(); }
 // ---- props ----
-function press(sx, sy, t) { bx(sx, sy, 90, 100, 44, {top: '#2f4066', side: '#1d2845', side2: '#16203a', edge: 'rgba(244,246,251,.6)'});
-  add(sy + 1, () => { const w = gbp(sx, sy), up = Math.abs(Math.sin(t * 3.4)) * 14; box3(w.x, w.z, 40, 44, 26, 0, {z0: 44 + up, top: '#ff9a3c', side: '#c9702a', side2: '#a85a22', edge: 'rgba(255,255,255,.6)'});
-    for (const dz of [-30, 30]) box3(w.x + 26, w.z + dz, 10, 12, 18, 0, {z0: 44, top: '#8892a8', side: '#5b6478', edge: 'rgba(255,255,255,.4)'}); });
-  bx(sx + 112, sy + 64, 70, 64, 7, {top: '#38466a', side: '#222d4a', edge: 'rgba(244,246,251,.5)'}); }
-function copier(sx, sy, t, feed) { bx(sx, sy, 100, 84, 38, {top: '#dfe4ee', side: '#8f9ab0', side2: '#7a859c', edge: 'rgba(244,246,251,.7)'});
-  add(sy + 1, () => { const w = gbp(sx, sy); box3(w.x, w.z, 70, 56, 5, 0, {z0: 38, top: 'rgba(95,227,240,.38)', side: 'rgba(95,227,240,.3)', edge: 'rgba(95,227,240,.9)'});
-    if (feed > .35 && feed < .95) { const f = (feed - .35) / .6, q = SP(w.x - 35 + 70 * f, w.z, 44); g.save(); g.shadowColor = '#5fe3f0'; g.shadowBlur = 20; g.strokeStyle = '#d6fbff'; g.lineWidth = 5; g.beginPath(); const a = SP(w.x - 35 + 70 * f, w.z - 28, 44), b = SP(w.x - 35 + 70 * f, w.z + 28, 44); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); g.restore(); }
-    for (let i = 0; i < 3; i++) { const q = SP(w.x + 50, w.z - 14 + i * 14, 20); g.fillStyle = i === 1 && Math.floor(t * 4) % 2 ? '#4dff9a' : '#2a6a4a'; g.beginPath(); g.arc(q.x, q.y, 3.2 * CM.K / BK, 0, 7); g.fill(); } }); }
-function fancyPrinter(sx, sy, t, on, outP) { bx(sx, sy, 110, 72, 48, {top: '#3b4768', side: '#222c46', side2: '#1a2338', edge: 'rgba(255,138,61,.9)', lw: 2});
-  add(sy + 1, () => { const w = gbp(sx, sy); box3(w.x, w.z, 80, 50, 5, 0, {z0: 48, top: '#59c9ff', side: '#3a8cb5', edge: 'rgba(255,255,255,.7)'});
-    for (let i = 0; i < 4; i++) { const q = SP(w.x + 56, w.z - 24 + i * 16, 24); g.fillStyle = (Math.floor(t * 5 + i * 1.3) % 3 === 0 && on) ? '#ffd04a' : (on ? '#4dff9a' : '#35465f'); g.shadowColor = g.fillStyle; g.shadowBlur = on ? 8 : 0; g.beginPath(); g.arc(q.x, q.y, 3.6 * CM.K / BK, 0, 7); g.fill(); g.shadowBlur = 0; }
-    for (const [dx, dz] of [[-44, -28], [44, -28], [-44, 28], [44, 28]]) { const q = SP(w.x + dx, w.z + dz, 2); g.fillStyle = '#10141f'; g.beginPath(); g.arc(q.x, q.y, 5 * CM.K / BK, 0, 7); g.fill(); } });
-  if (outP > 0) add(sy + 2, () => { const w = gbp(sx, sy); billIso(w.x + 74 + outP * 26, w.z, 3, 56, 24, {}); }); }
+function press(sx, sy, t) { bx(sx, sy, 66, 76, 44, {top: '#2f4066', side: '#1d2845', side2: '#16203a', edge: 'rgba(244,246,251,.6)'});
+  add(sy + 1, () => { const w = gbp(sx, sy), up = Math.abs(Math.sin(t * 3.4)) * 14; box3(w.x, w.z, 30, 34, 26, 0, {z0: 44 + up, top: '#ff9a3c', side: '#c9702a', side2: '#a85a22', edge: 'rgba(255,255,255,.6)'});
+    for (const dz of [-30, 30]) box3(w.x + 20, w.z + dz * .8, 8, 10, 18, 0, {z0: 44, top: '#8892a8', side: '#5b6478', edge: 'rgba(255,255,255,.4)'}); });
+  bx(sx + 90, sy + 50, 56, 50, 7, {top: '#38466a', side: '#222d4a', edge: 'rgba(244,246,251,.5)'}); }
+function copier(sx, sy, t, feed) { bx(sx, sy, 78, 66, 38, {top: '#dfe4ee', side: '#8f9ab0', side2: '#7a859c', edge: 'rgba(244,246,251,.7)'});
+  add(sy + 1, () => { const w = gbp(sx, sy); box3(w.x, w.z, 54, 44, 5, 0, {z0: 38, top: 'rgba(95,227,240,.38)', side: 'rgba(95,227,240,.3)', edge: 'rgba(95,227,240,.9)'});
+    if (feed > .35 && feed < .95) { const f = (feed - .35) / .6, q = SP(w.x - 27 + 54 * f, w.z, 44); g.save(); g.shadowColor = '#5fe3f0'; g.shadowBlur = 20; g.strokeStyle = '#d6fbff'; g.lineWidth = 5; g.beginPath(); const a = SP(w.x - 27 + 54 * f, w.z - 22, 44), b = SP(w.x - 27 + 54 * f, w.z + 22, 44); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); g.restore(); }
+    for (let i = 0; i < 3; i++) { const q = SP(w.x + 39, w.z - 14 + i * 14, 20); g.fillStyle = i === 1 && Math.floor(t * 4) % 2 ? '#4dff9a' : '#2a6a4a'; g.beginPath(); g.arc(q.x, q.y, 3.2 * CM.K / BK, 0, 7); g.fill(); } }); }
+function fancyPrinter(sx, sy, t, on, outP) { bx(sx, sy, 84, 56, 48, {top: '#3b4768', side: '#222c46', side2: '#1a2338', edge: 'rgba(255,138,61,.9)', lw: 2});
+  add(sy + 1, () => { const w = gbp(sx, sy); box3(w.x, w.z, 62, 38, 5, 0, {z0: 48, top: '#59c9ff', side: '#3a8cb5', edge: 'rgba(255,255,255,.7)'});
+    for (let i = 0; i < 4; i++) { const q = SP(w.x + 44, w.z - 18 + i * 12, 24); g.fillStyle = (Math.floor(t * 5 + i * 1.3) % 3 === 0 && on) ? '#ffd04a' : (on ? '#4dff9a' : '#35465f'); g.shadowColor = g.fillStyle; g.shadowBlur = on ? 8 : 0; g.beginPath(); g.arc(q.x, q.y, 3.6 * CM.K / BK, 0, 7); g.fill(); g.shadowBlur = 0; }
+    for (const [dx, dz] of [[-34, -20], [34, -20], [-34, 20], [34, 20]]) { const q = SP(w.x + dx, w.z + dz, 2); g.fillStyle = '#10141f'; g.beginPath(); g.arc(q.x, q.y, 5 * CM.K / BK, 0, 7); g.fill(); } });
+  if (outP > 0) add(sy + 2, () => { const w = gbp(sx, sy); billIso(w.x + 58 + outP * 22, w.z, 3, 50, 22, {}); }); }
 function lamp(sx, sy, on, t) { add(sy, () => { const b = SPs(sx, sy, 0), tp = SPs(sx, sy, 120), K = CM.K / BK;
     g.save(); if (on > 0) { const gr = g.createRadialGradient(tp.x, tp.y + 30, 6, tp.x, tp.y + 60, 220 * K); gr.addColorStop(0, `rgba(255,230,150,${.55 * on})`); gr.addColorStop(1, 'rgba(255,230,150,0)'); g.fillStyle = gr; g.beginPath(); g.moveTo(tp.x - 24 * K, tp.y); g.lineTo(tp.x + 24 * K, tp.y); g.lineTo(tp.x + 190 * K, tp.y + 190 * K); g.lineTo(tp.x - 190 * K, tp.y + 190 * K); g.closePath(); g.fill(); }
     g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(b.x, b.y, 22 * K, 10 * K, 0, 0, 7); g.fill(); glowStroke('rgba(244,246,251,.9)', 5 * K, 0); g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(tp.x, tp.y); g.stroke();
@@ -151,14 +153,14 @@ function uvLamp(sx, sy, on) { add(sy, () => { const b = SPs(sx, sy, 0), tp = SPs
     if (on > 0) { const gr = g.createLinearGradient(tp.x, tp.y, tp.x + 260 * K, tp.y - 60 * K); gr.addColorStop(0, `rgba(190,120,255,${.6 * on})`); gr.addColorStop(1, 'rgba(190,120,255,0)'); g.fillStyle = gr; g.beginPath(); g.moveTo(tp.x, tp.y - 14 * K); g.lineTo(tp.x + 330 * K, tp.y - 150 * K); g.lineTo(tp.x + 330 * K, tp.y + 70 * K); g.lineTo(tp.x, tp.y + 14 * K); g.closePath(); g.fill(); }
     g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(b.x, b.y, 22 * K, 10 * K, 0, 0, 7); g.fill(); glowStroke('rgba(244,246,251,.9)', 5 * K, 0); g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(tp.x, tp.y); g.stroke();
     g.shadowColor = PUR; g.shadowBlur = 18 * on; g.fillStyle = on > 0 ? PUR : '#4a3a6a'; rr(tp.x - 12 * K, tp.y - 16 * K, 36 * K, 30 * K, 8 * K); g.fill(); g.restore(); }); }
-function counter(sx, sy, t, hot) { bx(sx, sy, 130, 62, 36, {top: '#3a4663', side: '#232d45', side2: '#1c2438', edge: 'rgba(244,246,251,.7)'});
+function counter(sx, sy, t, hot) { bx(sx, sy, 100, 48, 36, {top: '#3a4663', side: '#232d45', side2: '#1c2438', edge: 'rgba(244,246,251,.7)'});
   add(sy + 1, () => { const w = gbp(sx, sy), q0 = SP(w.x - 20, w.z - 30, 38), A = SP(w.x + 16, w.z - 30, 38), Bq = SP(w.x + 16, w.z - 30, 66), Dq = SP(w.x - 20, w.z - 30, 66);
     g.save(); poly([q0, A, Bq, Dq]); g.fillStyle = 'rgba(8,12,22,.96)'; g.fill(); glowStroke(hot || '#5fe3f0', 2.6, 10); g.stroke(); g.fillStyle = hot || '#5fe3f0'; g.globalAlpha *= .8; for (let r = 0; r < 3; r++) { const a = SP(w.x - 14, w.z - 30, 60 - r * 7); g.fillRect(a.x, a.y, (r === 0 ? 34 : r === 1 ? 24 : 14), 4); } g.restore(); }); }
-function tub(sx, sy, t, lvl) { bx(sx, sy, 78, 56, 30, {top: '#26405a', side: '#7a8aa0', side2: '#667690', edge: 'rgba(255,255,255,.7)', open: true});
-  add(sy + 1, () => { const w = gbp(sx, sy), c = [[-34, -22], [34, -22], [34, 22], [-34, 22]].map(([a, b]) => SP(w.x + a, w.z + b, 24 - (lvl || 0) * 0)); g.save(); poly(c); g.fillStyle = 'rgba(120,255,190,.55)'; g.fill(); glowStroke('rgba(160,255,210,.9)', 2.4, 10); g.stroke();
+function tub(sx, sy, t, lvl) { bx(sx, sy, 60, 44, 30, {top: '#26405a', side: '#7a8aa0', side2: '#667690', edge: 'rgba(255,255,255,.7)', open: true});
+  add(sy + 1, () => { const w = gbp(sx, sy), c = [[-26, -17], [26, -17], [26, 17], [-26, 17]].map(([a, b]) => SP(w.x + a, w.z + b, 24 - (lvl || 0) * 0)); g.save(); poly(c); g.fillStyle = 'rgba(120,255,190,.55)'; g.fill(); glowStroke('rgba(160,255,210,.9)', 2.4, 10); g.stroke();
     for (let i = 0; i < 6; i++) { const b = SP(w.x - 22 + rnd(i) * 44, w.z - 12 + rnd(i + 5) * 24, 24 + mod(t * 20 + i * 9, 18)); g.globalAlpha = .7; g.fillStyle = '#e6fff2'; g.beginPath(); g.arc(b.x, b.y, 3 * CM.K / BK, 0, 7); g.fill(); } g.restore(); }); }
 function decor(kind) {
-  if (kind === 'shop') { for (const [sx, sy] of [[90, 790], [200, 760]]) bx(sx, sy, 60, 60, 40, {top: '#e9e4d4', side: '#b9b39f', side2: '#a39d89', edge: 'rgba(255,255,255,.5)'}); bx(150, 850, 70, 60, 26, {top: '#e9e4d4', side: '#b9b39f', side2: '#a39d89', edge: 'rgba(255,255,255,.5)'}); }
+  if (kind === 'shop') { for (const [sx, sy] of [[170, 780], [290, 760]]) bx(sx, sy, 60, 60, 40, {top: '#e9e4d4', side: '#b9b39f', side2: '#a39d89', edge: 'rgba(255,255,255,.5)'}); bx(230, 840, 70, 60, 26, {top: '#e9e4d4', side: '#b9b39f', side2: '#a39d89', edge: 'rgba(255,255,255,.5)'}); }
   if (kind === 'garage') { bx(150, 790, 20, 190, 110, {top: '#8a8f99', side: '#6a707c', side2: '#575d69', edge: 'rgba(255,255,255,.4)'}); bx(900, 860, 40, 150, 40, {top: '#7a5a3a', side: '#5a4028', side2: '#493520', edge: 'rgba(255,255,255,.35)'}); for (let i = 0; i < 3; i++) bx(80, 1130 - i * 3, 50, 50, 14 + i * 14, {top: '#25252b', side: '#18181c', edge: 'rgba(255,255,255,.25)', z0: 0}); }
   if (kind === 'vault') { bx(120, 800, 30, 170, 90, {top: '#8c97a8', side: '#5d6879', side2: '#4a5568', edge: 'rgba(255,214,120,.7)'}); bx(930, 860, 24, 24, 52, {top: '#ffd678', side: '#b8923c', edge: 'rgba(255,255,255,.5)'}); }
   if (kind === 'store') { for (const [sx, sy, c] of [[110, 800, '#e2563c'], [200, 780, '#5fe3f0'], [280, 820, '#ffd04a']]) bx(sx, sy, 50, 40, 52, {top: tint(c, .3), side: shade(c, .75), side2: shade(c, .6), edge: 'rgba(255,255,255,.4)'}); }
@@ -173,7 +175,7 @@ function cardOpen(lt, x, y, w, h, title, col) { const p = .86 + .14 * back(prog(
 const note = (t, a, b, s, col) => { const al = fin(t, a, b); if (al > 0) popLabel(s, 760, 1480, 40, col, al, .85 + .15 * back(prog(t, a, a + .35))); };
 function checkMark(x, y, s, col, a = 1) { g.save(); g.globalAlpha *= a; glowStroke(col, 16 * s, 16); g.beginPath(); g.moveTo(x - 30 * s, y); g.lineTo(x - 8 * s, y + 24 * s); g.lineTo(x + 34 * s, y - 28 * s); g.stroke(); g.restore(); }
 // ---- crook cycle (hook) ----
-const CT = 2.6, PICK = [470, 1070], FEED = [610, 1150];
+const CT = 2.6, PICK = [400, 1040], FEED = [560, 1110];
 function cyc(t) { const p = mod(t, CT); let x, y, hold = 0, feed = 0, walk = 0;
   if (p < .9) { x = FEED[0]; y = FEED[1]; feed = p / .9; hold = 1; }
   else if (p < 1.6) { const u = ease((p - .9) / .7); x = lerp(FEED[0], PICK[0], u); y = lerp(FEED[1], PICK[1], u); walk = 1; }
@@ -181,25 +183,25 @@ function cyc(t) { const p = mod(t, CT); let x, y, hold = 0, feed = 0, walk = 0;
   else { const u = ease((p - 2.0) / .6); x = lerp(PICK[0], FEED[0], u); y = lerp(PICK[1], FEED[1], u); hold = 1; walk = 1; }
   return {x, y, hold, feed, walk, p}; }
 function heldBill(q, o = {}) { const K = CM.K; bill(q.x + 20 * K, q.y - 44 * K, 62 * K / BK * (o.sc || 1), 27 * K / BK * (o.sc || 1), Object.assign({rot: -.18}, o)); }
-function copies(t, out, pile) { const n0 = Math.floor(t / .22); // flying fakes from the copier slot to the pile
-  for (let k = n0; k > n0 - 5; k--) { const b = k * .22, u = (t - b) / .85; if (u < 0 || u > 1) continue; const tx = pile[0] + (rnd(k + 3) - .5) * 80, ty = pile[1] + (rnd(k + 8) - .5) * 28, x = lerp(out[0], tx, u), y = lerp(out[1], ty, u) - 130 * 4 * u * (1 - u);
-    const q = SPs(x, y); bill(q.x, q.y, 54 * CM.K / BK, 23 * CM.K / BK, {rot: (rnd(k) - .5) * 1.4 + u * 2, d: 100, fade: .0, al: .95}); }
-  const landed = Math.min(8, Math.max(0, Math.floor((t - .85) / .22) + 3)); for (let i = 0; i < landed; i++) { const q = SPs(pile[0] + (rnd(i + 20) - .5) * 70, pile[1] + (rnd(i + 30) - .5) * 20 - i * 3); bill(q.x, q.y, 52 * CM.K / BK, 22 * CM.K / BK, {rot: (rnd(i + 40) - .5) * 1.2}); } }
+function copies(t, out, pile) { const n0 = Math.floor(t / .16); // flying fakes spray from the copier slot across the floor
+  for (let k = n0; k > n0 - 8; k--) { const b = k * .16, u = (t - b) / 1.1; if (u < 0 || u > 1) continue; const tx = pile[0] + (rnd(k + 3) - .5) * 300, ty = pile[1] + (rnd(k + 8) - .5) * 40, x = lerp(out[0], tx, easeOut(u)), y = lerp(out[1], ty, u) - 170 * 4 * u * (1 - u);
+    const q = SPs(x, y); bill(q.x, q.y, 120 * CM.K / BK, 52 * CM.K / BK, {rot: (rnd(k) - .5) * 1.6 + u * 3, d: 100, fade: .0, al: .97}); }
+  const landed = Math.min(6, Math.max(0, Math.floor((t - 1.0) / .16) + 2)); for (let i = 0; i < landed; i++) { const q = SPs(pile[0] + (rnd(i + 20) - .5) * 260, pile[1] + (rnd(i + 30) - .5) * 30 - i * 2); bill(q.x, q.y, 110 * CM.K / BK, 48 * CM.K / BK, {rot: (rnd(i + 40) - .5) * 1.2}); } }
 // ================= SEGMENTS =================
 function seg0(t, lt) {
-  decor('shop'); press(230, 935, t); const c = cyc(t), K = CM.K;
-  copier(810, 1150, t, c.feed);
+  decor('shop'); press(250, 925, t); const c = cyc(t), K = CM.K;
+  copier(800, 1060, t, c.feed);
   // bill printing out of the press onto the tray
-  if (c.p > .3 && c.p < 1.8) { const u = ease(clampv((c.p - .3) / 1.0, 0, 1)); add(1100, () => { const w = gbp(230, 935); billIso(w.x + 100 + u * 22, w.z + 40, 8, 82, 35, {glow: 'rgba(255,255,255,.4)', glowB: 12}); }); }
-  const pq = actorS(150, 1085, {hero: true, sdx: 1, sdy: .2, up: Math.sin(t * 3.4) > .2, upw: t, eyes: true});
+  if (c.p > .3 && c.p < 1.8) { const u = ease(clampv((c.p - .3) / 1.0, 0, 1)); add(1100, () => { const w = gbp(250, 925); billIso(w.x + 78 + u * 20, w.z + 30, 8, 66, 28, {glow: 'rgba(255,255,255,.4)', glowB: 12}); }); }
+  const pq = actorS(160, 1090, {hero: true, sdx: 1, sdy: .2, up: Math.sin(t * 3.4) > .2, upw: t, eyes: true});
   const q = actorS(c.x, c.y, {crook: true, sdx: 1, sdy: .3, bob: c.walk ? Math.abs(Math.sin(t * 11)) * 4 : 0, fwd: false});
-  if (c.hold) add(c.y + 3, () => { if (c.p > 2.0 || c.p < .01 || c.feed === 0) heldBill(q); else { const f = ease(c.feed), tx = SPs(770, 1095), hx = {x: q.x + 20 * K, y: q.y - 44 * K}, pp = {x: lerp(hx.x, tx.x, f), y: lerp(hx.y, tx.y, f)}; bill(pp.x, pp.y, lerp(62, 40, f) * K / BK, lerp(27, 17, f) * K / BK, {rot: -.18 + f * .4, al: 1 - prog(f, .75, 1)}); } });
-  add(1190, () => copies(t, [880, 1125], [970, 1185]));
+  if (c.hold) add(c.y + 3, () => { if (c.p > 2.0 || c.p < .01 || c.feed === 0) heldBill(q); else { const f = ease(c.feed), tx = SPs(745, 1000), hx = {x: q.x + 20 * K, y: q.y - 44 * K}, pp = {x: lerp(hx.x, tx.x, f), y: lerp(hx.y, tx.y, f)}; bill(pp.x, pp.y, lerp(62, 40, f) * K / BK, lerp(27, 17, f) * K / BK, {rot: -.18 + f * .4, al: 1 - prog(f, .75, 1)}); } });
+  add(1190, () => copies(t, [835, 985], [780, 1120]));
   add(2000, () => { if (t < 3.3) { const a = easeOut(prog(t, .2, .5)) * (1 - prog(t, 2.8, 3.3)); popLabel('YOU', pq.x, pq.y - 120 * K, 28, P.acc, a, 1); popLabel('CROOK', q.x, q.y - 128 * K, 28, RED, a, 1); } });
   // R1 card: fine lines vs copy blur
-  if (t >= 3.6) OV.push(() => { const l = t - 3.6; cardOpen(l, 480, 705, 560, 300, 'MICRO-LINES · ZOOM', GRN);
-    micro(505, 760, 245, 190, 0); micro(770, 760, 245, 190, clampv((t - 5.0) / 1.5, 0, 1) * 4.2, '#2f5a3a');
-    text('REAL', 627, 975, 28, GRN, {shadow: false}); text('COPY', 892, 975, 28, RED, {shadow: false, alpha: easeOut(prog(t, 5.3, 5.7))}); g.restore(); });
+  if (t >= 3.6) OV.push(() => { const l = t - 3.6; cardOpen(l, 480, 705, 560, 245, 'MICRO-LINES · ZOOM', GRN);
+    micro(505, 745, 245, 150, 0); micro(770, 745, 245, 150, clampv((t - 5.0) / 1.5, 0, 1) * 4.2, '#2f5a3a');
+    text('REAL', 627, 920, 28, GRN, {shadow: false}); text('COPY', 892, 920, 28, RED, {shadow: false, alpha: easeOut(prog(t, 5.3, 5.7))}); g.restore(); });
 }
 function seg1(t, lt) {
   decor('garage'); const pa = ease(prog(t, 7.4, 8.8)), px = lerp(-130, 400, pa), on = t > 8.7;
@@ -237,14 +239,16 @@ function seg4(t, lt) {
   const holdUp = t > 22.3; const q = actorS(280, 1150, {hero: true, sdx: 1, sdy: .3, up: holdUp, upw: t, eyes: true});
   add(1160, () => { if (holdUp) { const cc = CM.K, u = easeOut(prog(t, 22.4, 23.4)); bill(q.x + 2, q.y - 108 * cc, 60 * cc / BK, 26 * cc / BK, {wm: prog(t, 23.4, 24.4) * .85, glow: lon > 0 ? 'rgba(255,230,150,.9)' : null, glowB: 18}); } });
   if (t > 25.0) { const c = keyAt(t, [[25.0, -60, 1190], [25.2, -40, 1190]]); }
-  if (t >= 19.2) OV.push(() => { cardOpen(t - 19.2, 480, 705, 560, 340, 'HOLD IT UP TO THE LIGHT', GRN);
-    if (lon > 0) { const gr = g.createRadialGradient(760, 870, 20, 760, 870, 330); gr.addColorStop(0, `rgba(255,226,140,${.28 * lon})`); gr.addColorStop(1, 'rgba(255,226,140,0)'); g.fillStyle = gr; g.fillRect(480, 705, 560, 340); }
-    const hid = t < 21.7 ? 1 : 0; const slide = prog(t, 19.9, 21.6), wmv = t < 23.4 ? 0 : prog(t, 23.4, 24.4);
-    bill(625, 880, 250, 106, {wm: wmv, glow: lon > .3 ? 'rgba(255,230,150,.8)' : null, glowB: 16}); bill(895, 880, 250, 106, {glow: lon > .3 ? 'rgba(255,230,150,.5)' : null, glowB: 12});
-    if (t > 19.6 && t < 21.7) { const px = 625 + .26 * 250, py = lerp(780, 880, ease(slide)); g.save(); g.globalAlpha *= (1 - prog(t, 21.3, 21.7)) * easeOut(prog(t, 19.6, 19.9)); g.shadowColor = '#fff'; g.shadowBlur = 14; bust(px, py, lerp(40, 22, slide), 'rgba(255,252,232,.95)'); g.restore(); }
-    text('REAL', 625, 960, 28, GRN, {shadow: false}); text('FAKE', 895, 960, 28, RED, {shadow: false});
-    if (t > 21.7 && t < 23.4) text('hidden inside the paper', 760, 1015, 28, P.soft, {shadow: false, weight: 600, alpha: fin(t, 21.7, 23.4)});
-    if (t > 24.0) { text('portrait shows', 625, 1015, 26, GRN, {shadow: false, alpha: easeOut(prog(t, 24.1, 24.4))}); text('blank', 895, 1015, 26, RED, {shadow: false, alpha: easeOut(prog(t, 24.3, 24.6))}); } g.restore(); });
+  if (t >= 19.2) OV.push(() => { cardOpen(t - 19.2, 440, 705, 620, 360, 'HOLD IT UP TO THE LIGHT', GRN);
+    const lit = Math.max(easeOut(prog(t, 21.6, 22.6)) * .55, lon); const gr = g.createRadialGradient(750, 860, 20, 750, 860, 360); gr.addColorStop(0, `rgba(255,226,140,${.42 * lit})`); gr.addColorStop(1, 'rgba(255,226,140,0)'); g.fillStyle = gr; g.fillRect(440, 705, 620, 360);
+    const slide = prog(t, 19.9, 21.6), wmv = t < 21.7 ? 0 : (t < 23.4 ? .35 : .35 + .65 * prog(t, 23.4, 24.4));
+    const bo = {glow: 'rgba(255,230,150,.9)', glowB: 14 + 14 * lit};
+    bill(600, 870, 290, 123, Object.assign({wm: wmv, lit}, bo)); bill(900, 870, 290, 123, Object.assign({lit}, bo));
+    if (t > 19.6 && t < 21.7) { const px = 600 + .26 * 290, py = lerp(770, 870, ease(slide)); g.save(); g.globalAlpha *= (1 - prog(t, 21.3, 21.7)) * easeOut(prog(t, 19.6, 19.9)); g.shadowColor = '#fff'; g.shadowBlur = 14; bust(px, py, lerp(48, 28, slide), 'rgba(255,252,232,.95)'); g.restore(); }
+    text('REAL', 600, 955, 30, GRN, {shadow: false}); text('FAKE', 900, 955, 30, RED, {shadow: false});
+    if (t > 21.7) { const a = easeOut(prog(t, 21.7, 22.1)); g.save(); g.globalAlpha *= a; glowStroke(RED, 9, 12); const cx = 900 + .26 * 290, cy = 868; g.beginPath(); g.moveTo(cx - 20, cy - 24); g.lineTo(cx + 20, cy + 24); g.moveTo(cx + 20, cy - 24); g.lineTo(cx - 20, cy + 24); g.stroke(); g.restore(); }
+    if (t > 21.7 && t < 23.4) text('hidden inside the paper', 750, 1010, 28, P.soft, {shadow: false, weight: 600, alpha: fin(t, 21.7, 23.4)});
+    if (t > 23.8) { text('portrait shows', 600, 1010, 28, GRN, {shadow: false, alpha: easeOut(prog(t, 24.1, 24.4))}); text('blank', 900, 1010, 28, RED, {shadow: false, alpha: easeOut(prog(t, 24.3, 24.6))}); } g.restore(); });
 }
 function seg5(t, lt) {
   decor('garage'); bx(260, 1000, 150, 70, 34, {top: '#7a5a3a', side: '#5a4028', side2: '#493520', edge: 'rgba(255,255,255,.4)'});
@@ -279,20 +283,21 @@ function seg8(t, lt) {
   add(1000, () => { const w = gbp(300, 960); billIso(w.x + 14, w.z + 18, 36, 56, 24, {d: 100}); if (t > 39.8 && t < 41.4) { const k = prog(t, 39.9, 40.6), a = SP(w.x - 6, w.z + 18, 38), b = SP(w.x + 34, w.z + 18, 38); g.save(); glowStroke('#2a1608', 5, 0); g.globalAlpha *= easeOut(prog(t, 39.9, 40.2)); g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(lerp(a.x, b.x, k), lerp(a.y, b.y, k)); g.stroke(); g.restore(); }
     if (t > 39.2 && t < 41.4) { const q = SP(w.x + 4, w.z + 30, 46 + Math.sin(t * 8) * 2 * (t > 39.8)); g.save(); glowStroke('#ffd04a', 7, 0); g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(q.x - 20, q.y - 26); g.stroke(); g.restore(); } });
   if (t >= 37.4 && t < 41.3) OV.push(() => { const l = t - 37.4; g.save(); g.globalAlpha *= fin(t, 37.4, 41.3); if (t > 39.6) popLabel('FAKE-DETECTOR PEN', 760, 800, 34, GRN, easeOut(prog(t, 39.6, 39.9)), 1); g.restore(); });
-  if (t >= 41.3) OV.push(() => { cardOpen(t - 41.3, 480, 705, 560, 420, 'THE PEN TEST', GRN); const s1 = prog(t, 42.0, 43.0), s2 = prog(t, 46.2, 47.2);
-    g.fillStyle = '#f2efe6'; rr(505, 780, 240, 150, 10); g.fill(); g.fillStyle = '#d9d4c4'; for (let i = 0; i < 4; i++) g.fillRect(520, 800 + i * 28, 210, 3);
-    bill(895, 855, 250, 106, {});
+  if (t >= 41.3) OV.push(() => { cardOpen(t - 41.3, 480, 705, 560, 440, 'THE PEN TEST', GRN); const s1 = prog(t, 42.0, 43.0), s2 = prog(t, 43.7, 44.6);
+    g.fillStyle = '#f2efe6'; rr(505, 770, 240, 150, 10); g.fill(); g.fillStyle = '#d9d4c4'; for (let i = 0; i < 4; i++) g.fillRect(520, 790 + i * 28, 210, 3);
+    bill(895, 845, 250, 106, {});
     const dark = mixH('#d9b441', '#2a1608', easeOut(prog(t, 42.3, 43.3)));
-    g.save(); g.lineCap = 'round'; g.lineWidth = 16; g.strokeStyle = dark; g.beginPath(); g.moveTo(525, 880); g.lineTo(525 + 200 * s1, 840); g.stroke(); g.restore();
-    g.save(); g.lineCap = 'round'; g.lineWidth = 16; g.strokeStyle = 'rgba(232,215,140,.85)'; g.beginPath(); g.moveTo(790, 880); g.lineTo(790 + 200 * s2, 840); g.stroke(); g.restore();
-    text('NORMAL PAPER', 625, 960, 24, P.soft, {shadow: false, weight: 600}); text('REAL BILL', 895, 960, 24, P.soft, {shadow: false, weight: 600});
-    if (t > 44.4) text('starch', 625, 1030, 46, '#ffb04a', {shadow: false, alpha: easeOut(prog(t, 44.7, 45.1))}); if (t > 46.5) text('cotton + linen', 895, 1030, 38, GRN, {shadow: false, alpha: easeOut(prog(t, 46.9, 47.3))}); g.restore(); });
+    g.save(); g.lineCap = 'round'; g.lineWidth = 18; g.strokeStyle = dark; g.beginPath(); g.moveTo(525, 870); g.lineTo(525 + 200 * s1, 830); g.stroke(); g.restore();
+    g.save(); g.lineCap = 'round'; g.lineWidth = 24; g.strokeStyle = 'rgba(20,30,20,.45)'; g.beginPath(); g.moveTo(790, 870); g.lineTo(790 + 200 * s2, 830); g.stroke(); g.lineWidth = 16; g.strokeStyle = '#ffd24a'; g.shadowColor = '#ffd24a'; g.shadowBlur = 12; g.beginPath(); g.moveTo(790, 870); g.lineTo(790 + 200 * s2, 830); g.stroke(); g.restore();
+    text('NORMAL PAPER', 625, 950, 24, P.soft, {shadow: false, weight: 600}); text('REAL BILL', 895, 950, 24, P.soft, {shadow: false, weight: 600});
+    text('turns dark', 625, 1000, 40, '#ffb04a', {shadow: false, alpha: easeOut(prog(t, 43.0, 43.4))}); text('stays pale', 895, 1000, 40, '#ffd24a', {shadow: false, alpha: easeOut(prog(t, 44.5, 44.9))});
+    if (t > 44.4) text('starch', 625, 1060, 38, '#ffb04a', {shadow: false, alpha: easeOut(prog(t, 44.7, 45.1))}); if (t > 46.5) text('cotton + linen', 895, 1060, 36, GRN, {shadow: false, alpha: easeOut(prog(t, 46.9, 47.3))}); g.restore(); });
 }
 function seg9(t, lt) {
-  decor('garage'); tub(330, 1060, t, 0); fancyPrinter(640, 1010, t, t > 53.0, t > 53.6 ? clampv((t - 53.7) / .8, 0, 1) : 0);
-  let c = keyAt(t, [[48.5, -60, 1160], [50.3, 470, 1130], [53.0, 470, 1130], [53.6, 560, 1090]]);
+  decor('garage'); tub(230, 1090, t, 0); fancyPrinter(480, 1110, t, t > 53.0, t > 53.6 ? clampv((t - 53.7) / .8, 0, 1) : 0);
+  let c = keyAt(t, [[48.5, -60, 1160], [50.3, 350, 1170], [53.0, 350, 1170], [53.6, 380, 1170]]);
   const dunk = prog(t, 51.5, 52.1) * (1 - prog(t, 52.4, 53.0)); actorS(c.x, c.y, {crook: true, sdx: .4, sdy: .5, bob: Math.abs(Math.sin(t * 9)) * (t < 50.3 ? 3 : 1), up: t > 54.3, upw: t});
-  add(1160, () => { if (t > 49.5 && t < 53.2) { const q = SPs(c.x, c.y), cc = CM.K, hp = {x: q.x - 40 * cc, y: q.y - 36 * cc + dunk * 40 * cc}; const tb = SPs(330, 1060, 24); const f = t > 51.4 ? prog(t, 51.4, 51.8) : 0; const px = lerp(q.x + 20 * cc, tb.x, f), py = t > 51.4 ? lerp(q.y - 44 * cc, tb.y - 10 + dunk * 14, ease(f)) : q.y - 44 * cc; bill(px, py, 52 * cc / BK, 22 * cc / BK, {d: 5, fade: prog(t, 51.8, 52.9), rot: -.2}); } });
+  add(1160, () => { if (t > 49.5 && t < 53.2) { const q = SPs(c.x, c.y), cc = CM.K, hp = {x: q.x - 40 * cc, y: q.y - 36 * cc + dunk * 40 * cc}; const tb = SPs(230, 1090, 24); const f = t > 51.4 ? prog(t, 51.4, 51.8) : 0; const px = lerp(q.x + 20 * cc, tb.x, f), py = t > 51.4 ? lerp(q.y - 44 * cc, tb.y - 10 + dunk * 14, ease(f)) : q.y - 44 * cc; bill(px, py, 52 * cc / BK, 22 * cc / BK, {d: 5, fade: prog(t, 51.8, 52.9), rot: -.2}); } });
   if (t > 48.7 && t < 51.3) add(2000, () => popLabel('ONE LAST THING', 540, 790, 50, AMB, fin(t, 48.7, 51.3), 1));
   if (t >= 51.2) OV.push(() => { cardOpen(t - 51.2, 480, 705, 560, 330, 'BLEACH, THEN PRINT', RED); const fade = prog(t, 51.8, 52.9), pr = prog(t, 53.6, 54.5);
     bill(760, 860, 420, 178, {d: 5, fade, print: pr});
@@ -309,18 +314,18 @@ function seg10(t, lt) {
 }
 function seg11(t, lt) {
   decor('vault'); const lon = easeOut(prog(t, 56.9, 57.4)) * (1 - prog(t, 59.5, 59.9)); const uvo = easeOut(prog(t, 59.7, 60.2)); UVA = .38 * uvo; lamp(70, 1150, lon, t);
-  actorS(200, 1205, {hero: true, sdx: 1, sdy: .2, up: true, upw: t, eyes: true});
-  const slump = prog(t, 61.1, 61.6); actorS(900, 1205, {crook: true, sdx: -.5, sdy: .4, slump, bob: slump ? 0 : Math.abs(Math.sin(t * 8)) * 2});
-  OV.push(() => { cardOpen(t - 56.6, 40, 700, 1000, 380, uvo > .3 ? 'UV LIGHT' : 'HELD TO THE LIGHT', uvo > .3 ? PUR : GRN);
-    if (lon > 0) { const gr = g.createRadialGradient(540, 880, 20, 540, 880, 420); gr.addColorStop(0, `rgba(255,226,140,${.25 * lon})`); gr.addColorStop(1, 'rgba(255,226,140,0)'); g.fillStyle = gr; g.fillRect(40, 700, 1000, 380); }
-    if (uvo > 0) { g.fillStyle = `rgba(60,20,110,${.5 * uvo})`; rr(40, 700, 1000, 380, 26); g.fill(); }
+  actorS(110, 1205, {hero: true, sdx: 1, sdy: .2, up: true, upw: t, eyes: true});
+  const slump = prog(t, 61.1, 61.6); actorS(COVER ? 860 : 900, COVER ? 1340 : 1205, {crook: true, big: COVER ? 1.4 : 1, sdx: -.5, sdy: .4, slump: COVER ? 1 : slump, bob: slump ? 0 : Math.abs(Math.sin(t * 8)) * 2});
+  OV.push(() => { cardOpen(t - 56.6, 40, 700, 1000, 335, uvo > .3 ? 'UV LIGHT' : 'HELD TO THE LIGHT', uvo > .3 ? PUR : GRN);
+    if (lon > 0) { const gr = g.createRadialGradient(540, 880, 20, 540, 880, 420); gr.addColorStop(0, `rgba(255,226,140,${.25 * lon})`); gr.addColorStop(1, 'rgba(255,226,140,0)'); g.fillStyle = gr; g.fillRect(40, 700, 1000, 335); }
+    if (uvo > 0) { g.fillStyle = `rgba(60,20,110,${.5 * uvo})`; rr(40, 700, 1000, 335, 26); g.fill(); }
     const wmR = prog(t, 58.1, 58.8) * .95, five = prog(t, 58.6, 59.2) * .95;
-    bill(290, 890, 420, 178, {thread: 1, gC: PNK, gA: prog(t, 60.0, 60.6), uv: uvo * .7, wm: wmR, glow: lon > .3 ? 'rgba(255,230,150,.7)' : null, glowB: 14});
-    bill(790, 890, 420, 178, {d: 5, fade: 1, print: 1, thread: 1, gC: BLU, gA: prog(t, 60.2, 60.8), uv: uvo * .7, wm: five, wmK: 'five', glow: lon > .3 ? 'rgba(255,230,150,.7)' : null, glowB: 14});
-    text('REAL $100', 290, 755, 28, GRN, {shadow: false}); text('BLEACHED FAKE', 790, 755, 28, RED, {shadow: false});
-    if (t > 58.3) { text('portrait', 290, 1010, 36, GRN, {shadow: false, alpha: easeOut(prog(t, 58.4, 58.8))}); text('a big 5', 790, 1010, 36, RED, {shadow: false, alpha: easeOut(prog(t, 58.8, 59.2))}); }
-    if (t > 60.3) { text('pink thread', 290, 1050, 30, PNK, {shadow: false, alpha: easeOut(prog(t, 60.3, 60.7))}); text('blue thread', 790, 1050, 30, BLU, {shadow: false, alpha: easeOut(prog(t, 60.5, 60.9))}); } g.restore();
-    if (t > 61.0) { const a = easeOut(prog(t, 61.0, 61.25)), sc = 1.5 - .5 * back(prog(t, 61.0, 61.35)); g.save(); g.translate(540, 1168); g.rotate(-.08); g.scale(sc * .85, sc * .85); g.globalAlpha *= a; g.font = '700 150px Fredoka'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.strokeStyle = 'rgba(4,5,7,.95)'; g.lineWidth = 26; g.strokeText('CAUGHT', 0, 0); g.shadowColor = GRN; g.shadowBlur = 30; g.fillStyle = GRN; g.fillText('CAUGHT', 0, 0); g.restore(); } });
+    bill(290, 855, 400, 170, {thread: 1, gC: PNK, gA: prog(t, 60.0, 60.6), uv: uvo * .7, wm: wmR, glow: lon > .3 ? 'rgba(255,230,150,.7)' : null, glowB: 14});
+    bill(790, 855, 400, 170, {d: 5, fade: 1, print: 1, thread: 1, gC: BLU, gA: prog(t, 60.2, 60.8), uv: uvo * .7, wm: five, wmK: 'five', glow: lon > .3 ? 'rgba(255,230,150,.7)' : null, glowB: 14});
+    text('REAL $100', 290, 742, 28, GRN, {shadow: false}); text('BLEACHED FAKE', 790, 742, 28, RED, {shadow: false});
+    if (t > 58.3) { text('portrait', 290, 965, 34, GRN, {shadow: false, alpha: easeOut(prog(t, 58.4, 58.8))}); text('a big 5', 790, 965, 34, RED, {shadow: false, alpha: easeOut(prog(t, 58.8, 59.2))}); }
+    if (t > 60.3) { text('pink thread', 290, 1003, 30, PNK, {shadow: false, alpha: easeOut(prog(t, 60.3, 60.7))}); text('blue thread', 790, 1003, 30, BLU, {shadow: false, alpha: easeOut(prog(t, 60.5, 60.9))}); } g.restore();
+    if (t > 61.0) { const a = easeOut(prog(t, 61.0, 61.25)), sc = 1.5 - .5 * back(prog(t, 61.0, 61.35)); g.save(); g.translate(480, 1125); g.rotate(-.08); g.scale(sc * .8, sc * .8); g.globalAlpha *= a; g.font = '700 150px Fredoka'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.strokeStyle = 'rgba(4,5,7,.95)'; g.lineWidth = 26; g.strokeText('CAUGHT', 0, 0); g.shadowColor = GRN; g.shadowBlur = 30; g.fillStyle = GRN; g.fillText('CAUGHT', 0, 0); g.restore(); } });
 }
 function seg12(t, lt) {
   decor('shop'); actorS(900, 1190, {crook: true, sdx: -.5, sdy: .4, slump: 1}); actorS(700, 1190, {hero: true, sdx: 0, sdy: .4, eyes: true, up: true, upw: t});
@@ -381,10 +386,9 @@ window.draw = function (t) {
   if (t >= 65.1) OV.length = 0; kineticLow(t, WORDS, {}, KEYS);
 };
 function cover() {
-  const t = 8.95; g.clearRect(0, 0, W, H); bgPremium(1); CM = {K: BK, cy: 1000, ox: 0, oy: 0}; IT = []; OV = []; UVA = 0; floor('garage'); seg1(t, t - 7.3); IT.sort((a, b) => a.y - b.y); IT.forEach(o => o.f()); bloom(.35, 22); vignette(.35);
-  actor(190, 1760, .6, 1, POSE.shock, {});
-  ladder(23, 1);
-  outl('IF YOU PRINT', 540, 270, 112, P.line); outl('MONEY', 540, 380, 112, P.acc);
+  COVER = true; const t = 61.4; g.clearRect(0, 0, W, H); bgPremium(1); camera(t); world(t); bloom(.35, 22); vignette(.4); OV.forEach(f => f());
+  actor(190, 1760, .6, 1, POSE.shock, {}); ladder(t, 1);
+  outl('IF YOU PRINT', 540, 250, 112, P.line); outl('MONEY', 540, 360, 112, P.acc); COVER = false;
 }
 window.ready = readyFonts;
 </script></body></html>
