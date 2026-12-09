@@ -80,3 +80,13 @@ Note (2026-12-05): from the next posted video on, each row also records `mechani
 - #029 fake-money (post 68.1 s): hook gate PASS 21/25, facts from uscurrency.gov, visual gate passed after 1 fix round.
 - #030 car-theft (post 65.4 s): hook gate PASS 22/25, visual gate passed after 1 fix round.
 - Queue after #028: 12-12 19:30 #029 · 12-13 12:30 #030. These need a 3-day review against the ~40 s videos before the format becomes standard.
+
+## 2026-12-09: Buffer scheduled (Demir: 8 slots open)
+| # | Due (TR) | IG post | YT post |
+|---|---|---|---|
+| 022 microwave-wifi | 12-09 20:30 | 6b19870752d22497322e93e3 | 6b1987169b9930a705e641b7 |
+| 023 rain-touchscreen | 12-10 03:30 | 6b19871a9b9930a705e6439c | 6b19871d52d22497322e9d89 |
+| 024 marching-bridge | 12-10 20:30 | 6b1987222af99b9ca12b9e23 | 6b1987250a32f4c1c04d16a9 |
+| 025 zipper-merge | 12-11 03:30 | 6b1987282a3f188b7ab6445f | 6b19872cfcd5fad71f16710a |
+- Buffer upload_asset refused (connector needs more permissions); videos went via Higgsfield cloudfront URL as before.
+- Still unscheduled, in order: 026, 027, 028, 029, 030 (next slot 12-11 20:30 TR).
