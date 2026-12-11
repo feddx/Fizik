@@ -90,3 +90,10 @@ Note (2026-12-05): from the next posted video on, each row also records `mechani
 | 025 zipper-merge | 12-11 03:30 | 6b1987282a3f188b7ab6445f | 6b19872cfcd5fad71f16710a |
 - Buffer upload_asset refused (connector needs more permissions); videos went via Higgsfield cloudfront URL as before.
 - Still unscheduled, in order: 026, 027, 028, 029, 030 (next slot 12-11 20:30 TR).
+
+## 2026-12-11: Buffer scheduled (Demir: today 20:30 + tomorrow 03:30)
+| # | Due (TR) | IG post | YT post |
+|---|---|---|---|
+| 026 bridge-ice | 12-11 20:30 | 6b1be0077b7f7683b5f9e911 | 6b1be00a829a22c579acf328 |
+| 027 checkout-line | 12-12 03:30 | 6b1be00e94a7ff696d741d83 | 6b1be0127b7f7683b5f9ecb9 |
+- Still unscheduled: 028, 029, 030 (029/030 wait for Demir's OK on the new format).
