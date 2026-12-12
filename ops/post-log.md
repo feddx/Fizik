@@ -97,3 +97,11 @@ Note (2026-12-05): from the next posted video on, each row also records `mechani
 | 026 bridge-ice | 12-11 20:30 | 6b1be0077b7f7683b5f9e911 | 6b1be00a829a22c579acf328 |
 | 027 checkout-line | 12-12 03:30 | 6b1be00e94a7ff696d741d83 | 6b1be0127b7f7683b5f9ecb9 |
 - Still unscheduled: 028, 029, 030 (029/030 wait for Demir's OK on the new format).
+
+## 2026-12-12: Buffer scheduled (Demir: "Üçünü de yükle", approves 029/030 format test)
+| # | Due (TR) | IG post | YT post |
+|---|---|---|---|
+| 028 hiking-volcano | 12-12 20:30 | 6b1d6702eb81417f371828a1 | 6b1d670b669944ad5fdfbb85 |
+| 029 fake-money | 12-13 03:30 | 6b1d6717bc9ba00e32734d3c | 6b1d671aeb81417f37182bc4 |
+| 030 car-theft | 12-13 20:30 | 6b1d6721f30f22d706d391a7 | 6b1d6761eb81417f371839c1 |
+- Backlog now empty. 3-day review for 029/030 vs the ~40 s videos: 12-16.
