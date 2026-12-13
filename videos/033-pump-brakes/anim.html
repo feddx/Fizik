@@ -97,7 +97,7 @@ const ANG = (() => { const n = Math.ceil(END * 240) + 2, a = new Float32Array(n)
 const angAt = t => ANG[clampv(Math.floor(t * 240), 0, ANG.length - 1)];
 
 // ---- ambient oncoming traffic (left lane) ----
-const AMBP = [[1.4, 0], [5.2, 3], [8.2, 5], [11.0, 2], [13.3, 6], [15.0, 7], [18.4, 3], [20.3, 1], [23.0, 5], [25.2, 6], [27.6, 7], [30.2, 2], [33.4, 4], [34.8, 1], [37.2, 6], [39.5, 3], [41.6, 7]];
+const AMBP = [[1.7, 0], [6.4, 5], [16.2, 7], [19.8, 3], [24.2, 5], [29.0, 2], [33.4, 4], [41.2, 6]];
 
 // ================= WORLD DRAWING =================
 const POLES = [], TREES = [];
@@ -194,7 +194,6 @@ function drawCar(colHex, s, t, al, o = {}) {
 // car states
 function heroState(t) {
   const st = ST(t), id = st.id, d = pedalD(t); let al = 1;
-  const old = (t >= 7.7 && t < 14.0 && t >= 9.9) || (id === 'B');
   const oldMorph = t >= 8.6 && t < 9.9;                       // the hero turns into an old car under the "OLD CARS" chip
   return {s: {w: st.hw, p: st.hp, h: st.hh, br: d > .15 ? 1 : 0, bob: -1.4 * d * (id === 'A' || id === 'D' ? 1 : .5)}, old: id === 'B' || oldMorph, lock: id === 'B' && t >= 10.15, st};
 }
@@ -210,13 +209,13 @@ function worldItems(t, items) {
   const hs = heroState(t), ls = leadState(t);
   items.push({k: hs.s.w - hs.s.p, f: () => drawCar(hs.old ? OLD_COL : HERO_COL, hs.s, t, 1, {hero: 1, old: hs.old, lock: hs.lock})});
   items.push({k: ls.w - ls.p, f: () => drawCar(LEAD_COL, ls, t, 1, {})});
-  for (const [tp, ci] of AMBP) { const p = 60 - 70 * (t - tp) + seg.h0; if (Math.abs(t - tp) > 6) continue; items.push({k: -LANE - p, f: () => drawCar(PAL[ci], {w: -LANE, p, h: Math.PI, br: 0}, t, 1, {onc: 1})}); }
+  for (const [tp, ci] of AMBP) { const p = 60 - 70 * (t - tp) + seg.h0; if (Math.abs(t - tp) > 3.2) continue; items.push({k: -LANE - p, f: () => drawCar(PAL[ci], {w: -LANE, p, h: Math.PI, br: 0}, t, 1, {onc: 1})}); }
   sceneryItems(items, t);
 }
 // skid marks laid by the locked rear wheels (old car, #B)
 function skids(t) {
   const st = ST(t); if (st.id !== 'B' || t < 10.2) return; const p0 = SEGS[1].hp[Math.floor((10.2 - SEGS[1].t0) / DT)], p1 = st.hp - 21;
-  if (p1 <= p0) return; g.save(); for (const w of [LANE - 12, LANE + 12]) { glowStroke('rgba(255,255,255,.18)', 9 * CM.K * .9, 0); g.beginPath(); line3([w, p0, 0], [w, p1, 0]); g.stroke(); g.shadowBlur = 0; g.strokeStyle = 'rgba(2,3,6,.95)'; g.lineWidth = 6 * CM.K * .9; g.beginPath(); line3([w, p0, 0], [w, p1, 0]); g.stroke(); }
+  if (p1 <= p0) return; g.save(); for (const w of [LANE - 12, LANE + 12]) { glowStroke('rgba(255,255,255,.22)', 12 * CM.K * .9, 0); g.beginPath(); line3([w, p0, 0], [w, p1, 0]); g.stroke(); g.shadowBlur = 0; g.strokeStyle = 'rgba(2,3,6,.95)'; g.lineWidth = 8.5 * CM.K * .9; g.beginPath(); line3([w, p0, 0], [w, p1, 0]); g.stroke(); }
   // smoke puffs at the rear wheels
   if (st.hv > 1) for (let i = 0; i < 6; i++) { const u = mod(t * 2 + i / 6, 1), q = P3(LANE + (i % 2 ? 12 : -12), st.hp - 24 - u * 34, 6 + u * 24); g.fillStyle = `rgba(210,215,230,${.28 * (1 - u)})`; g.beginPath(); g.arc(q.x, q.y, (7 + 12 * u) * CM.K, 0, 7); g.fill(); }
   g.restore();
@@ -227,12 +226,12 @@ function kfe(t, k) {
   return k[k.length - 1].slice(1);
 }
 // ---- camera ----
-const CAMK = [[0, 2.3, 1040], [9.85, 1.95, 1040], [9.95, 1.95, 1040], [10.5, 2.0, 1040], [13.9, 2.0, 1040], [14.05, 1.38, 1040], [21.45, 1.38, 1040], [21.55, 1.5, 1040], [26.35, 1.5, 1040],
-  [26.45, 2.0, 1040], [32.35, 2.0, 1040], [32.5, 2.3, 1040], [38.9, 2.3, 1040], [40.6, 2.3, 1040]];
+const CAMK = [[0, 3.0, 1050], [4.8, 2.85, 1050], [9.85, 2.6, 1050], [9.95, 2.4, 1050], [13.9, 2.4, 1050], [14.05, 1.8, 1050], [21.45, 1.8, 1050], [21.55, 1.8, 1050], [26.35, 1.8, 1050],
+  [26.45, 2.4, 1050], [32.35, 2.4, 1050], [32.5, 2.6, 1050], [40.6, 2.6, 1050]];
 function camera(t) {
-  const st = ST(t); let [K, cy] = kfe(t, CAMK); if (t < 4.8) K = lerp(2.3, 2.1, ease(prog(t, 0, 4.8)));
+  const st = ST(t); let [K, cy] = kfe(t, CAMK);
   // keep both cars in frame: pull back if they are far apart
-  const fp = (st.hp + st.lp) / 2;
+  const fp = (st.lp - st.hp > 170) ? st.hp + 85 : (st.hp + st.lp) / 2;      // far lead: follow the hero, the lead rolls into frame
   CM = {K, fw: 32, fp, cy, ox: 0, oy: 0}; return CM;
 }
 function dip(t) { let a = 0; for (const c of [9.9, 14.0, 21.5, 26.4, 32.4]) a = Math.max(a, clampv(1.9 - Math.abs(t - c) / .1, 0, 1)); return a; }
@@ -324,16 +323,16 @@ function stopPanel(t) {
   g.save(); g.globalAlpha *= a; card(BX, BY, BW, PH, P.line, 'STOP DISTANCE');
   const x0 = BX + 24, mw = BW - 48;
   g.strokeStyle = P.soft; g.lineWidth = 3; g.beginPath(); g.moveTo(x0, BY + 52); g.lineTo(x0, BY + 200); g.stroke();
-  text('BRAKES ON', x0 + 4, BY + 214, 18, P.soft, {align: 'left', weight: 600, shadow: false});
+  text('BRAKES ON', x0 + 10, BY + 214, 18, P.soft, {align: 'left', weight: 600, shadow: false});
   const redFrac = t < 30 ? ease(prog(t, 22.3, 25.6)) : 1;
   const redA = aD > .01 && t < 30 ? 1 : .35;
   // red bar: pumping
-  text('PUMPING', x0, BY + 70, 22, RED, {align: 'left', weight: 600, shadow: false, alpha: redA});
+  text('PUMPING', x0 + 10, BY + 70, 22, RED, {align: 'left', weight: 600, shadow: false, alpha: redA});
   g.save(); g.globalAlpha *= redA; g.fillStyle = 'rgba(255,59,59,.15)'; rr(x0 + 6, BY + 82, mw, 34, 12); g.fill(); g.shadowColor = RED; g.shadowBlur = 14; g.fillStyle = RED; rr(x0 + 6, BY + 82, Math.max(8, mw * redFrac), 34, 12); g.fill(); g.restore();
   if (t > 25.0 && t < 26.4) text('LONGER', x0 + mw - 6, BY + 99, 22, '#1b0a0a', {align: 'right', shadow: false});
   if (t >= 36) {
     const gs = ST(t), full = SEGS[5].tr[SEGS[5].n - 1], frac = full > 0 ? clampv(gs.tr / full, 0, 1) : 0; const gw = mw * .56 * frac;
-    text('STOMP + STAY + STEER', x0, BY + 140, 22, GRN, {align: 'left', weight: 600, shadow: false});
+    text('STOMP + STAY + STEER', x0 + 10, BY + 140, 22, GRN, {align: 'left', weight: 600, shadow: false});
     g.fillStyle = 'rgba(77,255,154,.14)'; rr(x0 + 6, BY + 152, mw * .56, 34, 12); g.fill(); g.save(); g.shadowColor = GRN; g.shadowBlur = 14; g.fillStyle = GRN; rr(x0 + 6, BY + 152, Math.max(8, gw), 34, 12); g.fill(); g.restore();
     if (t > 39.1) text('SHORTER', x0 + 6 + mw * .56 + 10, BY + 169, 24, GRN, {align: 'left', shadow: false, alpha: easeOut(prog(t, 39.1, 39.4))});
   }
@@ -381,8 +380,8 @@ function speaker(t) {
 }
 function outl(s, x, y, size, col, a) { if (a <= 0) return; g.save(); g.globalAlpha *= a; g.font = `700 ${size}px Fredoka`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.strokeStyle = 'rgba(4,5,7,.92)'; g.lineWidth = size * .22; g.strokeText(s, x, y); g.restore(); text(s, x, y, size, col, {shadow: false, alpha: a}); }
 function steerArrow(t, ok) {
-  const st = ST(t), q = P3(st.hw, st.hp, 70); const x = q.x, y = q.y - 40;
-  g.save(); g.translate(x, y); const col = ok ? GRN : GREY; g.globalAlpha *= ok ? 1 : .9;
+  const st = ST(t), q = P3(st.hw, st.hp, 0); const x = q.x + 150, y = q.y - 10;
+  g.save(); g.translate(x, y); g.scale(1.6, 1.6); const col = ok ? GRN : GREY; g.globalAlpha *= ok ? 1 : .9;
   glowStroke(col, 9, ok ? 14 : 0); g.beginPath(); g.arc(0, 40, 54, -2.5, -.55); g.stroke();
   g.fillStyle = col; g.beginPath(); const a = -.55, ex = Math.cos(a) * 54, ey = 40 + Math.sin(a) * 54; g.moveTo(ex + 16, ey - 2); g.lineTo(ex - 6, ey - 18); g.lineTo(ex - 8, ey + 10); g.closePath(); g.fill();
   if (!ok) { glowStroke(RED, 8, 12); g.beginPath(); g.moveTo(-34, 0); g.lineTo(34, 80); g.stroke(); }
@@ -416,17 +415,13 @@ function ui(t) {
       text(w, 0, 0, size, act ? (i === 1 ? P.line : P.acc) : P.soft, {shadow: false}); g.restore(); }); }
   // in-world callouts
   if (t >= 12.0 && t < 13.95) { const a = fin(12.0, 13.95); g.save(); g.globalAlpha *= a; steerArrow(t, 0); const st = ST(t), q = P3(st.hw, st.hp, 70); g.restore();
-    const q2 = P3(LANE, ST(t).hp, 95); g.save(); g.globalAlpha *= a; tag("CAN'T STEER", q2.x - 20, q2.y - 130, {col: RED}); g.restore(); }
-  if (t >= 37.4 && t < 40.4) { const a = fin(37.4, 40.4); g.save(); g.globalAlpha *= a; steerArrow(t, 1); g.restore(); }
-  { const a = easeOut(prog(t, 39.3, 39.6)) * (1 - prog(t, 40.2, 40.5)); if (a > 0) { const st = ST(t), q = P3(st.hw, st.hp, 90); check(q.x - 10, q.y - 90, 52, GRN, a, .8 + .2 * back(prog(t, 39.3, 39.7))); } }
-  { const a = easeOut(prog(t, 3.2, 3.5)) * (1 - prog(t, 5.0, 5.4)); if (a > 0) { const st = ST(t), q = P3(st.hw, st.hp, 80); xmark(q.x - 10, q.y - 90, 40, RED, a, .8 + .2 * back(prog(t, 3.2, 3.6))); } }
-}
+    const q2 = P3(LANE, ST(t).hp, 0); g.save(); g.globalAlpha *= a; tag("CAN'T STEER", q2.x - 20, q2.y - 105, {col: RED}); g.restore(); }
+  if (t >= 37.4 && t < 39.4) { const a = fin(37.4, 39.4); g.save(); g.globalAlpha *= a; steerArrow(t, 1); g.restore(); }
+  { const a = easeOut(prog(t, 39.3, 39.6)) * (1 - prog(t, 40.2, 40.5)); if (a > 0) { const st = ST(t), q = P3(st.hw, st.hp, 0); check(q.x + 150, q.y + 60, 52, GRN, a, .8 + .2 * back(prog(t, 39.3, 39.7))); } }
+  }
 const HEATC = '#e8c97a';
 const ACT = [[0, 'explain'], [3.1, 'shrug'], [5.3, 'explain'], [7.6, 'point'], [10.1, 'shock'], [13.5, 'explain'], [14.0, 'point'], [17.3, 'explain'], [21.7, 'hips'], [26.5, 'press'], [31.3, 'pointUp'], [32.5, 'point'], [36.1, 'hold'], [39.0, 'thumb'], [40.4, 'wave']];
 const front = (t, talk, pose) => actor(190, 1760, S, t, pose, {face: 1, talk});
-function sceneT(t) {
-  land(t); camera(t); land(t);
-}
 function world(t) {
   camera(t); land(t); skids(t);
   const items = []; worldItems(t, items); items.sort((u, v) => u.k - v.k); items.forEach(it => it.f());

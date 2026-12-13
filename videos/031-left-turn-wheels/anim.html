@@ -49,7 +49,7 @@ function kfe(t, k) {
   return k[k.length - 1].slice(1);
 }
 // camera keys: [t, K, fw, fp, cy]
-const CAMK = [[0, 2.35, 54, -36, 950], [5.3, 2.35, 54, -36, 950], [7.6, 2.5, 40, -34, 930], [8.4, 2.5, 40, -34, 930], [9.6, 3.0, 28, -36, 920], [12.4, 3.0, 28, -36, 920], [13.3, 2.45, 28, -70, 900], [18.4, 2.45, 28, -70, 900],
+const CAMK = [[0, 3.1, 52, -10, 900], [5.3, 3.1, 52, -10, 900], [7.6, 2.7, 40, -34, 930], [8.4, 2.7, 40, -34, 930], [9.6, 3.5, 28, -24, 900], [12.4, 3.5, 28, -24, 900], [13.3, 2.45, 28, -70, 900], [18.4, 2.45, 28, -70, 900],
   [19.2, 2.35, 28, 6, 900], [22.2, 2.35, 28, 6, 900], [22.7, 2.15, -2, 72, 900], [28.6, 2.15, -2, 72, 900], [29.8, 1.95, -4, 72, 900], [32.0, 1.95, -4, 72, 900], [33.0, 2.5, 28, -30, 900], [38.0, 2.5, 28, -30, 900], [39.4, 2.0, -4, 0, 890], [40.6, 2.0, -34, 16, 890],
   [41.6, 1.25, 0, 0, 880], [46.5, 1.25, 0, 0, 880]];
 // ---- scene state ----
@@ -76,7 +76,7 @@ function profS(t) {
   }
   return {w, p, h, st, br};
 }
-function otherS(t) { return {w: PW + LANE, p: P0 - 100 * Math.pow(1 - prog(t, 0, 2.0), 2), h: 0, st: STEER, br: 0}; }
+function otherS(t) { return {w: PW + LANE, p: P0 + 72 - 100 * Math.pow(1 - prog(t, 0, 2.0), 2), h: 0, st: STEER, br: 0}; }
 function behindS(t) {
   let ti; if (t < SEGA) { if (t < 12.3) return null; ti = TI[0]; } else if (t < SEGB) ti = TI[1]; else if (t < SEGF) ti = TI[2]; else return null;
   const pf = t < ti ? P0 - CL + 150 * (t - ti) : P0 - CL + 40 * (1 - Math.exp(-3 * (t - ti)));
@@ -160,9 +160,9 @@ function drawCar(s, o = {}) {
   g.fillStyle = 'rgba(0,0,0,.5)'; quad(wpoly(rect(-37, 37, -23, 23))); g.fill();
   if (br > .3) { g.save(); g.globalCompositeOperation = 'lighter'; const q = P3z(pt(-52, 0), 0), rg = g.createRadialGradient(q.x, q.y, 0, q.x, q.y, 70 * K); rg.addColorStop(0, `rgba(255,40,40,${.4 * br})`); rg.addColorStop(1, 'rgba(255,40,40,0)'); g.fillStyle = rg; g.beginPath(); g.arc(q.x, q.y, 70 * K, 0, 7); g.fill(); g.restore(); }
   const nearRight = F.rw - F.rp > 0;
-  const wheel = (a, b, front) => { const ang = front ? (s.st || 0) : 0, cs = Math.cos(ang), sn = Math.sin(ang), len = 21, wid = 9.5, pts = [[len / 2, -wid / 2], [len / 2, wid / 2], [-len / 2, wid / 2], [-len / 2, -wid / 2]].map(q => pt(a + q[0] * cs - q[1] * sn, b + q[0] * sn + q[1] * cs));
-    g.save(); if (front && o.wcol) { g.shadowColor = o.wcol; g.shadowBlur = 18; } pz(pts, 0, 11, '#2c3140', ['#14171f', '#0c0e14'], front && o.wcol ? o.wcol : 'rgba(235,240,250,.9)', 2.2); g.restore();
-    const f0 = P3z(pt(a - 8 * cs, b - 8 * sn), 11.2), f1 = P3z(pt(a + 9 * cs, b + 9 * sn), 11.2); g.save(); g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = Math.max(2.5, 2.4 * K * .6); g.lineCap = 'round'; g.beginPath(); g.moveTo(f0.x, f0.y); g.lineTo(f1.x, f1.y); g.stroke(); g.restore(); };
+  const wheel = (a, b, front) => { const ang = front ? (s.st || 0) : 0, cs = Math.cos(ang), sn = Math.sin(ang), len = 26, wid = 12.5, pts = [[len / 2, -wid / 2], [len / 2, wid / 2], [-len / 2, wid / 2], [-len / 2, -wid / 2]].map(q => pt(a + q[0] * cs - q[1] * sn, b + q[0] * sn + q[1] * cs));
+    g.save(); if (front && o.wcol) { g.shadowColor = o.wcol; g.shadowBlur = 30; } pz(pts, 0, 13, front && o.wcol ? (o.wcol === GRN ? '#1f8a55' : '#a32424') : '#2c3140', front && o.wcol ? (o.wcol === GRN ? ['#14603b', '#0e4a2d'] : ['#7a1818', '#5c1010']) : ['#14171f', '#0c0e14'], front && o.wcol ? o.wcol : 'rgba(235,240,250,.9)', 3.2); g.restore();
+    const f0 = P3z(pt(a - 10 * cs, b - 10 * sn), 13.2), f1 = P3z(pt(a + 11 * cs, b + 11 * sn), 13.2); g.save(); g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = Math.max(3, 3.4 * K * .6); g.lineCap = 'round'; g.beginPath(); g.moveTo(f0.x, f0.y); g.lineTo(f1.x, f1.y); g.stroke(); g.restore(); };
   const side = sgn => { for (const a of [-22, 22]) wheel(a, sgn * 21.5, a > 0); };
   side(nearRight ? -1 : 1);
   pz(rect(-32, 32, -17, 17), 3, 15, col, [shade(col, .66), shade(col, .5)], 'rgba(244,246,251,.55)');
@@ -179,8 +179,8 @@ function drawCar(s, o = {}) {
 }
 function sceneItems(t, items) {
   const dip = dipAt(t);
-  for (const c of AMB) { const p = 700 - c.v * (t - c.T); if (p < -760 || p > 760) continue; const al = prog(p, 760, 680) * prog(p, -760, -680); items.push({k: c.w - p, f: () => drawCar({w: c.w, p, h: Math.PI, br: 0}, {col: PAL[c.col], al, beamL: 130, beamA: .26})}); }
-  for (const [w, p, h, ci] of WAITING) items.push({k: w - p, f: () => drawCar({w, p, h, br: 1}, {col: PAL[ci], beamL: 70, beamA: .1})});
+  const clr = prog(t, 5.2, 6.4); for (const c of AMB) { if (clr <= 0) break; const p = 700 - c.v * (t - c.T); if (p < -760 || p > 760) continue; const al = prog(p, 760, 680) * prog(p, -760, -680) * clr; items.push({k: c.w - p, f: () => drawCar({w: c.w, p, h: Math.PI, br: 0}, {col: PAL[c.col], al, beamL: 130, beamA: .26})}); }
+  for (const [w, p, h, ci] of WAITING) if (clr > 0) items.push({k: w - p, f: () => drawCar({w, p, h, br: 1}, {col: PAL[ci], beamL: 70, beamA: .1, al: clr})});
   const Q = oncomingQ(t); if (Q) items.push({k: Q.w - Q.p, f: () => drawCar(Q, {col: '#d9c07a', al: Q.al, beamL: 190, beamA: .5, driver: 1})});
   const b = behindS(t); if (b) items.push({k: b.w - b.p, f: () => drawCar(b, {col: '#c65048', al: b.al, driver: 1})});
   const O = otherS(t), oal = 1 - prog(t, 5.5, 6.2); if (t < 6.3) items.push({k: O.w - O.p, f: () => drawCar(O, {col: '#c4a96a', al: oal, wcol: RED, driver: 1})});
@@ -216,8 +216,8 @@ function wheelArc(t) {
   const show = (s, a) => { const F = carFrame(s), st = s.st || 0; if (Math.abs(st) < .06 || a <= 0) return; const K = CM.K, c = F.pt(22 * SC, -21.5 * SC), len = 100;
     g.save(); g.globalAlpha *= a; g.lineCap = 'round';
     const ray = (ang, col, dashed, w) => { const f = [Math.cos(ang), Math.sin(ang)], e = F.pt(22 * SC + f[0] * len, -21.5 * SC + f[1] * len); glowStroke(col, w, 12); if (dashed) g.setLineDash([12, 10]); g.beginPath(); const u = P3(c[0], c[1], 2), v = P3(e[0], e[1], 2); g.moveTo(u.x, u.y); g.lineTo(v.x, v.y); g.stroke(); g.setLineDash([]); };
-    ray(0, 'rgba(244,246,251,.9)', 1, 4); ray(st, RED, 0, 6);
-    glowStroke(RED, 6, 14); g.beginPath(); for (let i = 0; i <= 24; i++) { const an = st * i / 24, q = F.pt(22 * SC + Math.cos(an) * 68, -21.5 * SC + Math.sin(an) * 68), u = P3(q[0], q[1], 2); i ? g.lineTo(u.x, u.y) : g.moveTo(u.x, u.y); } g.stroke(); g.restore(); };
+    ray(0, 'rgba(244,246,251,.9)', 1, 6); ray(st, RED, 0, 11);
+    glowStroke(RED, 13, 18); g.beginPath(); for (let i = 0; i <= 24; i++) { const an = st * i / 24, q = F.pt(22 * SC + Math.cos(an) * 68, -21.5 * SC + Math.sin(an) * 68), u = P3(q[0], q[1], 2); i ? g.lineTo(u.x, u.y) : g.moveTo(u.x, u.y); } g.stroke(); g.restore(); };
   show(Pr, ease(prog(t, 10.5, 11.3)) * (1 - prog(t, 14.2, 14.7)) * (t < SEGA ? 1 : 0));
   if (t >= SEGB && t < 24.4) show(Pr, ease(prog(t, 22.8, 23.3)) * (1 - dipAt(t)));
   if (t < 6.4) show(otherS(t), (1 - prog(t, 5.5, 6.2)) * ease(prog(t, .6, 1.4)));
@@ -257,20 +257,20 @@ function dial(cx, cy, k, ang, col, label, a) {
   g.rotate(ang); g.shadowColor = col; g.shadowBlur = 16; g.fillStyle = '#2c3140'; g.strokeStyle = col; g.lineWidth = 5; rr(-27, -62, 54, 124, 14); g.fill(); g.stroke(); g.shadowBlur = 0;
   g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 3; g.beginPath(); for (let i = -2; i <= 2; i++) { g.moveTo(-20, i * 22); g.lineTo(20, i * 22); } g.stroke();
   glowStroke(col, 7, 12); g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(0, -62); g.lineTo(0, -128); g.moveTo(-17, -108); g.lineTo(0, -128); g.lineTo(17, -108); g.stroke();
-  g.restore(); text(label, 0, 108, 30, col, {shadow: false}); text(Math.round(Math.abs(ang) * 180 / Math.PI) + '°', 96, -96, 34, col, {shadow: false}); g.restore();
+  g.restore(); text(label, 0, 108, Math.min(31 / k, 270 / (label.length * .6)), col, {shadow: false}); text(Math.round(Math.abs(ang) * 180 / Math.PI) + '°', 92, -100, 44, col, {shadow: false}); g.restore();
 }
 function panel(cx, cy, w, h, col = P.line) { g.save(); g.fillStyle = 'rgba(4,5,7,.92)'; glowStroke(col, 4, 18); rr(cx - w / 2, cy - h / 2, w, h, 28); g.fill(); g.stroke(); g.restore(); }
 function shoveCard(t) {
-  const a = easeOut(prog(t, 15.4, 15.8)) * (1 - prog(t, 18.0, 18.4)); if (a <= 0) return; const cx = 540, cy = 565; g.save(); g.globalAlpha *= a; panel(cx, cy, 900, 240);
-  const dx = cx - 320, dy = cy - 6, ang = STEER, u = ease(prog(t, 15.9, 16.6));
-  g.save(); g.translate(dx, dy); g.strokeStyle = 'rgba(244,246,251,.5)'; g.setLineDash([8, 8]); g.lineWidth = 3; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -92); g.stroke(); g.setLineDash([]);
+  const a = easeOut(prog(t, 15.4, 15.8)) * (1 - prog(t, 18.0, 18.4)); if (a <= 0) return; const cx = 540, cy = 565; g.save(); g.globalAlpha *= a; panel(cx, cy, 940, 280);
+  const dx = cx - 340, dy = cy,  ang = STEER, u = ease(prog(t, 15.9, 16.6));
+  g.save(); g.translate(dx, dy); g.scale(1.3, 1.3); g.strokeStyle = 'rgba(244,246,251,.5)'; g.setLineDash([8, 8]); g.lineWidth = 3; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -92); g.stroke(); g.setLineDash([]);
   g.save(); g.rotate(ang * u); g.shadowColor = RED; g.shadowBlur = 14; g.fillStyle = '#2c3140'; g.strokeStyle = RED; g.lineWidth = 5; rr(-22, -48, 44, 96, 12); g.fill(); g.stroke(); g.shadowBlur = 0;
   glowStroke(RED, 7, 12); g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(0, -48); g.lineTo(0, -100 - 12 * u); g.moveTo(-15, -84); g.lineTo(0, -102); g.lineTo(15, -84); g.stroke(); g.restore();
   const pu = .5 + .5 * Math.sin(t * 8); glowStroke(ORG, 9, 14); g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(0, 104 + 6 * pu); g.lineTo(0, 62 + 6 * pu); g.moveTo(-15, 78 + 6 * pu); g.lineTo(0, 60 + 6 * pu); g.lineTo(15, 78 + 6 * pu); g.stroke();
   text('shove', 64, 84, 26, ORG, {shadow: false, align: 'left'}); text('rolls', -52, -96, 26, RED, {shadow: false, align: 'right'}); g.restore();
   const l1 = ease(prog(t, 15.6, 16.1)), l2 = ease(prog(t, 17.2, 17.8));
-  text('a shoved car rolls', cx + 120, cy - 40, 52, P.line, {shadow: false, alpha: l1});
-  text('where its front', cx + 120, cy + 22, 52, P.acc, {shadow: false, alpha: l2}); text('wheels point', cx + 120, cy + 80, 52, P.acc, {shadow: false, alpha: l2});
+  text('a shoved car rolls', cx + 130, cy - 44, 54, P.line, {shadow: false, alpha: l1});
+  text('where its front', cx + 130, cy + 22, 54, P.acc, {shadow: false, alpha: l2}); text('wheels point', cx + 130, cy + 86, 54, P.acc, {shadow: false, alpha: l2});
   g.restore();
 }
 function bookIcon(x, y, k) {
@@ -337,17 +337,17 @@ function worldUI(t) {
 }
 function dials(t) {
   const Pr = profS(t); const hk = ease(prog(t, .4, 1.0)) * (1 - prog(t, 5.0, 5.5));
-  if (hk > 0) { dial(290, 1085, .56, 0, GRN, 'STRAIGHT', hk); dial(790, 1085, .56, STEER, RED, 'TURNED', hk * (1 - prog(t, 5.5, 6.2))); }
+  if (hk > 0) { dial(280, 1100, .75, 0, GRN, 'STRAIGHT', hk); dial(800, 1100, .75, STEER, RED, 'TURNED 29°', hk * (1 - prog(t, 5.5, 6.2))); }
   const a1 = ease(prog(t, 9.0, 9.6)) * (1 - prog(t, 14.2, 14.7));
-  if (a1 > 0) dial(900, 1100, .72, Pr.st, Math.abs(Pr.st) > .05 ? RED : GRN, Math.abs(Pr.st) > .05 ? 'WHEELS TURNED' : 'WHEELS STRAIGHT', a1);
+  if (a1 > 0) dial(880, 1100, .8, Pr.st, Math.abs(Pr.st) > .05 ? RED : GRN, Math.abs(Pr.st) > .05 ? 'TURNED' : 'STRAIGHT', a1);
   const a2 = ease(prog(t, 19.7, 20.2)) * (1 - dipAt(t)) * (t < SEGB ? 1 : 0);
-  if (a2 > 0) dial(900, 1100, .72, 0, GRN, 'WHEELS STRAIGHT', a2);
+  if (a2 > 0) dial(880, 1100, .8, 0, GRN, 'STRAIGHT', a2);
   const a3 = ease(prog(t, 22.9, 23.4)) * (1 - dipAt(t)) * (t >= SEGB && t < 32.4 ? 1 : 0);
-  if (a3 > 0) dial(900, 1100, .72, STEER, RED, 'WHEELS TURNED', a3);
+  if (a3 > 0) dial(880, 1100, .8, STEER, RED, 'TURNED', a3);
   const a4 = ease(prog(t, 33.5, 34.0)) * (1 - prog(t, 38.5, 38.9));
-  if (a4 > 0) dial(900, 1100, .72, 0, GRN, 'WHEELS STRAIGHT', a4);
+  if (a4 > 0) dial(880, 1100, .8, 0, GRN, 'STRAIGHT', a4);
   const a5 = ease(prog(t, 38.8, 39.2)) * (1 - prog(t, 40.2, 40.7));
-  if (a5 > 0) dial(900, 1100, .72, Pr.st, GRN, 'TURN WHEN GOING', a5);
+  if (a5 > 0) dial(880, 1100, .8, Pr.st, GRN, 'TURN NOW', a5);
 }
 function front(t, talk, pose) { return actor(190, 1760, S, t, pose, {face: 1, talk}); }
 function sceneT(t) {
