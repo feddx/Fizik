@@ -30,8 +30,8 @@ function kfe(t, k) {
   for (let i = 1; i < k.length; i++) if (t < k[i][0]) { const u = ease((t - k[i - 1][0]) / (k[i][0] - k[i - 1][0])), a = k[i - 1], b = k[i]; return a.slice(1).map((v, j) => lerp(v, b[j + 1], u)); }
   return k[k.length - 1].slice(1);
 }
-const CAMK = [[0, 1, 50, 40, 1030], [6.2, 1, 50, 40, 1030], [7.1, 1.18, 20, 90, 1050], [13.3, 1.18, 20, 90, 1050], [14.3, 1, 50, 40, 1030], [18.9, 1, 50, 40, 1030], [19.9, 1.6, 238, 22, 820],
-  [27.9, 1.6, 238, 22, 820], [28.9, 1, 50, 40, 1030], [END, 1, 50, 40, 1030]];
+const CAMK = [[0, 1, 50, 40, 1030], [6.2, 1, 50, 40, 1030], [7.1, 1.18, 20, 90, 1050], [13.3, 1.18, 20, 90, 1050], [14.3, 1, 50, 40, 1030], [18.9, 1, 50, 40, 1030], [19.9, 1.45, 282, 30, 840],
+  [27.9, 1.45, 282, 30, 840], [28.9, 1, 50, 40, 1030], [END, 1, 50, 40, 1030]];
 const ANGK = [[0, -32], [13.8, -32], [15.2, 18], [45.7, 18], [46.8, -26], [END, -26]];
 // ---- acting ----
 const ACT = [[0, 'point'], [3.4, 'explain'], [6.6, 'shock'], [13.5, 'think'], [14.1, 'explain'], [15.0, 'point'], [18.2, 'thumb'], [19.2, 'press'], [23.0, 'explain'], [28.3, 'point'], [32.0, 'hold'],
@@ -45,16 +45,16 @@ function cr(pts, closed) {
 }
 const poly = (pts, close) => { g.beginPath(); pts.forEach((q, i) => i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y)); if (close) g.closePath(); };
 // ---- anatomy (head-local coords, facing right, y down) ----
-const HEAD = [[-85, 110], [-120, 60], [-140, -10], [-143, -80], [-110, -160], [-50, -208], [20, -218], [80, -195], [115, -150], [126, -110], [126, -72], [134, -45], [143, -20], [165, 5], [190, 28], [200, 38],
-  [192, 50], [170, 56], [162, 62], [163, 74], [170, 88], [160, 98], [166, 110], [157, 128], [155, 150], [145, 172], [120, 186], [80, 186], [40, 170], [-10, 150], [-60, 128]];
-const NOSE_P = [[176, 56], [165, 32], [140, 12], [105, 2], [65, -4], [30, 0], [14, 14]];
-const THR_H = [[14, 14], [12, 60], [12, 95]], THR_B = [[12, 130], [12, 215]];
-const SOFT = [[143, -20], [165, 5], [190, 28], [200, 38], [192, 50], [170, 56], [150, 32], [138, -6]];
-const PASS_W = 30, THR_W = 50;
+const HEAD = [[-70, 105], [-105, 60], [-122, -10], [-122, -80], [-92, -150], [-40, -196], [25, -205], [80, -182], [112, -138], [122, -100], [126, -78], [122, -62], [130, -38], [146, -8], [176, 22], [212, 44],
+  [208, 56], [190, 62], [170, 62], [165, 70], [168, 84], [176, 96], [165, 106], [170, 116], [160, 132], [162, 150], [150, 172], [122, 184], [80, 180], [40, 165], [-10, 148], [-50, 128]];
+const NOSE_P = [[188, 60], [178, 40], [150, 16], [110, 4], [70, -2], [32, 4], [10, 16]];
+const THR_H = [[10, 16], [0, 60], [-5, 95]], THR_B = [[-5, 130], [-5, 215]];
+const SOFT = [[146, -8], [176, 22], [212, 44], [208, 56], [190, 62], [170, 62], [155, 34], [142, 2]];
+const PASS_W = 22, THR_W = 38;
 function passPts() { return NOSE_P.map(p => hp(...p)); }
 function thrPts() { return [...THR_H.map(p => hp(...p)), ...THR_B.map(p => bp(...p))]; }
-function bloodA() { return [hp(152, 28), hp(120, 8), hp(80, 0), hp(40, 2), hp(16, 14), hp(12, 60), hp(12, 95), bp(12, 130), bp(12, 215)]; }
-function bloodB() { return [hp(152, 28), hp(162, 36), hp(170, 48), hp(176, 58)]; }
+function bloodA() { return [hp(160, 38), hp(130, 12), hp(90, 2), hp(50, 2), hp(14, 16), hp(0, 60), hp(-5, 95), bp(-5, 130), bp(-5, 215)]; }
+function bloodB() { return [hp(160, 38), hp(172, 46), hp(182, 54), hp(188, 62)]; }
 function polyAt(pts, u) { let L = 0; const seg = []; for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y); seg.push(d); L += d; }
   let d = u * L; for (let i = 0; i < seg.length; i++) { if (d <= seg[i]) { const k = d / seg[i]; return {x: lerp(pts[i].x, pts[i + 1].x, k), y: lerp(pts[i].y, pts[i + 1].y, k)}; } d -= seg[i]; } return pts[pts.length - 1]; }
 // ---- background: wall + floor ----
@@ -88,9 +88,9 @@ function headDraw(t) {
   g.fillStyle = 'rgb(22,29,48)'; glowStroke(P.line, 4, 14); cr(hpts, true); g.fill(); g.stroke(); g.shadowBlur = 0;
   // cheek/face hints: ear, eye, brow, mouth
   glowStroke(P.soft, 3, 4); const e0 = hp(-50, -6); g.beginPath(); g.arc(e0.x, e0.y, 24 * sc, -2.0 + ANG, 2.2 + ANG); g.stroke();
-  const ey = hp(100, -62); g.fillStyle = P.line; g.shadowColor = '#fff'; g.shadowBlur = 8; g.beginPath(); g.arc(ey.x, ey.y, 6.5 * sc, 0, 7); g.fill(); g.shadowBlur = 0;
-  glowStroke(P.soft, 3, 0); g.beginPath(); const b0 = hp(84, -86), b1 = hp(118, -92); g.moveTo(b0.x, b0.y); g.lineTo(b1.x, b1.y); g.stroke();
-  const m0 = hp(166, 99), m1 = hp(128, 104); g.beginPath(); g.moveTo(m0.x, m0.y); g.lineTo(m1.x, m1.y); g.stroke();
+  const ey = hp(98, -54); g.fillStyle = P.line; g.shadowColor = '#fff'; g.shadowBlur = 8; g.beginPath(); g.arc(ey.x, ey.y, 6.5 * sc, 0, 7); g.fill(); g.shadowBlur = 0;
+  glowStroke(P.soft, 3, 0); g.beginPath(); const b0 = hp(82, -80), b1 = hp(114, -86); g.moveTo(b0.x, b0.y); g.lineTo(b1.x, b1.y); g.stroke();
+  const m0 = hp(170, 100), m1 = hp(132, 104); g.beginPath(); g.moveTo(m0.x, m0.y); g.lineTo(m1.x, m1.y); g.stroke();
   // cutaway tubes: nose passage + throat
   const pp = passPts(), tp = thrPts();
   glowStroke('rgba(244,246,251,.8)', (PASS_W + 7) * sc, 6); cr(pp, false); g.stroke(); glowStroke('rgba(244,246,251,.8)', (THR_W + 7) * sc, 6); cr(tp, false); g.stroke();
@@ -102,17 +102,17 @@ function noseMarks(t) {
   const sc = SC();
   const bonyA = ease(prog(t, 21.8, 22.1)) * (1 - prog(t, 28.0, 28.6)), softA = ease(prog(t, 19.9, 20.3)) * (1 - prog(t, 28.0, 28.6));
   if (softA > 0) { g.save(); const pl = .75 + .25 * Math.sin(t * 6); g.globalAlpha = softA; const sp = SOFT.map(p => hp(...p)); g.fillStyle = `rgba(255,138,61,${.22 * pl})`; poly(sp, 1); g.fill();
-    glowStroke(P.acc, 5 * Math.max(.7, CM.K * .8), 16); g.beginPath(); [[143, -20], [165, 5], [190, 28], [200, 38], [192, 50], [170, 56]].forEach(([x, y], i) => { const q = hp(x, y); i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y); }); g.stroke(); g.restore(); }
-  if (bonyA > 0) { g.save(); g.globalAlpha = bonyA; glowStroke(ICEC, 7 * Math.max(.7, CM.K * .8), 16); g.beginPath(); [[126, -72], [134, -45], [143, -20]].forEach(([x, y], i) => { const q = hp(x, y); i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y); }); g.stroke(); g.restore(); }
+    glowStroke(P.acc, 5 * Math.max(.7, CM.K * .8), 16); g.beginPath(); [[146, -8], [176, 22], [212, 44], [208, 56], [190, 62], [170, 62]].forEach(([x, y], i) => { const q = hp(x, y); i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y); }); g.stroke(); g.restore(); }
+  if (bonyA > 0) { g.save(); g.globalAlpha = bonyA; glowStroke(ICEC, 7 * Math.max(.7, CM.K * .8), 16); g.beginPath(); [[122, -62], [130, -38], [146, -8]].forEach(([x, y], i) => { const q = hp(x, y); i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y); }); g.stroke(); g.restore(); }
 }
 function vessels(t) {
   const bl = bleedAmt(t), act = Math.max(ease(prog(t, 23.8, 24.5)) * (1 - prog(t, 28.0, 28.6)), .0), a = Math.max(act, bl * .45);
   if (a <= .02) return; const sc = SC(), pl = .7 + .3 * Math.sin(t * 7);
-  const br = [[[128, 40], [150, 28], [172, 38]], [[150, 28], [146, 8], [132, -2]], [[150, 28], [162, 12], [178, 14]], [[146, 8], [160, -4]], [[132, 40], [118, 32]]];
+  const br = [[[138, 44], [160, 36], [182, 46]], [[160, 36], [156, 14], [142, 4]], [[160, 36], [172, 20], [188, 22]], [[156, 14], [170, 2]], [[142, 46], [128, 38]]];
   g.save(); g.globalAlpha = a * (.6 + .4 * pl); glowStroke(VES, 3.4 * Math.max(.8, CM.K * .8), 14);
   for (const b of br) { g.beginPath(); b.forEach(([x, y], i) => { const q = hp(x, y); i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y); }); g.stroke(); }
-  g.fillStyle = VES; for (const [x, y] of [[150, 28], [146, 8], [162, 12]]) { const q = hp(x, y); g.beginPath(); g.arc(q.x, q.y, 4.6 * sc / 1.25, 0, 7); g.fill(); }
-  if (act > .1) { const q = hp(150, 28); g.globalAlpha = act * .5 * pl; g.strokeStyle = VES; g.lineWidth = 3; g.beginPath(); g.arc(q.x, q.y, (46 + 8 * Math.sin(t * 6)) * sc / 1.25, 0, 7); g.stroke(); }
+  g.fillStyle = VES; for (const [x, y] of [[160, 36], [156, 14], [172, 20]]) { const q = hp(x, y); g.beginPath(); g.arc(q.x, q.y, 4.6 * sc / 1.25, 0, 7); g.fill(); }
+  if (act > .1) { const q = hp(160, 36); g.globalAlpha = act * .5 * pl; g.strokeStyle = VES; g.lineWidth = 3; g.beginPath(); g.arc(q.x, q.y, (46 + 8 * Math.sin(t * 6)) * sc / 1.25, 0, 7); g.stroke(); }
   g.restore();
 }
 // ---- blood (stylized lines + beads, no gore) ----
@@ -125,9 +125,9 @@ function bleed(t) {
     for (let k = 0; k < n; k++) { const u = mod(t * spd + k / n, 1), q = polyAt(pts, u); g.fillStyle = '#ff6a74'; g.shadowColor = BLOOD; g.shadowBlur = 14; g.beginPath(); g.arc(q.x, q.y, (wid * .75) * sc / 1.0, 0, 7); g.fill(); }
     g.restore(); };
   flow(bloodA(), wA, 9, 8, .32); flow(bloodB(), wB, 8, 2, .5);
-  if (wB > .02) { const n = hp(176, 58), tis = {x: n.x + 14 * sc / 1.25, y: n.y + 170 * CM.K};
+  if (wB > .02) { const n = hp(188, 62), tis = {x: n.x + 14 * sc / 1.25, y: n.y + 130 * CM.K};
     g.save(); g.globalAlpha = wB; g.fillStyle = 'rgba(244,246,251,.16)'; glowStroke(P.soft, 3, 6); rr(tis.x - 70 * CM.K, tis.y, 140 * CM.K, 26 * CM.K, 12); g.fill(); g.stroke();
-    for (let k = 0; k < 3; k++) { const u = mod(t * 1.15 + k / 3, 1), y = n.y + 6 + u * u * 160 * CM.K, x = n.x + 3 * k - 3; g.globalAlpha = wB * (1 - .5 * u); g.shadowColor = BLOOD; g.shadowBlur = 12; g.fillStyle = '#ff5a66';
+    for (let k = 0; k < 3; k++) { const u = mod(t * 1.15 + k / 3, 1), y = n.y + 6 + u * u * 118 * CM.K, x = n.x + 3 * k - 3; g.globalAlpha = wB * (1 - .5 * u); g.shadowColor = BLOOD; g.shadowBlur = 12; g.fillStyle = '#ff5a66';
       g.beginPath(); g.moveTo(x, y - 12 * CM.K); g.quadraticCurveTo(x + 8 * CM.K, y, x, y + 7 * CM.K); g.quadraticCurveTo(x - 8 * CM.K, y, x, y - 12 * CM.K); g.fill(); }
     g.restore(); }
 }
@@ -144,11 +144,11 @@ function cap(a, b, w, fill, stroke) { g.save(); g.lineCap = 'round'; g.lineJoin 
 function handDraw(t) {
   const inA = ease(prog(t, 19.35, 19.95)), out = ease(prog(t, 45.7, 46.4)), dx = 90 * (1 - inA) + 110 * out, sq = 6 * ease(prog(t, 19.95, 20.4)) + 1.5 * Math.sin(t * 5) * (t > 20.4 ? 1 : 0);
   if (inA <= 0 || out >= 1) return; g.save(); g.globalAlpha = Math.min(1, inA * 1.5) * (1 - out);
-  const H = (x, y) => hp(x + dx, y), F = 'rgb(58,40,36)', Sk = P.acc;
-  cap(H(420, 90), H(318, 40), 54, F, Sk);
-  cap(H(330, 36), H(290, 20), 74, F, Sk);
-  cap(H(285, 96 - sq), H(188, 52 - sq * .5), 26, F, Sk);
-  cap(H(280, -30 + sq), H(186, 14 + sq * .5), 24, F, Sk);
+  const H = (x, y) => hp(x + dx, y), F = 'rgba(66,44,38,.88)', Sk = P.acc;
+  cap(H(440, 150), H(340, 70), 40, F, Sk);
+  cap(H(345, 62), H(318, 36), 52, F, Sk);
+  cap(H(318, 80 - sq), H(222, 60 - sq * .5), 18, F, Sk);
+  cap(H(312, -8 + sq), H(222, 30 + sq * .5), 17, F, Sk);
   g.restore();
 }
 // ---- cards, chips, icons ----
@@ -221,18 +221,18 @@ function recapCard(t) {
   g.restore();
 }
 function mouthFx(t) {
-  const a = ease(prog(t, 32.1, 32.5)) * (1 - prog(t, 34.9, 35.3)); if (a <= 0) return; const q = hp(166, 99), r = hp(232, 99), ang = Math.atan2(q.y - r.y, q.x - r.x);
-  chev(r.x, r.y, 3, ang, t, AIR, {size: 15, gap: 32, lw: 6, al: a}); const n = hp(184, 40); g.save(); g.globalAlpha = a; noIcon(n.x + 60 * CM.K, n.y - 20 * CM.K, 22 * CM.K); g.restore();
+  const a = ease(prog(t, 32.1, 32.5)) * (1 - prog(t, 34.9, 35.3)); if (a <= 0) return; const q = hp(170, 100), r = hp(236, 100), ang = Math.atan2(q.y - r.y, q.x - r.x);
+  chev(r.x, r.y, 3, ang, t, AIR, {size: 15, gap: 32, lw: 6, al: a}); const n = hp(200, 52); g.save(); g.globalAlpha = a; noIcon(n.x + 64 * CM.K, n.y - 24 * CM.K, 24 * CM.K); g.restore();
 }
 function pressureFx(t) {
-  const a = ease(prog(t, 26.35, 26.7)) * (1 - prog(t, 27.9, 28.3)); if (a <= 0) return; const q = hp(168, 38), r = hp(236, 44), ang = Math.atan2(q.y - r.y, q.x - r.x);
+  const a = ease(prog(t, 26.35, 26.7)) * (1 - prog(t, 27.9, 28.3)); if (a <= 0) return; const q = hp(205, 50), r = hp(275, 56), ang = Math.atan2(q.y - r.y, q.x - r.x);
   chev(r.x, r.y, 3, ang, t, P.acc, {size: 13, gap: 26, lw: 6, al: a});
 }
 function noseTags(t) {
   const sA = ease(prog(t, 19.95, 20.3)) * (1 - prog(t, 23.1, 23.5)), bA = ease(prog(t, 21.85, 22.2)) * (1 - prog(t, 23.1, 23.5));
-  if (sA > 0) { const q = hp(178, 28), tx = q.x + 150, ty = q.y + 150; g.save(); g.globalAlpha *= sA; glowStroke(P.acc, 3, 8); g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(tx, ty); g.stroke(); tag('SOFT PART', tx, ty, {col: P.acc}); g.restore(); }
-  if (bA > 0) { const q = hp(134, -48), tx = q.x - 200, ty = q.y - 40; g.save(); g.globalAlpha *= bA; glowStroke(ICEC, 3, 8); g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(tx + 90, ty); g.stroke(); tag('BONY BRIDGE', tx, ty, {col: ICEC}); g.restore(); }
-  const vA = ease(prog(t, 24.0, 24.4)) * (1 - prog(t, 26.2, 26.6)); if (vA > 0) { const q = hp(146, 8), tx = q.x - 190, ty = q.y - 120; g.save(); g.globalAlpha *= vA; glowStroke(VES, 3, 8); g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(tx + 90, ty); g.stroke(); tag('BLOOD VESSELS', tx, ty, {col: VES}); g.restore(); }
+  if (sA > 0) { const q = hp(190, 40), tx = q.x + 120, ty = q.y - 190; g.save(); g.globalAlpha *= sA; glowStroke(P.acc, 3, 8); g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(tx, ty); g.stroke(); tag('SOFT PART', tx, ty, {col: P.acc}); g.restore(); }
+  if (bA > 0) { const q = hp(128, -48), tx = q.x - 230, ty = q.y - 60; g.save(); g.globalAlpha *= bA; glowStroke(ICEC, 3, 8); g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(tx + 90, ty); g.stroke(); tag('BONY BRIDGE', tx, ty, {col: ICEC}); g.restore(); }
+  const vA = ease(prog(t, 24.0, 24.4)) * (1 - prog(t, 26.2, 26.6)); if (vA > 0) { const q = hp(156, 14), tx = q.x - 230, ty = q.y - 150; g.save(); g.globalAlpha *= vA; glowStroke(VES, 3, 8); g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(tx + 90, ty); g.stroke(); tag('BLOOD VESSELS', tx, ty, {col: VES}); g.restore(); }
 }
 // ---- UI ----
 function ui(t) {
@@ -260,7 +260,7 @@ window.draw = function (t) {
   scene(t); bloom(.5, 22); vignette(.5);
   // red X on the myth, green check on the fix
   const xA = (1 - prog(t, 13.6, 14.1)) + prog(t, 46.6, 47.0) * (t > 40 ? 1 : 0), xs = 1 + .12 * pulse(t, 0.0, .4) + .15 * pulse(t, 46.6, .4);
-  bigX(868, 745, 1.5 * xs, clampv(xA, 0, 1)); bigCheck(850, 760, 1.4, ease(prog(t, 17.9, 18.3)) * (1 - prog(t, 21.6, 22.0)));
+  bigX(868, 745, 1.5 * xs, clampv(xA, 0, 1)); bigCheck(850, 760, 1.4, ease(prog(t, 17.9, 18.3)) * (1 - prog(t, 18.9, 19.3)));
   noseTags(t); sideChips(t);
   front(t, talk, pose);
   bothCard(t); timerCard(t); helpCard(t); recapCard(t); ui(t);
