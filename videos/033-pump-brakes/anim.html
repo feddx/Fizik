@@ -226,30 +226,29 @@ function kfe(t, k) {
   return k[k.length - 1].slice(1);
 }
 // ---- camera ----
-const CAMK = [[0, 3.0, 1050], [4.8, 2.85, 1050], [9.85, 2.6, 1050], [9.95, 2.4, 1050], [13.9, 2.4, 1050], [14.05, 1.8, 1050], [21.45, 1.8, 1050], [21.55, 1.8, 1050], [26.35, 1.8, 1050],
-  [26.45, 2.4, 1050], [32.35, 2.4, 1050], [32.5, 2.6, 1050], [40.6, 2.6, 1050]];
+const CAMK = [[0, 3.7, 1020], [4.8, 3.6, 1020], [21.45, 3.6, 1020], [21.55, 3.6, 1060], [26.35, 3.6, 1060], [26.45, 3.6, 1020], [35.9, 3.6, 1020], [36.2, 3.6, 1100], [43, 3.6, 1100]];
 function camera(t) {
   const st = ST(t); let [K, cy] = kfe(t, CAMK);
   // keep both cars in frame: pull back if they are far apart
-  const fp = (st.lp - st.hp > 170) ? st.hp + 85 : (st.hp + st.lp) / 2;      // far lead: follow the hero, the lead rolls into frame
+  const fp = (st.lp - st.hp > 130) ? st.hp + 65 : (st.hp + st.lp) / 2;      // far lead: follow the hero, the lead rolls into frame
   CM = {K, fw: 32, fp, cy, ox: 0, oy: 0}; return CM;
 }
 function dip(t) { let a = 0; for (const c of [9.9, 14.0, 21.5, 26.4, 32.4]) a = Math.max(a, clampv(1.9 - Math.abs(t - c) / .1, 0, 1)); return a; }
 // ================= INSETS =================
 function card(x, y, w, h, col, title) {
   g.save(); g.fillStyle = 'rgba(4,5,7,.93)'; glowStroke(col, 4, 16); rr(x, y, w, h, 26); g.fill(); g.stroke(); g.restore();
-  text(title, x + w / 2, y + 28, 22, P.soft, {weight: 600, shadow: false});
+  text(title, x + w / 2, y + 28, 25, P.soft, {weight: 600, shadow: false});
 }
 function xmark(x, y, r, col, a, sc = 1) { if (a <= 0) return; g.save(); g.globalAlpha *= a; g.translate(x, y); g.scale(sc, sc); glowStroke(col, 14, 18); g.beginPath(); g.moveTo(-r, -r); g.lineTo(r, r); g.moveTo(r, -r); g.lineTo(-r, r); g.stroke(); g.restore(); }
 function check(x, y, r, col, a, sc = 1) { if (a <= 0) return; g.save(); g.globalAlpha *= a; g.translate(x, y); g.scale(sc, sc); glowStroke(col, 14, 18); g.beginPath(); g.moveTo(-r, 0); g.lineTo(-r * .3, r * .7); g.lineTo(r, -r * .8); g.stroke(); g.restore(); }
-const PX = 28, PY = 640, PW = 320, PH = 250;       // pedal card
-const WX = 732, WY = 640;                          // wheel card (same size)
-const BX = 360, BY = 640, BW = 360;                // stop-distance panel
+const PX = 40, PY = 612, PW = 470, PH = 250, SC = 1.1;       // pedal card
+const WX = 570, WY = 612;                          // wheel card (same size)
+const BX = 40, BY = 882, BW = 1000;                // stop-distance panel
 function pedalCard(t) {
   const d = pedalD(t), lift = footLift(t) * (1 - d), vib = vibAt(t), jx = vib * Math.sin(t * 90) * 2.2, jy = vib * Math.cos(t * 77) * 1.8;
   const col = (t >= 26.5 && t < 32.4) ? P.acc : P.line;
   card(PX, PY, PW, PH, col, 'FOOT ON THE BRAKE');
-  g.save(); g.beginPath(); g.roundRect(PX + 4, PY + 44, PW - 8, PH - 48, 20); g.clip(); g.translate(PX, PY);
+  g.save(); g.beginPath(); g.roundRect(PX + 4, PY + 40, PW - 8, PH - 44, 20); g.clip(); g.translate(PX + (PW - 320 * SC) / 2, PY + 40 - 44 * SC); g.scale(SC, SC);
   // floor
   glowStroke(P.faint, 3, 0); g.beginPath(); g.moveTo(10, 205); g.lineTo(310, 205); g.stroke(); g.shadowBlur = 0;
   const th = .32 * d, H0 = [262, 62], rel = [-96, 112];
@@ -283,15 +282,15 @@ function pedalCard(t) {
   else if (t < 26.4) { lab = 'PUMPING AGAIN'; lc = RED; }
   else if (t < 32.4) { lab = 'BUZZ = NORMAL'; lc = P.acc; }
   else if (t < 36.12) lab = ''; else if (t < 40.3) { lab = t < 37.5 ? 'STOMP' : 'HOLD IT'; lc = GRN; }
-  if (lab) text(lab, PX + PW / 2, PY + PH - 24, 26, lc, {shadow: false});
+  if (lab) text(lab, PX + PW / 2, PY + PH - 24, 32, lc, {shadow: false});
   // hook: the red X on the foot card
-  const xa = easeOut(prog(t, 3.0, 3.3)) * (1 - prog(t, 5.0, 5.3)); xmark(PX + PW / 2, PY + 125, 62, RED, xa, .7 + .3 * back(prog(t, 3.0, 3.35)));
+  const xa = easeOut(prog(t, 3.0, 3.3)) * (1 - prog(t, 5.0, 5.3)); xmark(PX + PW - 58, PY + 82, 30, RED, xa, .7 + .3 * back(prog(t, 3.0, 3.35)));
 }
 function wheelCard(t) {
   const ws = wheelState(t), ang = angAt(t), mode = ws.mode, on = pulseOn(t);
   const col = mode === 'lock' ? RED : mode === 'abs' ? GRN : P.line;
   card(WX, WY, PW, PH, col, 'THE WHEEL');
-  g.save(); g.beginPath(); g.roundRect(WX + 4, WY + 44, PW - 8, PH - 48, 20); g.clip(); g.translate(WX + PW / 2, WY + 128);
+  g.save(); g.beginPath(); g.roundRect(WX + 4, WY + 40, PW - 8, PH - 44, 20); g.clip(); g.translate(WX + PW / 2, WY + 140);
   const R = 78;
   if (mode === 'lock') { g.fillStyle = 'rgba(255,59,59,.10)'; g.beginPath(); g.arc(0, 0, R + 26, 0, 7); g.fill(); }
   // tyre
@@ -311,30 +310,26 @@ function wheelCard(t) {
   if (mode !== 'lock' && ws.om > .6) { glowStroke('rgba(244,246,251,.5)', 3, 0); g.beginPath(); g.arc(0, 0, R + 18, -2.4, -.8); g.stroke(); const a = -.8; g.beginPath(); g.moveTo(Math.cos(a) * (R + 18) - 8, Math.sin(a) * (R + 18) - 10); g.lineTo(Math.cos(a) * (R + 18) + 4, Math.sin(a) * (R + 18) + 4); g.lineTo(Math.cos(a) * (R + 18) - 14, Math.sin(a) * (R + 18) + 6); g.stroke(); }
   g.restore();
   // ABS indicator lamp row: the pulse, many times a second
-  if (mode === 'abs') { for (let k = 0; k < 6; k++) { const ph = pulseOn(t - k * .05); g.fillStyle = ph ? GRN : '#25302b'; g.shadowColor = GRN; g.shadowBlur = ph ? 10 : 0; g.beginPath(); g.arc(WX + 40 + k * 16, WY + 60, 5, 0, 7); g.fill(); } g.shadowBlur = 0; }
+  if (mode === 'abs') { for (let k = 0; k < 6; k++) { const ph = pulseOn(t - k * .05); g.fillStyle = ph ? GRN : '#25302b'; g.shadowColor = GRN; g.shadowBlur = ph ? 10 : 0; g.beginPath(); g.arc(WX + 40 + k * 18, WY + 70, 6, 0, 7); g.fill(); } g.shadowBlur = 0; }
   let lab = 'ROLLING', lc = P.line;
   if (mode === 'lock') { lab = 'LOCKED  /  NO GRIP'; lc = RED; } else if (mode === 'abs') { lab = (t >= 17.3 && t < 21.5) ? 'PULSING FAST' : 'ABS PULSING'; lc = GRN; }
   else if (ws.st.hv < .5) lab = 'STOPPED';
-  text(lab, WX + PW / 2, WY + PH - 24, 26, lc, {shadow: false});
+  text(lab, WX + PW / 2, WY + PH - 24, 32, lc, {shadow: false});
 }
 function stopPanel(t) {
   const aD = easeOut(prog(t, 21.7, 22.1)) * (1 - prog(t, 26.2, 26.5)), aG = easeOut(prog(t, 36.0, 36.4)) * (1 - prog(t, 40.1, 40.4));
-  const a = Math.max(aD, aG); if (a <= .01) return;
-  g.save(); g.globalAlpha *= a; card(BX, BY, BW, PH, P.line, 'STOP DISTANCE');
-  const x0 = BX + 24, mw = BW - 48;
-  g.strokeStyle = P.soft; g.lineWidth = 3; g.beginPath(); g.moveTo(x0, BY + 52); g.lineTo(x0, BY + 200); g.stroke();
-  text('BRAKES ON', x0 + 10, BY + 214, 18, P.soft, {align: 'left', weight: 600, shadow: false});
-  const redFrac = t < 30 ? ease(prog(t, 22.3, 25.6)) : 1;
-  const redA = aD > .01 && t < 30 ? 1 : .35;
-  // red bar: pumping
-  text('PUMPING', x0 + 10, BY + 70, 22, RED, {align: 'left', weight: 600, shadow: false, alpha: redA});
-  g.save(); g.globalAlpha *= redA; g.fillStyle = 'rgba(255,59,59,.15)'; rr(x0 + 6, BY + 82, mw, 34, 12); g.fill(); g.shadowColor = RED; g.shadowBlur = 14; g.fillStyle = RED; rr(x0 + 6, BY + 82, Math.max(8, mw * redFrac), 34, 12); g.fill(); g.restore();
-  if (t > 25.0 && t < 26.4) text('LONGER', x0 + mw - 6, BY + 99, 22, '#1b0a0a', {align: 'right', shadow: false});
-  if (t >= 36) {
-    const gs = ST(t), full = SEGS[5].tr[SEGS[5].n - 1], frac = full > 0 ? clampv(gs.tr / full, 0, 1) : 0; const gw = mw * .56 * frac;
-    text('STOMP + STAY + STEER', x0 + 10, BY + 140, 22, GRN, {align: 'left', weight: 600, shadow: false});
-    g.fillStyle = 'rgba(77,255,154,.14)'; rr(x0 + 6, BY + 152, mw * .56, 34, 12); g.fill(); g.save(); g.shadowColor = GRN; g.shadowBlur = 14; g.fillStyle = GRN; rr(x0 + 6, BY + 152, Math.max(8, gw), 34, 12); g.fill(); g.restore();
-    if (t > 39.1) text('SHORTER', x0 + 6 + mw * .56 + 10, BY + 169, 24, GRN, {align: 'left', shadow: false, alpha: easeOut(prog(t, 39.1, 39.4))});
+  const a = Math.max(aD, aG); if (a <= .01) return; const two = t >= 36, ph = two ? 140 : 84;
+  g.save(); g.globalAlpha *= a; g.fillStyle = 'rgba(4,5,7,.93)'; glowStroke(P.line, 4, 16); rr(BX, BY, BW, ph, 26); g.fill(); g.stroke(); g.shadowBlur = 0;
+  const x0 = BX + 400, mw = BW - 430;
+  const redFrac = t < 30 ? ease(prog(t, 22.3, 25.6)) : 1, redA = t < 30 ? 1 : .4;
+  text('PUMPING', BX + 28, BY + 42, 32, RED, {align: 'left', shadow: false, alpha: redA});
+  g.save(); g.globalAlpha *= redA; g.fillStyle = 'rgba(255,59,59,.15)'; rr(x0, BY + 20, mw, 44, 14); g.fill(); g.shadowColor = RED; g.shadowBlur = 14; g.fillStyle = RED; rr(x0, BY + 20, Math.max(10, mw * redFrac), 44, 14); g.fill(); g.restore();
+  if (t > 25.0 && t < 26.4) text('LONGER', x0 + mw * redFrac - 16, BY + 43, 30, '#1b0a0a', {align: 'right', shadow: false});
+  if (two) {
+    const gs = ST(t), full = SEGS[5].tr[SEGS[5].n - 1], frac = full > 0 ? clampv(gs.tr / full, 0, 1) : 0, gw = mw * .56 * frac;
+    text('STOMP + STAY + STEER', BX + 28, BY + 100, 30, GRN, {align: 'left', shadow: false});
+    g.fillStyle = 'rgba(77,255,154,.14)'; rr(x0, BY + 78, mw * .56, 44, 14); g.fill(); g.save(); g.shadowColor = GRN; g.shadowBlur = 14; g.fillStyle = GRN; rr(x0, BY + 78, Math.max(10, gw), 44, 14); g.fill(); g.restore();
+    if (t > 39.1) text('SHORTER', x0 + mw * .56 + 18, BY + 101, 32, GRN, {align: 'left', shadow: false, alpha: easeOut(prog(t, 39.1, 39.4))});
   }
   g.restore();
 }
@@ -399,7 +394,7 @@ function ui(t) {
   const L = [[5.5, 7.6, 'why, and what to do instead', P.line, 46], [7.8, 9.8, 'pumping = the trick for old brakes', HEATC, 46], [10.2, 12.6, 'slam them: the wheels lock and skid', P.line, 46], [12.7, 13.9, 'locked wheels: no steering', RED, 52],
     [14.1, 16.6, 'now almost every car has it', GRN, 48], [17.4, 19.2, 'a computer pumps them for you', GRN, 46], [19.3, 21.2, 'many times a second', GRN, 58],
     [21.8, 22.6, 'you pump too', P.line, 50], [22.7, 25.8, 'WORKING AGAINST IT', RED, 62], [26.6, 31.0, 'NORMAL: ABS WORKING', GRN, 50], [31.25, 32.35, "DON'T LET GO", P.acc, 70],
-    [32.5, 33.7, 'so, the rule:', P.line, 52], [36.15, 37.45, 'stomp the pedal hard', P.line, 48], [37.55, 38.55, 'stay on it', P.line, 52], [38.6, 40.0, 'steer where you need to go', P.line, 46]];
+    [32.5, 33.7, 'so, the rule:', P.line, 52]];
   for (const [a, b, s, c, sz] of L) if (t > a && t < b) outl(s, 540, 420, sz, c, fin(a, b));
   if (t > 40.5) { outl('send this to the friend', 540, 410, 56, P.line, fin(40.55, END + 2)); outl('who learned to drive in an old car', 540, 474, 46, P.acc, fin(41.0, END + 2)); }
   // chips
@@ -408,11 +403,11 @@ function ui(t) {
   absChip(t); speaker(t);
   // STOMP / STAY / STEER
   const sw = [['STOMP', 33.8, 36.1], ['STAY', 34.3, 37.5], ['STEER', 35.2, 38.6]];
-  if (t >= 33.8 && t < 40.4) { const big = 1 - ease(prog(t, 36.0, 36.35)), size = lerp(70, 98, big), y = lerp(525, 535, big), xs = [lerp(235, 215, big), 540, lerp(845, 865, big)];
+  if (t >= 33.8 && t < 40.4) { const big = 1 - ease(prog(t, 36.0, 36.35)), size = lerp(78, 98, big), y = lerp(520, 535, big), xs = [lerp(235, 215, big), 540, lerp(845, 865, big)];
     sw.forEach(([w, t0, tAct], i) => { const al = back(prog(t, t0, t0 + .3)) * (1 - prog(t, 40.0, 40.4)); if (al <= .01) return; const act = t >= 36.1 && ((i === 0 && t < 37.55) || (i === 1 && t >= 37.55 && t < 38.6) || (i === 2 && t >= 38.6)) || t < 36.1;
       g.save(); g.translate(xs[i], y); g.scale(Math.min(1.08, al), Math.min(1.08, al)); g.globalAlpha *= Math.min(1, al * 1.4);
       g.font = `700 ${size}px Fredoka`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.strokeStyle = 'rgba(4,5,7,.92)'; g.lineWidth = size * .2; g.strokeText(w, 0, 0);
-      text(w, 0, 0, size, act ? (i === 1 ? P.line : P.acc) : P.soft, {shadow: false}); g.restore(); }); }
+      text(w, 0, 0, size, t < 36.1 ? (i === 1 ? P.line : P.acc) : (act ? P.acc : 'rgba(244,246,251,.75)'), {shadow: false}); g.restore(); }); }
   // in-world callouts
   if (t >= 12.0 && t < 13.95) { const a = fin(12.0, 13.95); g.save(); g.globalAlpha *= a; steerArrow(t, 0); const st = ST(t), q = P3(st.hw, st.hp, 70); g.restore();
     const q2 = P3(LANE, ST(t).hp, 0); g.save(); g.globalAlpha *= a; tag("CAN'T STEER", q2.x - 20, q2.y - 105, {col: RED}); g.restore(); }
