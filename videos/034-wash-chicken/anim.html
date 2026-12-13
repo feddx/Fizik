@@ -1,0 +1,422 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:Fredoka;font-weight:700;src:url(../../tools/fonts/fredoka-latin-700-normal.woff2)}
+@font-face{font-family:Fredoka;font-weight:600;src:url(../../tools/fonts/fredoka-latin-600-normal.woff2)}
+html,body{margin:0;background:#000} canvas{display:block}
+</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="../../tools/pp.js"></script>
+<script src="../../tools/actor.js"></script>
+<script>
+// #034 Don't rinse raw chicken. Overhead 3/4 view of a kitchen counter: sink, tap, cutting board, salad bowl, sponge, stove.
+const WORDS = (window.WORDS || []);
+const END = 46.44;
+const KEYS = {chicken: 1, germs: 1, rinse: 1, rinsing: 1, spreading: 1, bacteria: 1, salmonella: 1, campylobacter: 1, kill: 1, killing: 1, salt: 1, vinegar: 1, lemon: 1, splash: 1, sink: 1, surfaces: 1,
+  usda: 1, '60%': 1, heat: 1, '165': 1, degrees: 1, fahrenheit: 1, safe: 1, hands: 1, '20': 1, seconds: 1, friend: 1, washes: 1, soaking: 1, cleaned: 1, still: 1, cook: 1, study: 1, washed: 1, rinsed: 1};
+for (const k in KEYS) KEYS[k] = C.yellow;
+const BAC = '#a6ff3d', OKC = '#42ffc2', RED = '#ff3b3b', WAT = '#8fd0ff', HEAT = '#ff8a3d', S = .6, CD = 110;
+const mod = (a, b) => ((a % b) + b) % b;
+const rnd = (i, k = 0) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
+const win = (t, a, b, fi = .35, fo = .35) => easeOut(prog(t, a, a + fi)) * (1 - prog(t, b - fo, b));
+const pres = (t, a, b, fi = .6, fo = .6) => ease(prog(t, a, a + fi)) * (1 - ease(prog(t, b - fo, b)));
+// ---- world: w = toward the viewer/right (down-right), p = along the counter (up-right), y up; counter top is y = 0 ----
+let CM = {K: 1.5, fw: 0, fp: 0, cy: 900};
+const P3 = (w, p, y) => ({x: 540 + ((w - CM.fw) + (p - CM.fp)) * .866 * CM.K, y: CM.cy + ((w - CM.fw) - (p - CM.fp)) * .5 * CM.K - y * CM.K});
+function line3(a, b) { const u = P3(...a), v = P3(...b); g.moveTo(u.x, u.y); g.lineTo(v.x, v.y); }
+function poly3(pts) { pts.forEach((a, i) => { const q = P3(a[0], a[1], a[2]); if (i) g.lineTo(q.x, q.y); else { g.beginPath(); g.moveTo(q.x, q.y); } }); g.closePath(); }
+function disc(w, p, y, R) { const c = P3(w, p, y); g.beginPath(); g.ellipse(c.x, c.y, 1.2247 * R * CM.K, .7071 * R * CM.K, 0, 0, 7); }
+function isoBox(w0, w1, p0, p1, y0, y1, top, sR, sL, edge) {
+  g.save(); g.lineWidth = 1.8; g.strokeStyle = edge || 'rgba(244,246,251,.5)'; g.lineJoin = 'round';
+  poly3([[w1, p0, y0], [w1, p1, y0], [w1, p1, y1], [w1, p0, y1]]); g.fillStyle = sR; g.fill(); g.stroke();
+  poly3([[w0, p0, y0], [w1, p0, y0], [w1, p0, y1], [w0, p0, y1]]); g.fillStyle = sL; g.fill(); g.stroke();
+  poly3([[w0, p0, y1], [w1, p0, y1], [w1, p1, y1], [w0, p1, y1]]); g.fillStyle = top; g.fill(); g.stroke();
+  g.restore();
+}
+function kfe(t, k) {
+  if (t <= k[0][0]) return k[0].slice(1);
+  for (let i = 1; i < k.length; i++) if (t < k[i][0]) { const u = ease((t - k[i - 1][0]) / (k[i][0] - k[i - 1][0])), a = k[i - 1], b = k[i]; return a.slice(1).map((v, j) => lerp(v, b[j + 1], u)); }
+  return k[k.length - 1].slice(1);
+}
+// camera keys: [t, K, fw, fp, cy]
+const CAMK = [[0, 1.85, -30, 10, 905], [4.7, 2.0, -30, 10, 905], [5.7, 1.6, -30, 10, 930], [14.2, 1.6, -30, 10, 930], [15.2, 1.3, 0, 40, 960], [18.4, 1.3, 0, 40, 960], [19.4, 1.6, -20, 0, 960],
+  [25.8, 1.6, -20, 0, 960], [26.4, 1.9, -20, 0, 940], [29.0, 1.9, -20, 0, 940], [31.0, 1.7, -30, 330, 975], [39.0, 1.7, -30, 330, 975], [40.4, 1.7, -30, 10, 930], [43.9, 1.7, -30, 10, 930], [44.9, 1.55, -30, 10, 930], [END + 1, 1.5, -30, 10, 930]];
+function camera(t) { const [K, fw, fp, cy] = kfe(t, CAMK); CM = {K, fw, fp, cy}; return CM; }
+// ---- acting ----
+const ACT = [[0, 'point'], [3.6, 'shock'], [5.0, 'explain'], [9.1, 'hips'], [10.8, 'explain'], [14.8, 'point'], [18.8, 'explain'], [20.4, 'pointUp'], [26.0, 'shrug'], [29.6, 'think'], [31.7, 'pointUp'], [33.4, 'point'],
+  [36.6, 'thumb'], [39.7, 'explain'], [43.9, 'wave']];
+// ---- windows ----
+const TAPON = t => (t < 18.95) || (t >= 39.6 && t < 44.0) || t >= 44.3;
+const holdP = t => Math.max(pres(t, -1, 19.4), pres(t, 43.6, END + 3, .8, .6));
+const spongeP = t => pres(t, 26.2, 29.8);
+const washP = t => pres(t, 39.5, 44.2, .7, .6);
+// ---- droplets and bacteria dots ----
+const SINKC = {w: -32, p: 12}, SPG = {w: 60, p: -120}, BRD = {w: -20, p: 160}, BWL = {w: 80, p: 110}, PAN = {w: -30, p: 330}, SRC = {w: -30, p: 10, y: 34};
+const MIXA = [['sink', .5], ['sponge', .15], ['board', .12], ['bowl', .13], ['top', .10]];
+const MIXB = [['sink', .1], ['sponge', .25], ['board', .25], ['bowl', .25], ['top', .15]];
+const MIXC = [['sink', .70], ['sponge', .08], ['board', .06], ['bowl', .08], ['top', .08]];
+const MIXD = [['sink', .12], ['sponge', .22], ['board', .22], ['bowl', .22], ['top', .22]];
+const DR = []; let NID = 0;
+function pick(r, mix) { let a = 0; for (const [k, wt] of mix) { a += wt; if (r < a) return k; } return mix[mix.length - 1][0]; }
+function addDrop(te, mix) {
+  const i = ++NID, k = pick(rnd(i, 1), mix), d = {id: i, te, k, r: rnd(i, 2), clr: Infinity, sw: SRC.w + (rnd(i, 5) - .5) * 40, sp: SRC.p + (rnd(i, 6) - .5) * 50, sy: SRC.y + (rnd(i, 7) - .3) * 14};
+  if (k === 'sink') { d.w = SINKC.w + (rnd(i, 3) - .5) * 100; d.p = SINKC.p + (rnd(i, 4) - .5) * 100; d.y = -25; if (te < 19) d.clr = rnd(i, 9) < .07 ? Infinity : 26.9 + rnd(i, 8) * 1.9; }
+  else if (k === 'sponge') { d.lw = (rnd(i, 3) - .5) * 44; d.lp = (rnd(i, 4) - .5) * 28; const c = SPG; d.w = c.w + d.lw; d.p = c.p + d.lp; d.y = 17; }
+  else if (k === 'board') { d.w = BRD.w + (rnd(i, 3) - .5) * 64; d.p = BRD.p + (rnd(i, 4) - .5) * 64; d.y = 7; }
+  else if (k === 'bowl') { const r = Math.sqrt(rnd(i, 3)) * 32, a = rnd(i, 4) * 6.28; d.w = BWL.w + r * Math.cos(a); d.p = BWL.p + r * Math.sin(a); d.y = 26; }
+  else { const a = rnd(i, 3) * 6.28, r = 105 + rnd(i, 4) * 120; d.w = SINKC.w + r * Math.cos(a) * .9; d.p = SINKC.p + r * Math.sin(a) * 1.0; d.y = 1; if (d.p > 215) d.p = 215 - rnd(i, 10) * 20; }
+  const dist = Math.hypot(d.w - d.sw, d.p - d.sp); d.tau = .42 + dist / 330; d.h = 26 + dist * .32;
+  DR.push(d);
+}
+function emit(t0, t1, rate, mix) { for (let te = t0; te < t1; te += 1 / rate) addDrop(te + rnd(NID + 1, 11) * .04, mix); }
+emit(-2.2, 3.7, 9, MIXA); emit(3.75, 4.9, 26, MIXB); emit(4.9, 14.8, 7, MIXC); emit(14.9, 18.5, 28, MIXD); emit(44.3, 46.7, 9, MIXA);
+function spongeC(t) {
+  const rest = {w: SPG.w, p: SPG.p, y: 0}, e1 = ease(prog(t, 26.3, 27.0)), e2 = ease(prog(t, 29.0, 29.6)), u = Math.max(0, t - 27);
+  const sc = {w: SINKC.w + 32 * Math.sin(u * 9), p: SINKC.p + 38 * Math.sin(u * 5.5 + 1), y: -26};
+  const a = {w: lerp(rest.w, sc.w, e1), p: lerp(rest.p, sc.p, e1), y: lerp(rest.y, sc.y, e1)};
+  return {w: lerp(a.w, rest.w, e2), p: lerp(a.p, rest.p, e2), y: lerp(a.y, rest.y, e2)};
+}
+function dotWorld(d, t) { if (d.k === 'sponge') { const c = spongeC(t); return {w: c.w + d.lw, p: c.p + d.lp, y: c.y + 17}; } return d; }
+// raw chicken in the sink (held by hands) and the cooked one in the pan
+function chickenSink(t) { const P = holdP(t); return {w: -30 + 420 * (1 - P), p: 10 - 40 * (1 - P), y: 34 + Math.sin(t * 7) * 1.6, P}; }
+const CHD = Array.from({length: 16}, (_, i) => { const a = rnd(i, 21) * 6.28, r = Math.sqrt(rnd(i, 22)); return {x: Math.cos(a) * r * 56, y: Math.sin(a) * r * 30, i}; });
+// ---- drawing: kitchen ----
+function kitchen(t) {
+  g.save(); g.fillStyle = 'rgb(12,16,26)'; g.fillRect(0, 0, W, H);
+  glowStroke('rgba(120,150,200,.14)', 2, 0); g.beginPath();
+  for (let w = -1500; w <= 1500; w += 150) line3([w, -1500, -CD], [w, 1500, -CD]);
+  for (let p = -1500; p <= 1500; p += 150) line3([-1500, p, -CD], [1500, p, -CD]);
+  g.stroke();
+  // cabinet fronts
+  g.fillStyle = 'rgb(20,26,40)'; poly3([[300, -320, 0], [300, 1500, 0], [300, 1500, -CD], [300, -320, -CD]]); g.fill();
+  g.fillStyle = 'rgb(15,20,33)'; poly3([[-1500, -320, 0], [300, -320, 0], [300, -320, -CD], [-1500, -320, -CD]]); g.fill();
+  glowStroke('rgba(244,246,251,.22)', 2, 0); g.beginPath();
+  for (let p = -320; p < 1500; p += 170) { line3([300, p + 10, -12], [300, p + 160, -12]); line3([300, p + 160, -12], [300, p + 160, -CD + 14]); line3([300, p + 160, -CD + 14], [300, p + 10, -CD + 14]); line3([300, p + 10, -CD + 14], [300, p + 10, -12]); line3([300, p + 142, -22], [300, p + 142, -40]); }
+  for (let w = -1500; w < 300; w += 170) { line3([w + 10, -320, -12], [w + 160, -320, -12]); line3([w + 160, -320, -12], [w + 160, -320, -CD + 14]); line3([w + 160, -320, -CD + 14], [w + 10, -320, -CD + 14]); line3([w + 10, -320, -CD + 14], [w + 10, -320, -12]); line3([w + 142, -320, -22], [w + 142, -320, -40]); }
+  g.stroke();
+  // counter top
+  g.fillStyle = 'rgb(36,45,64)'; glowStroke(P.line, 3, 12); poly3([[-1500, -320, 0], [300, -320, 0], [300, 1500, 0], [-1500, 1500, 0]]); g.fill(); g.stroke();
+  g.shadowBlur = 0; glowStroke('rgba(244,246,251,.08)', 2, 0); g.beginPath();
+  for (let w = -1400; w < 300; w += 200) line3([w, -320, 0], [w, 1500, 0]);
+  for (let p = -200; p < 1500; p += 220) line3([-1500, p, 0], [300, p, 0]);
+  g.stroke();
+  g.fillStyle = 'rgba(190,210,240,.10)';
+  for (let i = 0; i < 520; i++) { const w = -1200 + (i * 197) % 1480, p = -300 + (i * 331) % 1500, q = P3(w, p, 0); if (q.x < -10 || q.x > W + 10 || q.y < 0 || q.y > H) continue; g.fillRect(q.x, q.y, 2.4, 2); }
+  g.restore();
+}
+function stoveDraw(t) {
+  const heat = prog(t, 31.6, 32.6) * (1 - prog(t, 38.9, 39.5));
+  isoBox(-135, 75, 245, 415, -2, 4, 'rgb(12,14,20)', 'rgb(8,10,14)', 'rgb(8,10,14)', 'rgba(244,246,251,.6)');
+  g.save(); glowStroke('rgba(244,246,251,.55)', 3, 6); disc(PAN.w, PAN.p, 4, 54); g.stroke(); disc(PAN.w, PAN.p, 4, 36); g.stroke();
+  for (const q of [[62, 270], [62, 330], [62, 390]]) { disc(q[0], q[1], 4, 7); g.fillStyle = 'rgba(244,246,251,.55)'; g.fill(); }
+  if (heat > 0) { const c = P3(PAN.w, PAN.p, 6), K = CM.K, gr = g.createRadialGradient(c.x, c.y, 0, c.x, c.y, 130 * K); gr.addColorStop(0, `rgba(255,138,61,${.55 * heat})`); gr.addColorStop(1, 'rgba(255,138,61,0)');
+    g.save(); g.globalCompositeOperation = 'lighter'; g.translate(c.x, c.y); g.scale(1, .58); g.translate(-c.x, -c.y); g.fillStyle = gr; g.beginPath(); g.arc(c.x, c.y, 130 * K, 0, 7); g.fill(); g.restore();
+    glowStroke(`rgba(255,160,80,${.9 * heat})`, 4, 14); disc(PAN.w, PAN.p, 4, 54); g.stroke(); }
+  g.restore();
+  // pan
+  const b = P3(PAN.w, PAN.p, 4), tp = P3(PAN.w, PAN.p, 24), K = CM.K, rb = 1.2247 * 50 * K, rt = 1.2247 * 66 * K, ryb = .7071 * 50 * K, ryt = .7071 * 66 * K;
+  g.save(); g.fillStyle = 'rgb(44,50,66)'; glowStroke(P.line, 2.5, 8);
+  isoBox(36, 150, PAN.p - 7, PAN.p + 7, 14, 20, 'rgb(70,78,100)', 'rgb(50,56,74)', 'rgb(50,56,74)');
+  g.beginPath(); g.moveTo(b.x - rb, b.y); g.lineTo(tp.x - rt, tp.y); g.lineTo(tp.x + rt, tp.y); g.lineTo(b.x + rb, b.y); g.ellipse(b.x, b.y, rb, ryb, 0, 0, Math.PI); g.closePath(); g.fill(); g.stroke();
+  disc(PAN.w, PAN.p, 24, 66); g.fillStyle = 'rgb(74,84,108)'; g.fill(); g.stroke();
+  disc(PAN.w, PAN.p, 23, 58); g.fillStyle = 'rgb(22,25,35)'; g.fill();
+  g.restore();
+}
+function boardDraw(t) {
+  isoBox(BRD.w - 40, BRD.w + 40, BRD.p - 40, BRD.p + 40, 0, 7, 'rgb(176,128,78)', 'rgb(120,84,50)', 'rgb(140,100,62)', 'rgba(255,230,190,.7)');
+  g.save(); glowStroke('rgba(90,56,28,.5)', 2, 0); g.beginPath(); for (let k = -3; k <= 3; k++) line3([BRD.w - 30 + k * 0, BRD.p + k * 10, 7], [BRD.w + 30, BRD.p + k * 10 + 3, 7]); g.stroke(); g.restore();
+}
+function sinkDraw(t) {
+  const w0 = -90, w1 = 50, p0 = -70, p1 = 70, Y = -26, on = TAPON(t);
+  g.save(); poly3([[-104, -84, 0], [64, -84, 0], [64, 84, 0], [-104, 84, 0]]); g.fillStyle = 'rgb(78,92,116)'; glowStroke(P.line, 3, 10); g.fill(); g.stroke();
+  g.save(); poly3([[w0, p0, 0], [w1, p0, 0], [w1, p1, 0], [w0, p1, 0]]); g.clip();
+  poly3([[w0, p0, 0], [w0, p1, 0], [w0, p1, Y], [w0, p0, Y]]); g.fillStyle = 'rgb(48,62,88)'; g.fill();
+  poly3([[w0, p1, 0], [w1, p1, 0], [w1, p1, Y], [w0, p1, Y]]); g.fillStyle = 'rgb(38,50,74)'; g.fill();
+  poly3([[w0, p0, Y], [w1, p0, Y], [w1, p1, Y], [w0, p1, Y]]); g.fillStyle = 'rgb(24,34,54)'; g.fill();
+  disc(SINKC.w, SINKC.p, Y, 8); g.fillStyle = 'rgb(10,14,22)'; g.fill(); glowStroke('rgba(244,246,251,.5)', 2, 0); g.stroke();
+  if (on) { poly3([[w0, p0, Y], [w1, p0, Y], [w1, p1, Y], [w0, p1, Y]]); g.fillStyle = 'rgba(110,190,255,.16)'; g.fill();
+    glowStroke('rgba(150,215,255,.45)', 2, 0); for (let k = 0; k < 3; k++) { const ph = mod(t * .9 + k / 3, 1); g.globalAlpha = (1 - ph) * .8; disc(SINKC.w + 8, SINKC.p + 4, Y, 10 + ph * 46); g.stroke(); } g.globalAlpha = 1; }
+  g.restore();
+  glowStroke(P.line, 3, 10); poly3([[w0, p0, 0], [w1, p0, 0], [w1, p1, 0], [w0, p1, 0]]); g.stroke();
+  g.restore();
+}
+function tapDraw(t) {
+  g.save(); glowStroke(P.line, 3, 8); disc(-118, 10, 0, 15); g.fillStyle = 'rgb(86,98,122)'; g.fill(); g.stroke();
+  glowStroke(P.line, Math.max(6, 5.2 * CM.K), 12); g.beginPath(); const a = P3(-118, 10, 0), b = P3(-118, 10, 76), c = P3(-110, 10, 96), d = P3(-80, 10, 98), e = P3(-30, 10, 94), f = P3(-30, 10, 84);
+  g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.quadraticCurveTo(c.x, c.y, d.x, d.y); g.lineTo(e.x, e.y); g.lineTo(f.x, f.y); g.stroke();
+  glowStroke(P.soft, 4, 6); g.beginPath(); const h1 = P3(-118, 10, 60), h2 = P3(-118, -16, 70); g.moveTo(h1.x, h1.y); g.lineTo(h2.x, h2.y); g.stroke();
+  g.restore();
+}
+function bowlDraw(t) {
+  const K = CM.K, b = P3(BWL.w, BWL.p, 0), tp = P3(BWL.w, BWL.p, 28), rb = 1.2247 * 30 * K, rt = 1.2247 * 46 * K, ryb = .7071 * 30 * K;
+  g.save(); g.fillStyle = 'rgba(0,0,0,.35)'; disc(BWL.w + 6, BWL.p - 6, 0, 46); g.fill();
+  g.fillStyle = 'rgb(206,216,236)'; glowStroke(P.line, 2.5, 8);
+  g.beginPath(); g.moveTo(b.x - rb, b.y); g.lineTo(tp.x - rt, tp.y); g.lineTo(tp.x + rt, tp.y); g.lineTo(b.x + rb, b.y); g.ellipse(b.x, b.y, rb, ryb, 0, 0, Math.PI); g.closePath(); g.fill(); g.stroke();
+  disc(BWL.w, BWL.p, 28, 46); g.fillStyle = 'rgb(236,242,252)'; g.fill(); g.stroke();
+  disc(BWL.w, BWL.p, 28, 40); g.fillStyle = 'rgb(38,86,56)'; g.fill();
+  g.shadowBlur = 0;
+  const lv = [[-14, -10, '#3fa95a'], [10, -14, '#52bd6a'], [-4, 8, '#2f8f4a'], [16, 6, '#46b062'], [-22, 8, '#52bd6a'], [2, -2, '#3fa95a']];
+  for (const [dw, dp, col] of lv) { const q = P3(BWL.w + dw, BWL.p + dp, 30); g.fillStyle = col; g.beginPath(); g.ellipse(q.x, q.y, 17 * K, 9 * K, .3, 0, 7); g.fill(); }
+  for (const [dw, dp] of [[-8, 4], [14, -6], [6, 14]]) { const q = P3(BWL.w + dw, BWL.p + dp, 32); g.fillStyle = '#ff6a5a'; g.beginPath(); g.arc(q.x, q.y, 5 * K, 0, 7); g.fill(); }
+  g.restore();
+}
+function spongeDraw(t) {
+  const c = spongeC(t), K = CM.K;
+  if (c.y < -1) { g.save(); g.fillStyle = 'rgba(0,0,0,.3)'; disc(c.w + 4, c.p - 4, c.y, 28); g.fill(); g.restore(); }
+  isoBox(c.w - 26, c.w + 26, c.p - 18, c.p + 18, c.y, c.y + 5, 'rgb(60,150,96)', 'rgb(40,110,70)', 'rgb(46,120,76)', 'rgba(210,255,230,.6)');
+  isoBox(c.w - 26, c.w + 26, c.p - 18, c.p + 18, c.y + 5, c.y + 16, 'rgb(240,200,80)', 'rgb(206,160,50)', 'rgb(224,180,64)', 'rgba(255,240,190,.7)');
+  g.save(); g.fillStyle = 'rgba(150,100,20,.5)'; for (const [dw, dp] of [[-12, -6], [6, 8], [14, -8], [-4, 10], [-16, 6]]) { const q = P3(c.w + dw, c.p + dp, c.y + 16); g.beginPath(); g.ellipse(q.x, q.y, 3 * K, 1.8 * K, 0, 0, 7); g.fill(); } g.restore();
+}
+// ---- chicken sprite (stylized, no gore) ----
+function chickenSprite(q, s, raw, wob = 0) {
+  const top = raw ? '#f6bba6' : '#ebb35c', bot = raw ? '#d98a74' : '#a8641f', rim = raw ? 'rgba(255,238,225,.95)' : 'rgba(255,225,170,.95)';
+  g.save(); g.translate(q.x, q.y); g.rotate(-.52 + wob); g.scale(s, s);
+  g.lineJoin = 'round'; g.lineCap = 'round';
+  for (const sg of [-1, 1]) {
+    g.save(); g.translate(-62, sg * 20); g.rotate(sg * -.45); glowStroke(rim, 3, 8);
+    g.strokeStyle = '#fff6ea'; g.lineWidth = 7; g.beginPath(); g.moveTo(-18, 0); g.lineTo(-52, 0); g.stroke();
+    g.fillStyle = '#fff6ea'; g.beginPath(); g.arc(-54, -3, 6, 0, 7); g.arc(-54, 4, 6, 0, 7); g.fill();
+    const lg = g.createLinearGradient(0, -16, 0, 16); lg.addColorStop(0, top); lg.addColorStop(1, bot); g.fillStyle = lg; glowStroke(rim, 3, 8);
+    g.beginPath(); g.ellipse(0, 0, 32, 15, 0, 0, 7); g.fill(); g.stroke(); g.restore();
+  }
+  const bg = g.createLinearGradient(-30, -34, 36, 40); bg.addColorStop(0, top); bg.addColorStop(1, bot); g.fillStyle = bg; glowStroke(rim, 3.2, 12);
+  g.beginPath(); g.ellipse(0, 0, 68, 42, 0, 0, 7); g.fill(); g.stroke();
+  for (const sg of [-1, 1]) { g.save(); g.translate(14, sg * 38); g.rotate(sg * .35); g.fillStyle = bg; glowStroke(rim, 2.5, 6); g.beginPath(); g.ellipse(0, 0, 24, 11, 0, 0, 7); g.fill(); g.stroke(); g.restore(); }
+  g.shadowBlur = 0; g.fillStyle = 'rgba(255,255,255,.2)'; g.beginPath(); g.ellipse(6, -10, 44, 22, 0, 0, 7); g.fill();
+  g.fillStyle = raw ? 'rgba(160,80,60,.35)' : 'rgba(120,60,10,.35)'; for (let i = 0; i < 14; i++) { g.beginPath(); g.arc(-40 + rnd(i, 31) * 90, -22 + rnd(i, 32) * 44, 1.8, 0, 7); g.fill(); }
+  g.restore();
+}
+function chickenDots(q, s, t, a, clrAt) {
+  g.save(); g.shadowColor = BAC; g.shadowBlur = 10; const ca = Math.cos(-.52), sa = Math.sin(-.52);
+  for (const d of CHD) { let al = a; let ring = 0;
+    if (clrAt !== undefined) { const tc = clrAt + d.i * .035; if (t > tc + .45) continue; if (t > tc) { al = a * (1 - (t - tc) / .45); ring = (t - tc) / .45; } }
+    const lx = d.x * .9, ly = d.y * .9, x = q.x + (lx * ca - ly * sa) * s, y = q.y + (lx * sa + ly * ca) * s, pul = .8 + .2 * Math.sin(t * 6 + d.i) + .6 * pulse(t, 9.9, .8);
+    g.globalAlpha = Math.min(1, al * pul); g.fillStyle = BAC; g.beginPath(); g.arc(x, y, (3.4 + (d.i % 3) * .8) * Math.max(1, s * .8), 0, 7); g.fill();
+    if (ring > 0) { g.globalAlpha = al * .8; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 6 + ring * 26, 0, 7); g.stroke(); } }
+  g.restore();
+}
+// ---- arms/hands ----
+function drawArm(O, H, wrist = 0) {
+  const a = P3(...O), h = P3(...H), K = CM.K, e = {x: (a.x + h.x) / 2 + 10 * K, y: (a.y + h.y) / 2 + 22 * K};
+  g.save(); g.lineCap = 'round'; g.lineJoin = 'round'; g.shadowBlur = 0;
+  g.strokeStyle = AC.coatSh; g.lineWidth = 19 * K; g.beginPath(); g.moveTo(a.x, a.y); g.quadraticCurveTo(e.x, e.y, h.x, h.y); g.stroke();
+  g.strokeStyle = AC.coat; g.lineWidth = 15 * K; g.stroke();
+  const dx = h.x - e.x, dy = h.y - e.y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
+  g.strokeStyle = AC.cuff; g.lineWidth = 16 * K; g.beginPath(); g.moveTo(h.x - ux * 24 * K, h.y - uy * 24 * K); g.lineTo(h.x - ux * 15 * K, h.y - uy * 15 * K); g.stroke();
+  g.fillStyle = AC.skin; g.beginPath(); g.arc(h.x, h.y, 12.5 * K, 0, 7); g.fill();
+  g.restore(); return h;
+}
+function armsHold(t) {
+  const P = holdP(t); if (P < .01) return; const c = chickenSink(t);
+  const HA = [c.w + 36, c.p - 38, c.y], HB = [c.w + 36, c.p + 38, c.y];
+  drawArm([HA[0] + 330, HA[1] - 70, HA[2] + 70], HA); drawArm([HB[0] + 330, HB[1] + 30, HB[2] + 90], HB);
+}
+// ---- water stream, droplets ----
+function stream(t) {
+  if (!TAPON(t)) return; const hp = holdP(t), wp = washP(t); let ty = -22;
+  if (hp > .5) ty = 56; else if (wp > .5) ty = 56; else ty = -24;
+  const a = P3(-30, 10, 84), b = P3(-30, 10, ty); g.save(); g.lineCap = 'round';
+  for (const [dx, al, wd] of [[-5, .5, 3], [0, .9, 5], [5, .5, 3]]) { glowStroke(`rgba(170,225,255,${al})`, wd, 12); g.setLineDash([16, 10]); g.lineDashOffset = -t * 260 + dx * 7; g.beginPath(); g.moveTo(a.x + dx, a.y); g.lineTo(b.x + dx, b.y); g.stroke(); }
+  g.setLineDash([]); g.globalAlpha = .55; glowStroke('rgba(190,235,255,.8)', 2.5, 8); const ph = mod(t * 2.2, 1); g.beginPath(); g.ellipse(b.x, b.y, (14 + ph * 30) * CM.K * .6, (6 + ph * 14) * CM.K * .6, 0, 0, 7); g.stroke(); g.restore();
+}
+function dotsLanded(t) {
+  g.save(); const K = CM.K; g.shadowColor = BAC; g.shadowBlur = 9; g.fillStyle = BAC;
+  for (const d of DR) { const tl = d.te + d.tau; if (t < tl || t >= d.clr + .45) continue; const wp = dotWorld(d, t), q = P3(wp.w, wp.p, wp.y); if (q.x < -30 || q.x > W + 30 || q.y < -30 || q.y > H + 30) continue;
+    let a = 1, ring = 0; if (t > d.clr) { ring = (t - d.clr) / .45; a = 1 - ring; }
+    const r = (3 + d.r * 1.6) * Math.max(1, K * .85), pul = .8 + .2 * Math.sin(t * 5 + d.id);
+    g.globalAlpha = a * pul; g.beginPath(); g.arc(q.x, q.y, r, 0, 7); g.fill();
+    const ag = t - tl; if (ag < .35) { g.globalAlpha = (1 - ag / .35) * .8; g.strokeStyle = BAC; g.lineWidth = 2; g.beginPath(); g.ellipse(q.x, q.y, (5 + ag * 70) * K * .5, (5 + ag * 70) * K * .29, 0, 0, 7); g.stroke(); }
+    if (ring > 0) { g.globalAlpha = (1 - ring) * .8; g.strokeStyle = '#ffffff'; g.lineWidth = 2; g.beginPath(); g.arc(q.x, q.y, 6 + ring * 20, 0, 7); g.stroke(); } }
+  g.restore();
+}
+function dotsFlying(t) {
+  g.save(); const K = CM.K;
+  for (const d of DR) { if (t < d.te || t >= d.te + d.tau) continue; const u = (t - d.te) / d.tau, wp = dotWorld(d, d.te + d.tau);
+    const w = lerp(d.sw, wp.w, u), p = lerp(d.sp, wp.p, u), y = lerp(d.sy, wp.y, u) + 4 * d.h * u * (1 - u), q = P3(w, p, y); if (q.x < -30 || q.x > W + 30) continue;
+    const r = (4.2 + d.r * 2) * Math.max(1, K * .8);
+    g.shadowColor = WAT; g.shadowBlur = 10; g.fillStyle = 'rgba(165,222,255,.92)'; g.beginPath(); g.arc(q.x, q.y, r, 0, 7); g.fill();
+    g.shadowColor = BAC; g.shadowBlur = 12; g.fillStyle = BAC; g.beginPath(); g.arc(q.x, q.y, r * .52, 0, 7); g.fill(); }
+  g.restore();
+}
+function ringsWorld(t) {
+  g.save(); for (const [t0, R, dur] of [[3.8, 150, 1.1], [15.4, 250, 2.6], [15.7, 190, 2.2]]) { const u = (t - t0) / dur; if (u < 0 || u > 1) continue;
+    glowStroke(`rgba(166,255,61,${.6 * (1 - u)})`, 3.5, 12); disc(SINKC.w, SINKC.p, 1, R * easeOut(u)); g.stroke(); } g.restore();
+}
+// ---- hands washing ----
+const HD = Array.from({length: 14}, (_, i) => ({x: (rnd(i, 41) - .5) * 70, y: (rnd(i, 42) - .5) * 40, i}));
+function washHands(t) {
+  const P = washP(t); if (P < .01) return; const K = CM.K, sw = Math.sin(t * 11) * 9 * Math.min(1, prog(t, 40.3, 40.8));
+  const HA = [-30 + 30 + sw * .6, 10 - 16 + sw, 42], HB = [-30 + 30 - sw * .6, 10 + 16 - sw, 42], off = (1 - P) * 420;
+  drawArm([HA[0] + 330, HA[1] - 70, 110], [HA[0] + off, HA[1] - off * .1, HA[2]]); const h2 = drawArm([HB[0] + 330, HB[1] + 30, 130], [HB[0] + off, HB[1] - off * .1, HB[2]]);
+  const c = P3(-30 + 30, 10, 44), fo = Math.min(prog(t, 40.2, 41.6), 1 - prog(t, 43.3, 43.9)); g.save(); g.globalAlpha *= P;
+  g.shadowColor = '#fff'; g.shadowBlur = 10;
+  for (let i = 0; i < 34; i++) { const a = rnd(i, 51) * 6.28, r = Math.sqrt(rnd(i, 52)) * 52 * K * .75, x = c.x + Math.cos(a) * r * 1.2 + Math.sin(t * 3 + i) * 3, y = c.y + Math.sin(a) * r * .8 - 6 * K - mod(t * 8 + i * 5, 14) * .3; if (rnd(i, 53) > fo) continue;
+    g.fillStyle = `rgba(255,255,255,${.5 + .35 * rnd(i, 54)})`; g.beginPath(); g.arc(x, y, (5 + rnd(i, 55) * 9) * K * .75, 0, 7); g.fill(); }
+  g.shadowColor = BAC; g.shadowBlur = 10; g.fillStyle = BAC;
+  for (const d of HD) { const tc = 41.5 + d.i * .15; if (t > tc + .4) continue; g.globalAlpha = P * (t > tc ? 1 - (t - tc) / .4 : 1) * Math.min(1, prog(t, 39.8, 40.3)); g.beginPath(); g.arc(c.x + d.x * K * .7, c.y + d.y * K * .7 - 4 * K, 3.8 * Math.max(1, K * .8), 0, 7); g.fill(); }
+  g.restore();
+}
+// ---- fix beat: pan chicken, probe, steam, heat ----
+function chev(x, y, n, ang, t, col, {size = 15, gap = 34, lw = 5, al = 1} = {}) {
+  if (al <= 0) return; g.save(); g.translate(x, y); g.rotate(ang); glowStroke(col, lw, 14);
+  for (let i = 0; i < n; i++) { const a = .5 + .5 * ((Math.sin(t * 7 - i * .8) + 1) / 2); g.globalAlpha = al * a; const cx = i * gap; g.beginPath(); g.moveTo(cx - size * .6, -size); g.lineTo(cx + size * .4, 0); g.lineTo(cx - size * .6, size); g.stroke(); }
+  g.restore();
+}
+const tempAt = t => t < 32.4 ? 38 : t < 34.05 ? Math.round(lerp(38, 165, ease(prog(t, 32.4, 34.05)))) : 165;
+function panChicken(t) {
+  const a = back(prog(t, 30.1, 30.55)); if (a <= 0) return; const K = CM.K, q = P3(PAN.w, PAN.p, 26), s = K * .78 * a, cook = prog(t, 32.5, 36.2);
+  g.save(); g.globalAlpha *= Math.min(1, a);
+  chickenSprite(q, s, true, 0);
+  if (cook > 0) { g.globalAlpha *= cook; chickenSprite(q, s, false, 0); }
+  g.restore();
+  g.save(); chickenDots(q, s, t, Math.min(1, a) * prog(t, 30.3, 30.8), 34.3); g.restore();
+  // probe thermometer
+  const pa = back(prog(t, 32.25, 32.75)); if (pa > 0) { const tip = {x: q.x - 4 * K, y: q.y - 2 * K}, hd = {x: q.x + 96 * K * .8, y: q.y - 150 * K * .8}, T = tempAt(t), done = t >= 34.05, col = done ? OKC : lerp(0, 1, 0) || HEAT;
+    g.save(); g.globalAlpha *= Math.min(1, pa); glowStroke('#e8edf6', 4, 8); g.beginPath(); g.moveTo(tip.x, tip.y); g.lineTo(hd.x, hd.y + 24); g.stroke();
+    g.translate(hd.x, hd.y); g.scale(Math.min(1, pa), Math.min(1, pa)); g.fillStyle = 'rgba(4,5,7,.94)'; glowStroke(done ? OKC : HEAT, 4, 14); rr(-70, -28, 140, 56, 14); g.fill(); g.stroke(); text(T + '°F', 0, 2, 38, done ? OKC : HEAT, {shadow: false}); g.restore(); }
+  const heat = prog(t, 31.6, 32.6) * (1 - prog(t, 38.9, 39.5));
+  for (const dw of [-86, 86]) { const c2 = P3(PAN.w + dw * .6, PAN.p + dw * .1, 30); chev(c2.x, c2.y, 3, -Math.PI / 2, t, HEAT, {size: 13, gap: 34, al: heat * .9}); }
+  if (heat > 0) { g.save(); g.strokeStyle = `rgba(244,246,251,${.28 * heat})`; g.lineWidth = 4; g.lineCap = 'round'; for (let k = 0; k < 3; k++) { const c3 = P3(PAN.w + (k - 1) * 30, PAN.p + (k - 1) * 14, 44); g.beginPath(); for (let j = 0; j <= 10; j++) { const y = c3.y - j * 12 * K * .8 - mod(t * 30 + k * 20, 40) * 0; const x = c3.x + Math.sin(j * .8 + t * 3 + k) * 8; j ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); } g.restore(); }
+}
+// ---- scene ----
+function sceneT(t) {
+  kitchen(t); stoveDraw(t); boardDraw(t); sinkDraw(t); tapDraw(t); bowlDraw(t); spongeDraw(t); ringsWorld(t); dotsLanded(t);
+  const c = chickenSink(t);
+  if (c.P > .01) { const q = P3(c.w, c.p, c.y), K = CM.K; g.save(); g.fillStyle = 'rgba(0,0,0,.28)'; disc(c.w + 6, c.p - 6, -24, 40); g.fill(); g.restore();
+    chickenSprite(q, K * .9, true, Math.sin(t * 9) * .035 * (TAPON(t) ? 1 : 0)); chickenDots(q, K * .9, t, 1); }
+  panChicken(t); armsHold(t);
+  if (spongeP(t) > .01) { const s = spongeC(t); drawArm([s.w + 330, s.p - 80, 90], [s.w + (1 - spongeP(t)) * 400, s.p, s.y + 24]); }
+  washHands(t); stream(t); dotsFlying(t);
+}
+// ---- cards ----
+function panel(cx, cy, w, h) { g.save(); g.fillStyle = 'rgba(4,5,7,.93)'; glowStroke(P.line, 4, 18); rr(cx - w / 2, cy - h / 2, w, h, 28); g.fill(); g.stroke(); g.restore(); }
+function noIcon(x, y, r = 50, a = 1) { if (a <= 0) return; g.save(); g.globalAlpha *= Math.min(1, a); glowStroke(RED, 7, 14); g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); g.beginPath(); g.moveTo(x - r * .72, y + r * .72); g.lineTo(x + r * .72, y - r * .72); g.stroke(); g.restore(); }
+function checkIcon(x, y, r, a = 1) { if (a <= 0) return; g.save(); g.translate(x, y); g.scale(a, a); glowStroke(OKC, 7, 16); g.fillStyle = 'rgba(66,255,194,.14)'; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); g.stroke(); g.beginPath(); g.moveTo(-r * .42, 0); g.lineTo(-r * .1, r * .34); g.lineTo(r * .46, -r * .32); g.stroke(); g.restore(); }
+function rod(x, y, ang, L, col = BAC) { g.save(); g.translate(x, y); g.rotate(ang); g.shadowColor = col; g.shadowBlur = 14; g.fillStyle = col; rr(-L / 2, -L * .17, L, L * .34, L * .17); g.fill(); g.strokeStyle = col; g.lineWidth = 1.6; g.beginPath(); g.moveTo(-L / 2, 0); g.quadraticCurveTo(-L * .8, L * .3, -L * 1.0, 0); g.stroke(); g.restore(); }
+function spiral(x, y, ang, L, col = BAC) { g.save(); g.translate(x, y); g.rotate(ang); glowStroke(col, 6, 14); g.beginPath(); for (let i = 0; i <= 20; i++) { const u = i / 20, xx = (u - .5) * L, yy = Math.sin(u * 12) * L * .14; i ? g.lineTo(xx, yy) : g.moveTo(xx, yy); } g.stroke(); g.restore(); }
+function lens2(cx, cy, r, kind, t, a) {
+  g.save(); g.globalAlpha *= Math.min(1, a); g.beginPath(); g.arc(cx, cy, r, 0, 7); g.clip(); const bg = g.createLinearGradient(cx - r, cy - r, cx + r, cy + r); bg.addColorStop(0, 'rgb(58,40,46)'); bg.addColorStop(1, 'rgb(26,18,26)'); g.fillStyle = bg; g.fillRect(cx - r, cy - r, 2 * r, 2 * r);
+  g.fillStyle = 'rgba(255,170,150,.10)'; for (let i = 0; i < 18; i++) { g.beginPath(); g.arc(cx - r + (i * 37) % (2 * r), cy - r + (i * 53) % (2 * r), 6 + i % 4 * 2, 0, 7); g.fill(); }
+  for (let i = 0; i < 6; i++) { const x = cx + Math.sin(t * .9 + i * 2.1) * r * .5, y = cy + Math.cos(t * .7 + i * 1.7) * r * .45, an = t * .6 + i * 1.3; if (kind === 0) rod(x, y, an, r * .5); else spiral(x, y, an, r * .62); }
+  g.restore(); g.save(); glowStroke(BAC, 5, 14); g.beginPath(); g.arc(cx, cy, r, 0, 7); g.stroke(); g.beginPath(); g.moveTo(cx + r * .72, cy + r * .72); g.lineTo(cx + r * 1.1, cy + r * 1.1); g.lineWidth = 10; g.stroke(); g.restore();
+}
+function bactCard(t) {
+  const a = win(t, 5.9, 9.0, .35, .4); if (a <= 0) return; const cx = 540, cy = 565;
+  g.save(); g.globalAlpha *= a; panel(cx, cy, 900, 230); text('RAW CHICKEN CAN CARRY', cx, cy - 88, 28, P.soft, {weight: 600, shadow: false});
+  lens2(cx - 235, cy - 12, 58, 0, t, 1); lens2(cx + 175, cy - 12, 58, 1, t, 1);
+  const p1 = back(prog(t, 7.0, 7.4)), p2 = back(prog(t, 7.95, 8.35));
+  g.save(); g.translate(cx - 215, cy + 84); g.scale(Math.max(.01, p1), Math.max(.01, p1)); text('SALMONELLA', 0, 0, 34, BAC, {shadow: false}); g.restore();
+  g.save(); g.translate(cx + 155, cy + 84); g.scale(Math.max(.01, p2), Math.max(.01, p2)); text('CAMPYLOBACTER', 0, 0, 34, BAC, {shadow: false}); g.restore();
+  g.restore();
+}
+function iconSalt(x, y) { g.save(); g.translate(x, y); glowStroke(WAT, 4, 10); g.fillStyle = 'rgba(143,208,255,.2)'; g.beginPath(); g.moveTo(-34, -44); g.lineTo(34, -44); g.lineTo(26, 40); g.lineTo(-26, 40); g.closePath(); g.fill(); g.stroke();
+  g.beginPath(); for (let i = -30; i <= 30; i += 6) { const yy = -14 + Math.sin(i * .35) * 3; i === -30 ? g.moveTo(i, yy) : g.lineTo(i, yy); } g.stroke(); g.shadowBlur = 6; g.fillStyle = '#f4f6fb';
+  for (const [a, b] of [[-14, 4], [8, 14], [-2, 26], [16, -2], [-18, 22]]) g.fillRect(a, b, 6, 6); g.restore(); }
+function iconVinegar(x, y) { g.save(); g.translate(x, y); glowStroke('#ffc27a', 4, 10); g.fillStyle = 'rgba(255,194,122,.2)'; rr(-26, -22, 52, 66, 12); g.fill(); g.stroke(); g.beginPath(); g.moveTo(-12, -22); g.lineTo(-12, -42); g.lineTo(12, -42); g.lineTo(12, -22); g.stroke();
+  g.fillStyle = '#ffc27a'; rr(-14, -52, 28, 12, 4); g.fill(); g.strokeStyle = 'rgba(244,246,251,.8)'; g.lineWidth = 3; g.shadowBlur = 0; rr(-18, -6, 36, 28, 6); g.stroke(); g.restore(); }
+function iconLemon(x, y) { g.save(); g.translate(x, y); g.rotate(-.4); glowStroke('#ffe14d', 4, 12); g.fillStyle = 'rgba(255,225,77,.35)'; g.beginPath(); g.moveTo(-46, 0); g.quadraticCurveTo(-30, -36, 0, -36); g.quadraticCurveTo(30, -36, 46, 0); g.quadraticCurveTo(30, 36, 0, 36); g.quadraticCurveTo(-30, 36, -46, 0); g.closePath(); g.fill(); g.stroke();
+  g.beginPath(); g.moveTo(-46, 0); g.lineTo(-56, -4); g.moveTo(46, 0); g.lineTo(56, 4); g.stroke(); glowStroke('#7be08a', 3, 8); g.beginPath(); g.moveTo(40, -20); g.quadraticCurveTo(60, -40, 76, -26); g.quadraticCurveTo(60, -16, 40, -20); g.stroke(); g.restore(); }
+function noCard(t) {
+  const a = win(t, 10.75, 14.65, .35, .4); if (a <= 0) return; const cx = 540, cy = 565;
+  g.save(); g.globalAlpha *= a; panel(cx, cy, 900, 230); text('SOAKING IT IN', cx, cy - 88, 28, P.soft, {weight: 600, shadow: false});
+  const items = [[cx - 290, 11.75, iconSalt, 'SALT WATER'], [cx, 12.85, iconVinegar, 'VINEGAR'], [cx + 290, 13.75, iconLemon, 'LEMON JUICE']];
+  for (const [x, t0, fn, lab] of items) { const p = back(prog(t, t0, t0 + .35)); if (p <= 0) continue; g.save(); g.globalAlpha *= Math.min(1, p); g.translate(x, cy - 20); g.scale(Math.max(.01, p), Math.max(.01, p)); fn(0, 0); g.restore();
+    text(lab, x, cy + 84, 30, P.line, {shadow: false, alpha: Math.min(1, p)}); noIcon(x, cy - 20, 58, back(prog(t, t0 + .3, t0 + .65))); }
+  g.restore();
+}
+function studyCard(t) {
+  const a = win(t, 18.85, 26.0, .4, .4); if (a <= 0) return; const cx = 540, cy = 565;
+  g.save(); g.globalAlpha *= a; panel(cx, cy, 900, 230); text('PEOPLE WHO RINSED THEIR CHICKEN', cx, cy - 88, 28, P.soft, {weight: 600, shadow: false});
+  const pr = ease(prog(t, 20.5, 21.4)), n = Math.round(60 * pr); text(n + '%', cx - 250, cy - 6, 130, BAC, {shadow: false});
+  text('had bacteria', cx + 140, cy - 40, 46, P.line, {shadow: false}); text('in their sink', cx + 140, cy + 14, 46, P.line, {shadow: false});
+  for (let i = 0; i < 10; i++) { const on = pr * 10 > i + .3 && i < 6; g.fillStyle = on ? BAC : 'rgba(244,246,251,.16)'; g.shadowColor = BAC; g.shadowBlur = on ? 12 : 0; rr(cx - 400 + i * 80, cy + 76, 70, 22, 8); g.fill(); }
+  g.restore();
+}
+function cleanCard(t) {
+  const a = win(t, 26.0, 29.5, .4, .4); if (a <= 0) return; const cx = 540, cy = 565;
+  g.save(); g.globalAlpha *= a; panel(cx, cy, 900, 230); text('AFTER THEY CLEANED THE SINK', cx, cy - 88, 28, P.soft, {weight: 600, shadow: false});
+  // sponge icon
+  g.save(); g.translate(cx - 330, cy + 6); glowStroke('#ffd34d', 4, 10); g.fillStyle = 'rgba(255,211,77,.35)'; rr(-52, -26, 104, 52, 12); g.fill(); g.stroke(); glowStroke('#4cc080', 4, 8); g.beginPath(); g.moveTo(-52, 12); g.lineTo(52, 12); g.stroke(); g.restore();
+  text('some bacteria', cx + 10, cy - 30, 50, P.line, {shadow: false}); text('were still there', cx + 10, cy + 30, 50, BAC, {shadow: false});
+  g.save(); g.shadowColor = BAC; g.shadowBlur = 16; g.fillStyle = BAC; for (let i = 0; i < 5; i++) { g.globalAlpha *= 1; g.beginPath(); g.arc(cx + 330 + (i % 3) * 30 - 30, cy - 12 + Math.floor(i / 3) * 40 + (i === 2 ? 10 : 0), 9 + .8 * Math.sin(t * 5 + i), 0, 7); g.fill(); } g.restore();
+  g.restore();
+}
+function thermIcon(x, y, fill, col) { g.save(); g.translate(x, y); glowStroke(col, 4, 10); g.fillStyle = 'rgba(4,5,7,.9)'; rr(-12, -62, 24, 100, 12); g.fill(); g.stroke(); g.shadowBlur = 8; g.fillStyle = col; rr(-6, 28 - fill * 84, 12, 8 + fill * 76, 6); g.fill(); g.beginPath(); g.arc(0, 42, 18, 0, 7); g.fill(); g.restore(); }
+function tempCard(t) {
+  const a = win(t, 32.4, 36.5, .4, .4); if (a <= 0) return; const cx = 540, cy = 565, T = tempAt(t), done = t >= 34.05, col = done ? OKC : HEAT, fr = (T - 38) / 127;
+  g.save(); g.globalAlpha *= a; panel(cx, cy, 900, 230); text('INSIDE THE CHICKEN', cx, cy - 88, 28, P.soft, {weight: 600, shadow: false});
+  thermIcon(cx - 380, cy - 2, fr, col); text(T + '°F', cx - 20, cy - 10, 124, col, {shadow: false});
+  g.fillStyle = 'rgba(244,246,251,.14)'; rr(cx - 300, cy + 82, 600, 18, 9); g.fill(); g.shadowColor = col; g.shadowBlur = 10; g.fillStyle = col; rr(cx - 300, cy + 82, 600 * Math.max(.02, fr), 18, 9); g.fill();
+  checkIcon(cx + 360, cy - 4, 46, back(prog(t, 34.3, 34.7))); g.restore();
+}
+function tapNo(x, y) { g.save(); g.translate(x, y); glowStroke(P.line, 5, 8); g.beginPath(); g.moveTo(-36, 18); g.lineTo(-36, -22); g.quadraticCurveTo(-36, -34, -22, -34); g.lineTo(18, -34); g.lineTo(18, -18); g.stroke(); glowStroke(WAT, 4, 8); g.beginPath(); g.moveTo(18, -4); g.lineTo(18, 8); g.moveTo(18, 22); g.lineTo(18, 34); g.stroke(); g.restore(); }
+function safeCard(t) {
+  const a = win(t, 36.5, 39.5, .4, .4); if (a <= 0) return; const cx = 540, cy = 565;
+  g.save(); g.globalAlpha *= a; panel(cx, cy, 900, 230);
+  checkIcon(cx - 250, cy - 22, 52, back(prog(t, 36.6, 37.0))); text('COOKED TO 165°F', cx - 250, cy + 70, 34, OKC, {shadow: false, alpha: prog(t, 36.6, 37.0)});
+  const p = back(prog(t, 38.15, 38.55)); tapNo(cx + 250, cy - 20); noIcon(cx + 250, cy - 20, 62, p); text('NO RINSE NEEDED', cx + 250, cy + 70, 34, P.line, {shadow: false, alpha: prog(t, 38.1, 38.45)});
+  g.restore();
+}
+function timerCard(t) {
+  const a = win(t, 40.95, 43.95, .4, .4); if (a <= 0) return; const cx = 540, cy = 565, pr = ease(prog(t, 41.3, 43.6)), n = Math.round(20 * pr);
+  g.save(); g.globalAlpha *= a; panel(cx, cy, 900, 230);
+  g.save(); g.translate(cx - 270, cy); glowStroke(P.faint, 14, 0); g.beginPath(); g.arc(0, 0, 74, 0, 7); g.stroke(); glowStroke(OKC, 14, 16); g.beginPath(); g.arc(0, 0, 74, -Math.PI / 2, -Math.PI / 2 + 6.2832 * Math.max(.003, pr)); g.stroke(); g.restore();
+  text(String(n), cx - 280, cy - 8, 76, P.line, {shadow: false}); text('sec', cx - 270, cy + 42, 28, P.soft, {weight: 600, shadow: false});
+  text('WASH YOUR HANDS', cx + 130, cy - 34, 46, P.line, {shadow: false}); text('20 SECONDS', cx + 130, cy + 22, 56, OKC, {shadow: false});
+  g.restore();
+}
+function pill3(label, w, p, y, dx, dy, a, col = P.line) {
+  if (a <= 0) return; const q = P3(w, p, y), x = q.x + dx, yy = q.y + dy; g.save(); g.globalAlpha *= Math.min(1, a); glowStroke(BAC, 2.5, 8); g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(x, yy + 24 * Math.sign(-dy || 1)); g.stroke();
+  g.font = '700 34px Fredoka'; const bw = g.measureText(label).width + 40; g.fillStyle = 'rgba(4,5,7,.92)'; glowStroke(BAC, 3.5, 14); rr(x - bw / 2, yy - 26, bw, 52, 26); g.fill(); g.stroke(); text(label, x, yy + 2, 34, col, {shadow: false}); g.restore();
+}
+function splashLabels(t) {
+  const a = (t0) => back(prog(t, t0, t0 + .3)) * (1 - prog(t, 18.3, 18.6));
+  pill3('SINK', SINKC.w, SINKC.p, -20, -150, 40, a(16.5)); pill3('SPONGE', SPG.w, SPG.p, 16, -90, 70, a(17.45)); pill3('CUTTING BOARD', BRD.w, BRD.p, 8, 20, -90, a(17.7)); pill3('SALAD BOWL', BWL.w, BWL.p, 28, 120, 50, a(17.95));
+}
+function stillThere(t) {
+  const a = back(prog(t, 29.0, 29.35)) * (1 - prog(t, 29.5, 29.8)); if (a <= 0) return; pill3('STILL THERE', SINKC.w, SINKC.p, -20, 130, -120, a);
+}
+// ---- UI ----
+function outl(s, x, y, size, col, a) { if (a <= 0) return; g.save(); g.globalAlpha *= a; g.font = `700 ${size}px Fredoka`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.strokeStyle = 'rgba(4,5,7,.92)'; g.lineWidth = size * .22; g.strokeText(s, x, y); g.restore(); text(s, x, y, size, col, {shadow: false, alpha: a}); }
+function hookText(al) {
+  if (al <= 0) return; g.save(); g.globalAlpha *= al; g.lineJoin = 'round'; const lines = [['RINSING CHICKEN', 440, P.line], ['SPREADS GERMS', 545, P.acc]]; let fs = 108; g.font = `700 ${fs}px Fredoka`;
+  for (const [s] of lines) while (g.measureText(s).width > 940 && fs > 60) { fs -= 2; g.font = `700 ${fs}px Fredoka`; }
+  for (const [s, y, col] of lines) { g.font = `700 ${fs}px Fredoka`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.strokeStyle = 'rgba(4,5,7,.9)'; g.lineWidth = 16; g.strokeText(s, 540, y); text(s, 540, y, fs, col, {shadow: false}); } g.restore();
+}
+function ui(t) {
+  const T = [[0, 4.95, 'IF YOU RINSE CHICKEN', 1], [5.0, 14.65, 'THE MYTH', 1], [14.7, 18.65, 'THE SPLASH'], [18.7, 29.55, 'THE STUDY', 1], [29.6, 39.5, 'THE FIX', 1], [39.6, 43.9, 'HANDS'], [43.95, END + 1, 'SEND THIS']];
+  for (const [a, b, s, hot] of T) if (t >= a && t < b) tag(s, 540, 330, {col: hot ? P.acc : P.line});
+  const fin = (a, b) => easeOut(prog(t, a, a + .3)) * (1 - prog(t, b - .3, b));
+  hookText(t < 5.0 ? 1 - prog(t, 4.6, 5.0) : 0);
+  const L = [[5.0, 5.9, 'raw chicken carries bacteria', P.line, 46], [9.15, 10.7, 'rinsing does not kill them', RED, 50], [14.8, 18.6, 'the water splashes them around', P.line, 46], [29.7, 31.7, 'so what kills them?', P.line, 52],
+    [31.75, 32.4, 'HEAT', HEAT, 88], [39.6, 40.9, 'rinse or not, wash your hands', P.line, 44]];
+  for (const [a, b, s, c, sz] of L) if (t > a && t < b) outl(s, 540, 420, sz, c, fin(a, b));
+  if (t > 43.95) { outl('send this to the friend', 540, 410, 56, P.line, fin(44.0, END + 2)); outl('who still washes their chicken', 540, 474, 46, P.acc, fin(44.5, END + 2)); }
+}
+function front(t, talk, pose) { return actor(190, 1760, S, t, pose, {face: 1, talk}); }
+function overlays(t) {
+  splashLabels(t); stillThere(t);
+  // no-rinse sign over the stream when the myth beat says "kill"
+  if (t > 9.6 && t < 10.9) { const q = P3(-30, 10, 74); noIcon(q.x, q.y, 74, back(prog(t, 9.7, 10.05)) * (1 - prog(t, 10.55, 10.9))); }
+  // CTA: big no sign over the sink
+  if (t > 44.8) { const q = P3(-30, 10, 30); noIcon(q.x, q.y, 150, back(prog(t, 44.95, 45.4)) * .9); }
+}
+window.draw = function (t) {
+  if (t < 0) return cover();
+  g.clearRect(0, 0, W, H); bgPremium(t);
+  camera(t); const pose = poseAt(t, ACT), talk = talkAt(t, WORDS) * .9;
+  sceneT(t); bloom(.5, 22); vignette(.5);
+  overlays(t); front(t, talk, pose);
+  bactCard(t); noCard(t); studyCard(t); cleanCard(t); tempCard(t); safeCard(t); timerCard(t); ui(t);
+  kineticLow(t, WORDS, {}, KEYS);
+};
+function cover() {
+  g.clearRect(0, 0, W, H); bgPremium(1);
+  const t = 17.4; CM = {K: 1.5, fw: -10, fp: 40, cy: 975};
+  sceneT(t); bloom(.5, 22); vignette(.5);
+  actor(190, 1760, S, 1, POSE.shock, {});
+  tag('PROF PIXEL · EVERYDAY SCIENCE', 540, 330);
+  hookText(1);
+}
+window.ready = readyFonts;
+</script></body></html>

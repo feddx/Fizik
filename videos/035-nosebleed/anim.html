@@ -19,8 +19,8 @@ const RED = '#ff3b3b', GRN = '#4dff9a', S = .6, BLOOD = '#ff4452', VES = '#ff7a8
 const mod = (a, b) => ((a % b) + b) % b;
 const clampv = (x, a, b) => Math.max(a, Math.min(b, x));
 // ---- world: origin = head pivot, units = screen px at K=1 ----
-const HS = 1.25, PVX = -30, PVY = 60;
-let CM = {K: 1, fx: 50, fy: 40, cys: 1030}, ANG = 0, ADEG = 0;
+const HS = 1.62, PVX = -30, PVY = 60;
+let CM = {K: 1, fx: 110, fy: 40, cys: 1040}, ANG = 0, ADEG = 0;
 const cam = (X, Y) => ({x: 540 + (X - CM.fx) * CM.K, y: CM.cys + (Y - CM.fy) * CM.K});
 const hp = (x, y) => { const rx = (x - PVX) * HS, ry = (y - PVY) * HS, c = Math.cos(ANG), s = Math.sin(ANG); return cam(rx * c - ry * s, rx * s + ry * c); };
 const bp = (x, y) => cam((x - PVX) * HS, (y - PVY) * HS);
@@ -30,9 +30,10 @@ function kfe(t, k) {
   for (let i = 1; i < k.length; i++) if (t < k[i][0]) { const u = ease((t - k[i - 1][0]) / (k[i][0] - k[i - 1][0])), a = k[i - 1], b = k[i]; return a.slice(1).map((v, j) => lerp(v, b[j + 1], u)); }
   return k[k.length - 1].slice(1);
 }
-const CAMK = [[0, 1, 50, 40, 1030], [6.2, 1, 50, 40, 1030], [7.1, 1.18, 20, 90, 1050], [13.3, 1.18, 20, 90, 1050], [14.3, 1, 50, 40, 1030], [18.9, 1, 50, 40, 1030], [19.9, 1.3, 270, 30, 860],
-  [27.9, 1.3, 270, 30, 860], [28.9, 1, 50, 40, 1030], [END, 1, 50, 40, 1030]];
-const ANGK = [[0, -32], [13.8, -32], [15.2, 18], [45.7, 18], [46.8, -26], [END, -26]];
+const WIDE = [1, 110, 40, 1040];
+const CAMK = [[0, ...WIDE], [6.2, ...WIDE], [7.1, 1.06, 90, 70, 1030], [13.3, 1.06, 90, 70, 1030], [14.3, ...WIDE], [18.4, ...WIDE], [19.2, 1.15, 383, 136, 840],
+  [27.9, 1.15, 383, 136, 840], [28.9, ...WIDE], [END, ...WIDE]];
+const ANGK = [[0, -32], [13.8, -32], [15.2, 25], [45.7, 25], [46.8, -26], [END, -26]];
 // ---- acting ----
 const ACT = [[0, 'point'], [3.4, 'explain'], [6.6, 'shock'], [13.5, 'think'], [14.1, 'explain'], [15.0, 'point'], [18.2, 'thumb'], [19.2, 'press'], [23.0, 'explain'], [28.3, 'point'], [32.0, 'hold'],
   [35.2, 'hips'], [36.4, 'shock'], [41.6, 'explain'], [44.4, 'thumb'], [45.3, 'wave']];
@@ -94,7 +95,7 @@ function headDraw(t) {
   // cutaway tubes: nose passage + throat
   const pp = passPts(), tp = thrPts();
   glowStroke('rgba(244,246,251,.8)', (PASS_W + 7) * sc, 6); cr(pp, false); g.stroke(); glowStroke('rgba(244,246,251,.8)', (THR_W + 7) * sc, 6); cr(tp, false); g.stroke();
-  g.shadowBlur = 0; g.lineCap = 'round'; g.strokeStyle = 'rgb(46,12,26)'; g.lineWidth = PASS_W * sc; cr(pp, false); g.stroke(); g.lineWidth = THR_W * sc; cr(tp, false); g.stroke();
+  g.shadowBlur = 0; g.lineCap = 'round'; { const k = prog(t, 14.0, 15.0) * (1 - prog(t, 46.4, 46.9)), m = (a, b) => Math.round(lerp(a, b, k)); g.strokeStyle = `rgb(${m(46, 30)},${m(12, 34)},${m(26, 46)})`; } g.lineWidth = PASS_W * sc; cr(pp, false); g.stroke(); g.lineWidth = THR_W * sc; cr(tp, false); g.stroke();
   g.restore();
 }
 // ---- soft / bony highlights ----
@@ -125,9 +126,9 @@ function bleed(t) {
     for (let k = 0; k < n; k++) { const u = mod(t * spd + k / n, 1), q = polyAt(pts, u); g.fillStyle = '#ff6a74'; g.shadowColor = BLOOD; g.shadowBlur = 14; g.beginPath(); g.arc(q.x, q.y, (wid * .75) * sc / 1.0, 0, 7); g.fill(); }
     g.restore(); };
   flow(bloodA(), wA, 9, 8, .32); flow(bloodB(), wB, 8, 2, .5);
-  if (wB > .02) { const n = hp(188, 62), tis = {x: n.x + 14 * sc / 1.25, y: n.y + 130 * CM.K};
+  if (wB > .02) { const n = hp(188, 62), tis = {x: n.x + 14 * sc / 1.25, y: n.y + 105 * CM.K};
     g.save(); g.globalAlpha = wB; g.fillStyle = 'rgba(244,246,251,.16)'; glowStroke(P.soft, 3, 6); rr(tis.x - 70 * CM.K, tis.y, 140 * CM.K, 26 * CM.K, 12); g.fill(); g.stroke();
-    for (let k = 0; k < 3; k++) { const u = mod(t * 1.15 + k / 3, 1), y = n.y + 6 + u * u * 118 * CM.K, x = n.x + 3 * k - 3; g.globalAlpha = wB * (1 - .5 * u); g.shadowColor = BLOOD; g.shadowBlur = 12; g.fillStyle = '#ff5a66';
+    for (let k = 0; k < 3; k++) { const u = mod(t * 1.15 + k / 3, 1), y = n.y + 6 + u * u * 92 * CM.K, x = n.x + 3 * k - 3; g.globalAlpha = wB * (1 - .5 * u); g.shadowColor = BLOOD; g.shadowBlur = 12; g.fillStyle = '#ff5a66';
       g.beginPath(); g.moveTo(x, y - 12 * CM.K); g.quadraticCurveTo(x + 8 * CM.K, y, x, y + 7 * CM.K); g.quadraticCurveTo(x - 8 * CM.K, y, x, y - 12 * CM.K); g.fill(); }
     g.restore(); }
 }
@@ -142,13 +143,15 @@ function cap(a, b, w, fill, stroke) { g.save(); g.lineCap = 'round'; g.lineJoin 
   g.strokeStyle = stroke; g.shadowColor = P.acc; g.shadowBlur = 14; g.lineWidth = (w + 5) * sc; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
   g.shadowBlur = 0; g.strokeStyle = fill; g.lineWidth = w * sc; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); g.restore(); }
 function handDraw(t) {
-  const inA = ease(prog(t, 19.35, 19.95)), out = ease(prog(t, 45.7, 46.4)), dx = 90 * (1 - inA) + 110 * out, sq = 6 * ease(prog(t, 19.95, 20.4)) + 1.5 * Math.sin(t * 5) * (t > 20.4 ? 1 : 0);
+  const inA = ease(prog(t, 18.7, 19.25)), out = ease(prog(t, 45.7, 46.4)), dx = 120 * (1 - inA) + 120 * out, sq = 7 * ease(prog(t, 19.25, 19.7)) + 1.2 * Math.sin(t * 5) * (t > 19.8 ? 1 : 0);
   if (inA <= 0 || out >= 1) return; g.save(); g.globalAlpha = Math.min(1, inA * 1.5) * (1 - out);
-  const H = (x, y) => hp(x + dx, y), F = 'rgba(66,44,38,.88)', Sk = P.acc;
-  cap(H(400, 120), H(330, 62), 30, F, Sk);
-  cap(H(335, 56), H(312, 36), 38, F, Sk);
-  cap(H(318, 80 - sq), H(222, 60 - sq * .5), 18, F, Sk);
-  cap(H(312, -8 + sq), H(222, 30 + sq * .5), 17, F, Sk);
+  const H = (x, y) => hp(x + dx, y), F = 'rgb(66,44,38)', Sk = P.acc;
+  // wrist + palm, then thumb (above the soft tip) and index (below it): both tips touch the soft part
+  cap(H(420, 140), H(330, 70), 40, F, Sk);
+  cap(H(335, 64), H(300, 30), 56, F, Sk);
+  cap(H(300, 6), H(190 - sq, 24 + sq * .3), 24, F, Sk);
+  cap(H(300, 62), H(196 - sq, 58 - sq * .3), 24, F, Sk);
+  g.fillStyle = 'rgba(255,200,150,.9)'; for (const [x, y] of [[190 - sq, 24 + sq * .3], [196 - sq, 58 - sq * .3]]) { const q = H(x, y); g.beginPath(); g.arc(q.x, q.y, 6 * SC() / 1.2, 0, 7); g.fill(); }
   g.restore();
 }
 // ---- cards, chips, icons ----
@@ -161,7 +164,7 @@ function chip(label, col, x, y, a, size = 44) { if (a <= 0) return; g.save(); g.
   g.fillStyle = 'rgba(4,5,7,.93)'; glowStroke(col, 4, 16); rr(-w / 2, -size * .78, w, size * 1.56, size * .78); g.fill(); g.stroke(); text(label, 0, 2, size, col, {shadow: false}); g.restore(); }
 function sideChips(t) {
   const out = 1 - prog(t, 13.3, 13.7);
-  chip('COUGH', RED, 235, 505, back(prog(t, 11.1, 11.5)) * out); chip('CHOKE', RED, 540, 505, back(prog(t, 11.98, 12.38)) * out); chip('THROW UP', RED, 845, 505, back(prog(t, 12.62, 13.0)) * out);
+  chip('COUGH', RED, 860, 560, back(prog(t, 11.1, 11.5)) * out, 40); chip('CHOKE', RED, 860, 650, back(prog(t, 11.98, 12.38)) * out, 40); chip('THROW UP', RED, 830, 740, back(prog(t, 12.62, 13.0)) * out, 40);
 }
 function swallowFx(t) {
   const a = ease(prog(t, 8.7, 9.2)) * (1 - prog(t, 10.5, 10.9)); if (a <= 0) return;
@@ -186,30 +189,30 @@ function timerCard(t) {
   const fr = 1 - prog(t, 34.3, 36.5), rx = 255, ry = 565;
   glowStroke('rgba(244,246,251,.25)', 12, 0); g.beginPath(); g.arc(rx, ry, 72, 0, 7); g.stroke();
   glowStroke(P.acc, 12, 14); g.beginPath(); g.arc(rx, ry, 72, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * fr); g.stroke();
-  text('10', rx, ry - 8, 66, P.line, {shadow: false}); text('MIN', rx, ry + 38, 26, P.soft, {shadow: false, weight: 600});
+  text('10', rx, ry - 14, 62, P.line, {shadow: false}); text('MIN', rx, ry + 40, 32, P.soft, {shadow: false, weight: 600});
   const ex = 700, ey = 548; glowStroke(P.line, 5, 8); g.beginPath(); g.moveTo(ex - 62, ey); g.quadraticCurveTo(ex, ey - 54, ex + 62, ey); g.quadraticCurveTo(ex, ey + 54, ex - 62, ey); g.stroke(); g.beginPath(); g.arc(ex, ey, 18, 0, 7); g.stroke();
   noIcon(ex, ey, 66);
-  text('DON\'T LET GO', ex, cy + 82, 30, P.line, {shadow: false});
+  text('DON\'T LET GO', ex, cy + 84, 34, P.line, {shadow: false});
   g.restore();
 }
 function helpCard(t) {
   const a = easeOut(prog(t, 36.5, 36.9)) * (1 - prog(t, 41.7, 42.1)); if (a <= 0) return; const cx = 540, cy = 565; g.save(); g.globalAlpha *= a; panel(cx, cy, 940, 230);
   // clock + drop (30 min)
-  { const x = 235, y = 548; glowStroke(P.line, 5, 8); g.beginPath(); g.arc(x, y, 58, 0, 7); g.stroke(); g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - 36); g.moveTo(x, y); g.lineTo(x + 26, y + 12); g.stroke();
-    glowStroke(P.acc, 8, 12); g.beginPath(); g.arc(x, y, 58, -Math.PI / 2, -Math.PI / 2 + Math.PI * 1.6 * ease(prog(t, 37.2, 38.3))); g.stroke();
+  { const x = 235, y = 522; glowStroke(P.line, 5, 8); g.beginPath(); g.arc(x, y, 46, 0, 7); g.stroke(); g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - 28); g.moveTo(x, y); g.lineTo(x + 20, y + 10); g.stroke();
+    glowStroke(P.acc, 8, 12); g.beginPath(); g.arc(x, y, 46, -Math.PI / 2, -Math.PI / 2 + Math.PI * 1.6 * ease(prog(t, 37.2, 38.3))); g.stroke();
     g.save(); g.shadowColor = BLOOD; g.shadowBlur = 12; g.fillStyle = '#ff5a66'; g.beginPath(); g.moveTo(x + 62, y - 8); g.quadraticCurveTo(x + 76, y + 14, x + 62, y + 26); g.quadraticCurveTo(x + 48, y + 14, x + 62, y - 8); g.fill(); g.restore();
-    text('30 MIN', x, cy + 76, 32, P.acc, {shadow: false}); text('still bleeding', x, cy + 106, 22, P.soft, {shadow: false, weight: 600}); }
+    text('30 MIN', x, cy + 56, 34, P.acc, {shadow: false}); text('still bleeding', x, cy + 92, 32, P.line, {shadow: false}); }
   text('OR', 400, 548, 40, P.soft, {shadow: false, weight: 600});
   // faint face
   { const x = 560, y = 548; glowStroke(P.line, 5, 8); g.beginPath(); g.arc(x, y, 56, 0, 7); g.stroke();
     for (const s of [-1, 1]) { const ex = x + s * 20; g.save(); g.lineWidth = 4; g.beginPath(); for (let k = 0; k < 40; k++) { const r = 2 + k * .3, an = k * .5 * s; const px = ex + Math.cos(an) * r, py = y - 12 + Math.sin(an) * r; k ? g.lineTo(px, py) : g.moveTo(px, py); } g.stroke(); g.restore(); }
     g.beginPath(); g.moveTo(x - 18, y + 26); g.quadraticCurveTo(x, y + 16, x + 18, y + 28); g.stroke();
-    text('FEEL FAINT', x, cy + 78, 30, P.line, {shadow: false}); }
+    text('FEEL FAINT', x, cy + 78, 34, P.line, {shadow: false}); }
   text('→', 700, 548, 56, P.soft, {shadow: false, weight: 600});
   // emergency cross
   { const x = 830, y = 548; const e = ease(prog(t, 40.2, 40.7)); g.save(); glowStroke(RED, 6, 14); g.fillStyle = 'rgba(255,59,59,.16)'; rr(x - 54, y - 54, 108, 108, 22); g.fill(); g.stroke();
     g.fillStyle = RED; g.shadowColor = RED; g.shadowBlur = 14 * e; g.fillRect(x - 12, y - 34, 24, 68); g.fillRect(x - 34, y - 12, 68, 24); g.restore();
-    text('EMERGENCY', x, cy + 78, 30, RED, {shadow: false}); }
+    g.save(); g.fillStyle = RED; rr(x - 104, cy + 52, 208, 48, 24); g.fill(); g.restore(); text('EMERGENCY', x, cy + 77, 32, '#ffffff', {shadow: false}); }
   g.restore();
 }
 function recapCard(t) {
@@ -217,7 +220,7 @@ function recapCard(t) {
   const items = [['LEAN', 'FORWARD', 42.1], ['PINCH', 'THE SOFT PART', 43.0], ['WAIT', '10 MINUTES', 44.3]];
   items.forEach(([a1, a2, ts], i) => { const x = 220 + i * 320, y = 548, on = back(prog(t, ts, ts + .35)); glowStroke(on > .2 ? GRN : P.soft, 5, on > .2 ? 14 : 0); g.beginPath(); g.arc(x, y - 6, 52, 0, 7); g.stroke();
     if (on > .02) bigCheck(x, y - 6, .8 * on, 1); else text(String(i + 1), x, y - 4, 56, P.soft, {shadow: false});
-    text(a1, x, cy + 64, 38, P.acc, {shadow: false}); text(a2, x, cy + 100, 28, P.line, {shadow: false}); });
+    text(a1, x, cy + 62, 38, P.acc, {shadow: false}); text(a2, x, cy + 100, 32, P.line, {shadow: false}); });
   g.restore();
 }
 function mouthFx(t) {
@@ -260,15 +263,15 @@ window.draw = function (t) {
   scene(t); bloom(.5, 22); vignette(.5);
   // red X on the myth, green check on the fix
   const xA = (1 - prog(t, 13.6, 14.1)) + prog(t, 46.6, 47.0) * (t > 40 ? 1 : 0), xs = 1 + .12 * pulse(t, 0.0, .4) + .15 * pulse(t, 46.6, .4);
-  bigX(868, 745, 1.5 * xs, clampv(xA, 0, 1)); bigCheck(850, 760, 1.4, ease(prog(t, 17.9, 18.3)) * (1 - prog(t, 18.9, 19.3)));
+  bigX(910, 900, 1.4 * xs, clampv(xA, 0, 1)); bigCheck(900, 880, 1.4, ease(prog(t, 17.9, 18.3)) * (1 - prog(t, 18.9, 19.3)));
   noseTags(t); sideChips(t);
   front(t, talk, pose);
   bothCard(t); timerCard(t); helpCard(t); recapCard(t); ui(t);
   kineticLow(t, WORDS, {}, KEYS);
 };
 function cover() {
-  g.clearRect(0, 0, W, H); CM = {K: 1, fx: 50, fy: 40, cys: 1030}; ADEG = -32; ANG = ADEG * Math.PI / 180; const t = 1.2;
-  room(t); bust(t); headDraw(t); vessels(t); bleed(t); bloom(.5, 22); vignette(.5); bigX(868, 745, 1.5, 1);
+  g.clearRect(0, 0, W, H); CM = {K: 1, fx: 110, fy: 40, cys: 1040}; ADEG = -32; ANG = ADEG * Math.PI / 180; const t = 1.2;
+  room(t); bust(t); headDraw(t); vessels(t); bleed(t); bloom(.5, 22); vignette(.5); bigX(910, 900, 1.4, 1);
   actor(190, 1760, S, 1, POSE.shock, {});
   tag('PROF PIXEL · EVERYDAY SCIENCE', 540, 330);
   for (const [s, y, col, sz] of [['NOSEBLEED?', 440, P.line, 108], ['DON\'T TILT BACK', 545, P.acc, 100]]) { g.save(); g.font = `700 ${sz}px Fredoka`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.strokeStyle = 'rgba(4,5,7,.9)'; g.lineWidth = 16; g.strokeText(s, 540, y); g.restore(); text(s, 540, y, sz, col, {shadow: false}); }
