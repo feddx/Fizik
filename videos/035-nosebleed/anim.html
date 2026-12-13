@@ -30,8 +30,8 @@ function kfe(t, k) {
   for (let i = 1; i < k.length; i++) if (t < k[i][0]) { const u = ease((t - k[i - 1][0]) / (k[i][0] - k[i - 1][0])), a = k[i - 1], b = k[i]; return a.slice(1).map((v, j) => lerp(v, b[j + 1], u)); }
   return k[k.length - 1].slice(1);
 }
-const CAMK = [[0, 1, 50, 40, 1030], [6.2, 1, 50, 40, 1030], [7.1, 1.18, 20, 90, 1050], [13.3, 1.18, 20, 90, 1050], [14.3, 1, 50, 40, 1030], [18.9, 1, 50, 40, 1030], [19.9, 1.45, 282, 30, 840],
-  [27.9, 1.45, 282, 30, 840], [28.9, 1, 50, 40, 1030], [END, 1, 50, 40, 1030]];
+const CAMK = [[0, 1, 50, 40, 1030], [6.2, 1, 50, 40, 1030], [7.1, 1.18, 20, 90, 1050], [13.3, 1.18, 20, 90, 1050], [14.3, 1, 50, 40, 1030], [18.9, 1, 50, 40, 1030], [19.9, 1.3, 270, 30, 860],
+  [27.9, 1.3, 270, 30, 860], [28.9, 1, 50, 40, 1030], [END, 1, 50, 40, 1030]];
 const ANGK = [[0, -32], [13.8, -32], [15.2, 18], [45.7, 18], [46.8, -26], [END, -26]];
 // ---- acting ----
 const ACT = [[0, 'point'], [3.4, 'explain'], [6.6, 'shock'], [13.5, 'think'], [14.1, 'explain'], [15.0, 'point'], [18.2, 'thumb'], [19.2, 'press'], [23.0, 'explain'], [28.3, 'point'], [32.0, 'hold'],
@@ -145,8 +145,8 @@ function handDraw(t) {
   const inA = ease(prog(t, 19.35, 19.95)), out = ease(prog(t, 45.7, 46.4)), dx = 90 * (1 - inA) + 110 * out, sq = 6 * ease(prog(t, 19.95, 20.4)) + 1.5 * Math.sin(t * 5) * (t > 20.4 ? 1 : 0);
   if (inA <= 0 || out >= 1) return; g.save(); g.globalAlpha = Math.min(1, inA * 1.5) * (1 - out);
   const H = (x, y) => hp(x + dx, y), F = 'rgba(66,44,38,.88)', Sk = P.acc;
-  cap(H(440, 150), H(340, 70), 40, F, Sk);
-  cap(H(345, 62), H(318, 36), 52, F, Sk);
+  cap(H(400, 120), H(330, 62), 30, F, Sk);
+  cap(H(335, 56), H(312, 36), 38, F, Sk);
   cap(H(318, 80 - sq), H(222, 60 - sq * .5), 18, F, Sk);
   cap(H(312, -8 + sq), H(222, 30 + sq * .5), 17, F, Sk);
   g.restore();
@@ -189,7 +189,7 @@ function timerCard(t) {
   text('10', rx, ry - 8, 66, P.line, {shadow: false}); text('MIN', rx, ry + 38, 26, P.soft, {shadow: false, weight: 600});
   const ex = 700, ey = 548; glowStroke(P.line, 5, 8); g.beginPath(); g.moveTo(ex - 62, ey); g.quadraticCurveTo(ex, ey - 54, ex + 62, ey); g.quadraticCurveTo(ex, ey + 54, ex - 62, ey); g.stroke(); g.beginPath(); g.arc(ex, ey, 18, 0, 7); g.stroke();
   noIcon(ex, ey, 66);
-  text('DON\'T LET GO', ex, cy + 88 - 2, 32, P.line, {shadow: false}); text('TO CHECK', ex, cy + 88 + 0, 1, P.line, {shadow: false});
+  text('DON\'T LET GO', ex, cy + 82, 30, P.line, {shadow: false});
   g.restore();
 }
 function helpCard(t) {
@@ -198,7 +198,7 @@ function helpCard(t) {
   { const x = 235, y = 548; glowStroke(P.line, 5, 8); g.beginPath(); g.arc(x, y, 58, 0, 7); g.stroke(); g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - 36); g.moveTo(x, y); g.lineTo(x + 26, y + 12); g.stroke();
     glowStroke(P.acc, 8, 12); g.beginPath(); g.arc(x, y, 58, -Math.PI / 2, -Math.PI / 2 + Math.PI * 1.6 * ease(prog(t, 37.2, 38.3))); g.stroke();
     g.save(); g.shadowColor = BLOOD; g.shadowBlur = 12; g.fillStyle = '#ff5a66'; g.beginPath(); g.moveTo(x + 62, y - 8); g.quadraticCurveTo(x + 76, y + 14, x + 62, y + 26); g.quadraticCurveTo(x + 48, y + 14, x + 62, y - 8); g.fill(); g.restore();
-    text('30 MIN', x, cy + 78, 30, P.acc, {shadow: false}); text('still bleeding', x, cy + 40 + 0, 1, P.acc, {shadow: false}); }
+    text('30 MIN', x, cy + 76, 32, P.acc, {shadow: false}); text('still bleeding', x, cy + 106, 22, P.soft, {shadow: false, weight: 600}); }
   text('OR', 400, 548, 40, P.soft, {shadow: false, weight: 600});
   // faint face
   { const x = 560, y = 548; glowStroke(P.line, 5, 8); g.beginPath(); g.arc(x, y, 56, 0, 7); g.stroke();
@@ -217,12 +217,12 @@ function recapCard(t) {
   const items = [['LEAN', 'FORWARD', 42.1], ['PINCH', 'THE SOFT PART', 43.0], ['WAIT', '10 MINUTES', 44.3]];
   items.forEach(([a1, a2, ts], i) => { const x = 220 + i * 320, y = 548, on = back(prog(t, ts, ts + .35)); glowStroke(on > .2 ? GRN : P.soft, 5, on > .2 ? 14 : 0); g.beginPath(); g.arc(x, y - 6, 52, 0, 7); g.stroke();
     if (on > .02) bigCheck(x, y - 6, .8 * on, 1); else text(String(i + 1), x, y - 4, 56, P.soft, {shadow: false});
-    text(a1, x, cy + 66, 32, P.acc, {shadow: false}); text(a2, x, cy + 100, 24, P.line, {shadow: false}); });
+    text(a1, x, cy + 64, 38, P.acc, {shadow: false}); text(a2, x, cy + 100, 28, P.line, {shadow: false}); });
   g.restore();
 }
 function mouthFx(t) {
   const a = ease(prog(t, 32.1, 32.5)) * (1 - prog(t, 34.9, 35.3)); if (a <= 0) return; const q = hp(170, 100), r = hp(236, 100), ang = Math.atan2(q.y - r.y, q.x - r.x);
-  chev(r.x, r.y, 3, ang, t, AIR, {size: 15, gap: 32, lw: 6, al: a}); const n = hp(200, 52); g.save(); g.globalAlpha = a; noIcon(n.x + 64 * CM.K, n.y - 24 * CM.K, 24 * CM.K); g.restore();
+  chev(r.x, r.y, 3, ang, t, AIR, {size: 15, gap: 32, lw: 6, al: a});
 }
 function pressureFx(t) {
   const a = ease(prog(t, 26.35, 26.7)) * (1 - prog(t, 27.9, 28.3)); if (a <= 0) return; const q = hp(205, 50), r = hp(275, 56), ang = Math.atan2(q.y - r.y, q.x - r.x);
