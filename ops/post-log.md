@@ -105,3 +105,14 @@ Note (2026-12-05): from the next posted video on, each row also records `mechani
 | 029 fake-money | 12-13 03:30 | 6b1d6717bc9ba00e32734d3c | 6b1d671aeb81417f37182bc4 |
 | 030 car-theft | 12-13 20:30 | 6b1d6721f30f22d706d391a7 | 6b1d6761eb81417f371839c1 |
 - Backlog now empty. 3-day review for 029/030 vs the ~40 s videos: 12-16.
+
+## 2026-12-13: #031-035 (Demir: 3 videos from the stats review; then "not all cars, spread over the week, 2 non-car topics")
+One video a day at 03:30 TR (19:30 ET, the better YT slot), car and non-car alternating.
+| # | Due (TR) | IG post | YT post |
+|---|---|---|---|
+| 034 wash-chicken | 12-14 03:30 | 6b1eb31374fb1334095b60d9 | 6b1eb3684e5641fbcccc0cd7 |
+| 031 left-turn-wheels | 12-15 03:30 | 6b1eb06a2efac0defc226359 | 6b1eb0702efac0defc226370 |
+| 035 nosebleed | 12-16 03:30 | 6b1eb08a74fb1334095a9b0f | 6b1eb17c4e5641fbcccb4ef1 |
+| 032 ten-and-two | 12-17 03:30 | pending (Buffer 10-post limit; scheduled after 12-13 20:30 posts go out) | pending |
+| 033 pump-brakes | 12-18 03:30 | pending | pending |
+- All five: Opus hook gate, fact gate and visual gate passed (031/033/034/035 after one fix round each).
