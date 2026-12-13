@@ -39,7 +39,7 @@ function kfe(t, k) {
   return k[k.length - 1].slice(1);
 }
 // camera keys: [t, K, fw, fp, cy]
-const CAMK = [[0, 1.85, -30, 10, 905], [4.7, 2.0, -30, 10, 905], [5.7, 1.6, -30, 10, 930], [14.2, 1.6, -30, 10, 930], [15.2, 1.5, -10, 50, 965], [18.4, 1.5, -10, 50, 965], [19.4, 1.6, -20, 0, 960],
+const CAMK = [[0, 2.5, -20, 20, 900], [4.7, 2.7, -20, 20, 900], [5.7, 2.2, -25, 15, 970], [14.2, 2.2, -25, 15, 970], [15.2, 2.1, -10, 50, 970], [18.4, 2.1, -10, 50, 970], [19.4, 1.6, -20, 0, 960],
   [25.8, 1.6, -20, 0, 960], [26.4, 1.9, -20, 0, 940], [29.0, 1.9, -20, 0, 940], [31.0, 1.9, -30, 330, 985], [39.0, 1.9, -30, 330, 985], [40.4, 1.7, -30, 10, 930], [43.9, 1.7, -30, 10, 930], [44.9, 1.55, -30, 10, 930], [END + 1, 1.5, -30, 10, 930]];
 function camera(t) { const [K, fw, fp, cy] = kfe(t, CAMK); CM = {K, fw, fp, cy}; return CM; }
 // ---- acting ----
@@ -169,19 +169,19 @@ function spongeDraw(t) {
 }
 // ---- chicken sprite (stylized, no gore) ----
 function chickenSprite(q, s, raw, wob = 0) {
-  const top = raw ? '#dc8f7b' : '#c98a3c', bot = raw ? '#b2584a' : '#8a4e17', rim = raw ? 'rgba(255,200,180,.9)' : 'rgba(255,205,130,.9)';
+  const top = raw ? '#f0cdbb' : '#c98a3c', bot = raw ? '#cf9c88' : '#8a4e17', rim = raw ? 'rgba(255,240,230,.85)' : 'rgba(255,205,130,.9)';
   g.save(); g.translate(q.x, q.y); g.rotate(-.52 + wob); g.scale(s, s);
   g.lineJoin = 'round'; g.lineCap = 'round';
   for (const sg of [-1, 1]) {
-    g.save(); g.translate(-62, sg * 20); g.rotate(sg * -.45); glowStroke(rim, 3, 8);
-    g.strokeStyle = '#e8dccc'; g.lineWidth = 7; g.beginPath(); g.moveTo(-18, 0); g.lineTo(-52, 0); g.stroke();
-    g.fillStyle = '#e8dccc'; g.beginPath(); g.arc(-54, -3, 6, 0, 7); g.arc(-54, 4, 6, 0, 7); g.fill();
+    g.save(); g.translate(-60, sg * 22); g.rotate(sg * -.5); glowStroke(rim, 3, 8);
+    g.strokeStyle = '#e8dccc'; g.lineWidth = 7; g.beginPath(); g.moveTo(-18, 0); g.lineTo(-58, 0); g.stroke();
+    g.fillStyle = '#e8dccc'; g.beginPath(); g.arc(-60, -4, 7, 0, 7); g.arc(-60, 5, 7, 0, 7); g.fill();
     const lg = g.createLinearGradient(0, -16, 0, 16); lg.addColorStop(0, top); lg.addColorStop(1, bot); g.fillStyle = lg; glowStroke(rim, 3, 8);
-    g.beginPath(); g.ellipse(0, 0, 32, 15, 0, 0, 7); g.fill(); g.stroke(); g.restore();
+    g.beginPath(); g.ellipse(0, 0, 38, 18, 0, 0, 7); g.fill(); g.stroke(); g.restore();
   }
   const bg = g.createLinearGradient(-30, -34, 36, 40); bg.addColorStop(0, top); bg.addColorStop(1, bot); g.fillStyle = bg; glowStroke(rim, 3.2, 5);
   g.beginPath(); g.ellipse(0, 0, 68, 42, 0, 0, 7); g.fill(); g.stroke();
-  for (const sg of [-1, 1]) { g.save(); g.translate(14, sg * 38); g.rotate(sg * .35); g.fillStyle = bg; glowStroke(rim, 2.5, 6); g.beginPath(); g.ellipse(0, 0, 24, 11, 0, 0, 7); g.fill(); g.stroke(); g.restore(); }
+  for (const sg of [-1, 1]) { g.save(); g.translate(14, sg * 38); g.rotate(sg * .35); g.fillStyle = bg; glowStroke(rim, 2.5, 6); g.beginPath(); g.ellipse(0, 0, 26, 12, 0, 0, 7); g.fill(); g.stroke(); g.fillStyle = raw ? '#e0b09c' : '#a8641f'; g.beginPath(); g.ellipse(18, 0, 10, 8, 0, 0, 7); g.fill(); g.restore(); }
   g.shadowBlur = 0; g.fillStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.ellipse(6, -10, 44, 22, 0, 0, 7); g.fill();
   g.fillStyle = raw ? 'rgba(160,80,60,.35)' : 'rgba(120,60,10,.35)'; for (let i = 0; i < 14; i++) { g.beginPath(); g.arc(-40 + rnd(i, 31) * 90, -22 + rnd(i, 32) * 44, 1.8, 0, 7); g.fill(); }
   g.restore();
@@ -196,20 +196,20 @@ function chickenDots(q, s, t, a, clrAt) {
   g.restore();
 }
 // ---- arms/hands ----
-function drawArm(O, H, wrist = 0) {
-  const a = P3(...O), h = P3(...H), K = CM.K, e = {x: (a.x + h.x) / 2 + 10 * K, y: (a.y + h.y) / 2 + 22 * K};
+function drawArm(H0, off = [230, 210]) {
+  const h = P3(...H0), K = CM.K, a = {x: h.x + off[0], y: h.y + off[1]}, e = {x: (a.x + h.x) / 2 + 10, y: (a.y + h.y) / 2 + 26};
   g.save(); g.lineCap = 'round'; g.lineJoin = 'round'; g.shadowBlur = 0;
-  g.strokeStyle = 'rgb(86,96,118)'; g.lineWidth = 14 * K; g.beginPath(); g.moveTo(a.x, a.y); g.quadraticCurveTo(e.x, e.y, h.x, h.y); g.stroke();
-  g.strokeStyle = 'rgb(150,160,180)'; g.lineWidth = 10.5 * K; g.stroke();
+  g.strokeStyle = 'rgb(120,130,150)'; g.lineWidth = 14 * K + 6; g.beginPath(); g.moveTo(a.x, a.y); g.quadraticCurveTo(e.x, e.y, h.x, h.y); g.stroke();
+  g.strokeStyle = 'rgb(226,231,240)'; g.lineWidth = 14 * K; g.stroke();
   const dx = h.x - e.x, dy = h.y - e.y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
-  g.strokeStyle = AC.cuff; g.lineWidth = 12 * K; g.beginPath(); g.moveTo(h.x - ux * 24 * K, h.y - uy * 24 * K); g.lineTo(h.x - ux * 15 * K, h.y - uy * 15 * K); g.stroke();
+  g.strokeStyle = AC.cuff; g.lineWidth = 15 * K; g.beginPath(); g.moveTo(h.x - ux * 24 * K * .8, h.y - uy * 24 * K * .8); g.lineTo(h.x - ux * 16 * K * .8, h.y - uy * 16 * K * .8); g.stroke();
   g.fillStyle = AC.skin; g.beginPath(); g.arc(h.x, h.y, 10 * K, 0, 7); g.fill();
   g.restore(); return h;
 }
 function armsHold(t) {
   const P = holdP(t); if (P < .01) return; const c = chickenSink(t);
   const HA = [c.w + 36, c.p - 38, c.y], HB = [c.w + 36, c.p + 38, c.y];
-  drawArm([HA[0] + 380, HA[1] + 380, HA[2] + 30], HA); drawArm([HB[0] + 380, HB[1] + 380, HB[2] + 40], HB);
+  drawArm(HA, [190, 220]); drawArm(HB, [250, 180]);
 }
 // ---- water stream, droplets ----
 function stream(t) {
@@ -223,7 +223,7 @@ function dotsLanded(t) {
   g.save(); const K = CM.K; g.shadowColor = BAC; g.shadowBlur = 9; g.fillStyle = BAC;
   for (const d of DR) { const tl = d.te + d.tau; if (t < tl || t >= d.clr + .45) continue; const wp = dotWorld(d, t), q = P3(wp.w, wp.p, wp.y); if (q.x < -30 || q.x > W + 30 || q.y < -30 || q.y > H + 30) continue;
     let a = 1, ring = 0; if (t > d.clr) { ring = (t - d.clr) / .45; a = 1 - ring; }
-    const r = (3 + d.r * 1.6) * Math.max(1, K * .85), pul = .8 + .2 * Math.sin(t * 5 + d.id);
+    const r = 4.6 + d.r * 1.4, pul = .8 + .2 * Math.sin(t * 5 + d.id);
     g.globalAlpha = a * pul; g.beginPath(); g.arc(q.x, q.y, r, 0, 7); g.fill();
     const ag = t - tl; if (ag < .35) { g.globalAlpha = (1 - ag / .35) * .8; g.strokeStyle = BAC; g.lineWidth = 2; g.beginPath(); g.ellipse(q.x, q.y, (5 + ag * 70) * K * .5, (5 + ag * 70) * K * .29, 0, 0, 7); g.stroke(); }
     if (ring > 0) { g.globalAlpha = (1 - ring) * .8; g.strokeStyle = '#ffffff'; g.lineWidth = 2; g.beginPath(); g.arc(q.x, q.y, 6 + ring * 20, 0, 7); g.stroke(); } }
@@ -233,7 +233,7 @@ function dotsFlying(t) {
   g.save(); const K = CM.K;
   for (const d of DR) { if (t < d.te || t >= d.te + d.tau) continue; const u = (t - d.te) / d.tau, wp = dotWorld(d, d.te + d.tau);
     const w = lerp(d.sw, wp.w, u), p = lerp(d.sp, wp.p, u), y = lerp(d.sy, wp.y, u) + 4 * d.h * u * (1 - u), q = P3(w, p, y); if (q.x < -30 || q.x > W + 30) continue;
-    const r = (4.2 + d.r * 2) * Math.max(1, K * .8);
+    const r = 5 + d.r * 2;
     g.shadowColor = WAT; g.shadowBlur = 10; g.fillStyle = 'rgba(165,222,255,.92)'; g.beginPath(); g.arc(q.x, q.y, r, 0, 7); g.fill();
     g.shadowColor = BAC; g.shadowBlur = 12; g.fillStyle = BAC; g.beginPath(); g.arc(q.x, q.y, r * .52, 0, 7); g.fill(); }
   g.restore();
@@ -247,7 +247,7 @@ const HD = Array.from({length: 14}, (_, i) => ({x: (rnd(i, 41) - .5) * 70, y: (r
 function washHands(t) {
   const P = washP(t); if (P < .01) return; const K = CM.K, sw = Math.sin(t * 11) * 9 * Math.min(1, prog(t, 40.3, 40.8));
   const HA = [-30 + 30 + sw * .6, 10 - 16 + sw, 42], HB = [-30 + 30 - sw * .6, 10 + 16 - sw, 42], off = (1 - P) * 420;
-  drawArm([HA[0] + 380, HA[1] + 380, 70], [HA[0] + off, HA[1] - off * .1, HA[2]]); const h2 = drawArm([HB[0] + 380, HB[1] + 380, 80], [HB[0] + off, HB[1] - off * .1, HB[2]]);
+  drawArm([HA[0] + off, HA[1] - off * .1, HA[2]], [190, 220]); const h2 = drawArm([HB[0] + off, HB[1] - off * .1, HB[2]], [250, 180]);
   const c = P3(-30 + 30, 10, 44), fo = Math.min(prog(t, 40.2, 41.6), 1 - prog(t, 43.3, 43.9)); g.save(); g.globalAlpha *= P;
   g.shadowColor = '#fff'; g.shadowBlur = 10;
   for (let i = 0; i < 34; i++) { const a = rnd(i, 51) * 6.28, r = Math.sqrt(rnd(i, 52)) * 52 * K * .75, x = c.x + Math.cos(a) * r * 1.2 + Math.sin(t * 3 + i) * 3, y = c.y + Math.sin(a) * r * .8 - 6 * K - mod(t * 8 + i * 5, 14) * .3; if (rnd(i, 53) > fo) continue;
@@ -281,11 +281,13 @@ function panChicken(t) {
 // ---- scene ----
 function sceneT(t) {
   kitchen(t); stoveDraw(t); boardDraw(t); sinkDraw(t); tapDraw(t); bowlDraw(t); spongeDraw(t); ringsWorld(t); dotsLanded(t);
+}
+function sceneTop(t) {
   const c = chickenSink(t);
   if (c.P > .01) { const q = P3(c.w, c.p, c.y), K = CM.K; g.save(); g.fillStyle = 'rgba(0,0,0,.28)'; disc(c.w + 6, c.p - 6, -24, 40); g.fill(); g.restore();
     chickenSprite(q, K * .9, true, Math.sin(t * 9) * .035 * (TAPON(t) ? 1 : 0)); chickenDots(q, K * .9, t, 1); }
   panChicken(t); armsHold(t);
-  if (spongeP(t) > .01) { const s = spongeC(t); drawArm([s.w + 380, s.p + 380, 60], [s.w + (1 - spongeP(t)) * 400, s.p, s.y + 24]); }
+  if (spongeP(t) > .01) { const s = spongeC(t); drawArm([s.w + (1 - spongeP(t)) * 400, s.p, s.y + 24], [230, 190]); }
   washHands(t); stream(t); dotsFlying(t);
 }
 // ---- cards ----
@@ -302,7 +304,7 @@ function lens2(cx, cy, r, kind, t, a) {
 }
 function bactCard(t) {
   const a = win(t, 5.9, 9.0, .35, .4); if (a <= 0) return; const cx = 540, cy = 565;
-  g.save(); g.globalAlpha *= a; panel(cx, cy, 900, 230); text('RAW CHICKEN CAN CARRY', cx, cy - 88, 28, P.soft, {weight: 600, shadow: false});
+  g.save(); g.globalAlpha *= a; panel(cx, cy, 900, 230); text('RAW CHICKEN CAN CARRY', cx, cy - 88, 30, P.soft, {weight: 600, shadow: false});
   lens2(cx - 235, cy - 12, 58, 0, t, 1); lens2(cx + 175, cy - 12, 58, 1, t, 1);
   const p1 = back(prog(t, 7.0, 7.4)), p2 = back(prog(t, 7.95, 8.35));
   g.save(); g.translate(cx - 215, cy + 84); g.scale(Math.max(.01, p1), Math.max(.01, p1)); text('SALMONELLA', 0, 0, 34, BAC, {shadow: false}); g.restore();
@@ -318,23 +320,23 @@ function iconLemon(x, y) { g.save(); g.translate(x, y); g.rotate(-.4); glowStrok
   g.beginPath(); g.moveTo(-46, 0); g.lineTo(-56, -4); g.moveTo(46, 0); g.lineTo(56, 4); g.stroke(); glowStroke('#7be08a', 3, 8); g.beginPath(); g.moveTo(40, -20); g.quadraticCurveTo(60, -40, 76, -26); g.quadraticCurveTo(60, -16, 40, -20); g.stroke(); g.restore(); }
 function noCard(t) {
   const a = win(t, 10.75, 14.65, .35, .4); if (a <= 0) return; const cx = 540, cy = 565;
-  g.save(); g.globalAlpha *= a; panel(cx, cy, 900, 230); text('SOAKING IT IN', cx, cy - 88, 28, P.soft, {weight: 600, shadow: false});
+  g.save(); g.globalAlpha *= a; panel(cx, cy, 900, 230); text('SOAKING IT IN', cx, cy - 88, 30, P.soft, {weight: 600, shadow: false});
   const items = [[cx - 290, 11.75, iconSalt, 'SALT WATER'], [cx, 12.85, iconVinegar, 'VINEGAR'], [cx + 290, 13.75, iconLemon, 'LEMON JUICE']];
-  for (const [x, t0, fn, lab] of items) { const p = back(prog(t, t0, t0 + .35)); if (p <= 0) continue; g.save(); g.globalAlpha *= Math.min(1, p); g.translate(x, cy - 16); g.scale(Math.max(.01, p), Math.max(.01, p)); fn(0, 0); g.restore();
-    text(lab, x, cy + 84, 30, P.line, {shadow: false, alpha: Math.min(1, p)}); noIcon(x, cy - 16, 52, back(prog(t, t0 + .3, t0 + .65))); }
+  for (const [x, t0, fn, lab] of items) { const p = back(prog(t, t0, t0 + .35)); if (p <= 0) continue; g.save(); g.globalAlpha *= Math.min(1, p); g.translate(x, cy - 14); g.scale(Math.max(.01, p) * 1.35, Math.max(.01, p) * 1.35); fn(0, 0); g.restore();
+    text(lab, x, cy + 86, 32, P.line, {shadow: false, alpha: Math.min(1, p)}); noIcon(x, cy - 14, 66, back(prog(t, t0 + .3, t0 + .65))); }
   g.restore();
 }
 function studyCard(t) {
   const a = win(t, 18.85, 26.0, .4, .4); if (a <= 0) return; const cx = 540, cy = 565;
-  g.save(); g.globalAlpha *= a; panel(cx, cy, 900, 230); text('PEOPLE WHO RINSED THEIR CHICKEN', cx, cy - 88, 28, P.soft, {weight: 600, shadow: false});
-  const pr = ease(prog(t, 20.5, 21.4)), n = Math.round(60 * pr); text(n + '%', cx - 250, cy - 6, 130, BAC, {shadow: false});
+  g.save(); g.globalAlpha *= a; panel(cx, cy, 900, 230); text('PEOPLE WHO RINSED THEIR CHICKEN', cx, cy - 88, 30, P.soft, {weight: 600, shadow: false});
+  const pr = ease(prog(t, 19.8, 20.5)), n = Math.round(60 * pr); text(n + '%', cx - 250, cy - 6, 130, BAC, {shadow: false});
   text('had bacteria', cx + 140, cy - 40, 46, P.line, {shadow: false}); text('in their sink', cx + 140, cy + 14, 46, P.line, {shadow: false});
   for (let i = 0; i < 10; i++) { const on = pr * 10 > i + .3 && i < 6; g.fillStyle = on ? BAC : 'rgba(244,246,251,.16)'; g.shadowColor = BAC; g.shadowBlur = on ? 12 : 0; rr(cx - 400 + i * 80, cy + 76, 70, 22, 8); g.fill(); }
   g.restore();
 }
 function cleanCard(t) {
   const a = win(t, 26.0, 29.5, .4, .4); if (a <= 0) return; const cx = 540, cy = 565;
-  g.save(); g.globalAlpha *= a; panel(cx, cy, 900, 230); text('AFTER THEY CLEANED THE SINK', cx, cy - 88, 28, P.soft, {weight: 600, shadow: false});
+  g.save(); g.globalAlpha *= a; panel(cx, cy, 900, 230); text('AFTER THEY CLEANED THE SINK', cx, cy - 88, 30, P.soft, {weight: 600, shadow: false});
   // sponge icon
   g.save(); g.translate(cx - 330, cy + 6); glowStroke('#ffd34d', 4, 10); g.fillStyle = 'rgba(255,211,77,.35)'; rr(-52, -26, 104, 52, 12); g.fill(); g.stroke(); glowStroke('#4cc080', 4, 8); g.beginPath(); g.moveTo(-52, 12); g.lineTo(52, 12); g.stroke(); g.restore();
   text('some bacteria', cx + 10, cy - 30, 50, P.line, {shadow: false}); text('were still there', cx + 10, cy + 30, 50, BAC, {shadow: false});
@@ -344,7 +346,7 @@ function cleanCard(t) {
 function thermIcon(x, y, fill, col) { g.save(); g.translate(x, y); glowStroke(col, 4, 10); g.fillStyle = 'rgba(4,5,7,.9)'; rr(-12, -62, 24, 100, 12); g.fill(); g.stroke(); g.shadowBlur = 8; g.fillStyle = col; rr(-6, 28 - fill * 84, 12, 8 + fill * 76, 6); g.fill(); g.beginPath(); g.arc(0, 42, 18, 0, 7); g.fill(); g.restore(); }
 function tempCard(t) {
   const a = win(t, 32.4, 36.5, .4, .4); if (a <= 0) return; const cx = 540, cy = 565, T = tempAt(t), done = t >= 34.05, col = done ? OKC : HEAT, fr = (T - 38) / 127;
-  g.save(); g.globalAlpha *= a; panel(cx, cy, 900, 230); text('INSIDE THE CHICKEN', cx, cy - 88, 28, P.soft, {weight: 600, shadow: false});
+  g.save(); g.globalAlpha *= a; panel(cx, cy, 900, 230); text('INSIDE THE CHICKEN', cx, cy - 88, 30, P.soft, {weight: 600, shadow: false});
   thermIcon(cx - 380, cy - 2, fr, col); text(T + '°F', cx - 20, cy - 10, 124, col, {shadow: false});
   g.fillStyle = 'rgba(244,246,251,.14)'; rr(cx - 300, cy + 82, 600, 18, 9); g.fill(); g.shadowColor = col; g.shadowBlur = 10; g.fillStyle = col; rr(cx - 300, cy + 82, 600 * Math.max(.02, fr), 18, 9); g.fill();
   checkIcon(cx + 360, cy - 4, 46, back(prog(t, 34.3, 34.7))); g.restore();
@@ -361,7 +363,7 @@ function timerCard(t) {
   const a = win(t, 40.95, 43.95, .4, .4); if (a <= 0) return; const cx = 540, cy = 565, pr = ease(prog(t, 41.3, 43.6)), n = Math.round(20 * pr);
   g.save(); g.globalAlpha *= a; panel(cx, cy, 900, 230);
   g.save(); g.translate(cx - 270, cy); glowStroke(P.faint, 14, 0); g.beginPath(); g.arc(0, 0, 74, 0, 7); g.stroke(); glowStroke(OKC, 14, 16); g.beginPath(); g.arc(0, 0, 74, -Math.PI / 2, -Math.PI / 2 + 6.2832 * Math.max(.003, pr)); g.stroke(); g.restore();
-  text(String(n), cx - 280, cy - 8, 76, P.line, {shadow: false}); text('sec', cx - 270, cy + 42, 28, P.soft, {weight: 600, shadow: false});
+  text(String(n), cx - 280, cy - 8, 76, P.line, {shadow: false}); text('sec', cx - 270, cy + 42, 30, P.soft, {weight: 600, shadow: false});
   text('WASH YOUR HANDS', cx + 130, cy - 34, 46, P.line, {shadow: false}); text('20 SECONDS', cx + 130, cy + 22, 56, OKC, {shadow: false});
   g.restore();
 }
@@ -405,15 +407,15 @@ window.draw = function (t) {
   if (t < 0) return cover();
   g.clearRect(0, 0, W, H); bgPremium(t);
   camera(t); const pose = poseAt(t, ACT), talk = talkAt(t, WORDS) * .9;
-  sceneT(t); bloom(.5, 22); vignette(.5);
+  sceneT(t); bloom(.5, 22); vignette(.5); sceneTop(t);
   overlays(t); front(t, talk, pose);
   bactCard(t); noCard(t); studyCard(t); cleanCard(t); tempCard(t); safeCard(t); timerCard(t); ui(t);
   kineticLow(t, WORDS, {}, KEYS);
 };
 function cover() {
   g.clearRect(0, 0, W, H); bgPremium(1);
-  const t = 17.4; CM = {K: 1.5, fw: -10, fp: 40, cy: 975};
-  sceneT(t); bloom(.5, 22); vignette(.5);
+  const t = 17.4; CM = {K: 2.2, fw: -20, fp: 30, cy: 985};
+  sceneT(t); bloom(.5, 22); vignette(.5); sceneTop(t);
   actor(190, 1760, S, 1, POSE.shock, {});
   tag('PROF PIXEL · EVERYDAY SCIENCE', 540, 330);
   hookText(1);
