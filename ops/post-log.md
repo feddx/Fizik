@@ -113,6 +113,6 @@ One video a day at 03:30 TR (19:30 ET, the better YT slot), car and non-car alte
 | 034 wash-chicken | 12-14 03:30 | 6b1eb31374fb1334095b60d9 | 6b1eb3684e5641fbcccc0cd7 |
 | 031 left-turn-wheels | 12-15 03:30 | 6b1eb06a2efac0defc226359 | 6b1eb0702efac0defc226370 |
 | 035 nosebleed | 12-16 03:30 | 6b1eb08a74fb1334095a9b0f | 6b1eb17c4e5641fbcccb4ef1 |
-| 032 ten-and-two | 12-17 03:30 | pending (Buffer 10-post limit; scheduled after 12-13 20:30 posts go out) | pending |
-| 033 pump-brakes | 12-18 03:30 | pending | pending |
+| 032 ten-and-two | 12-17 03:30 | 6b1ede9a57640054289208a1 | 6b1f69e2409ff95798ad051c |
+| 033 pump-brakes | 12-18 03:30 | 6b2038ebb3d2327382a1dfba | 6b203a806fb927f696eb1ef6 |
 - All five: Opus hook gate, fact gate and visual gate passed (031/033/034/035 after one fix round each).
